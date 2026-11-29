@@ -1,15 +1,38 @@
 import { digits, normalizeSnapshot, FORMAT } from './portfolio.js';
 // Runs only after the extension action is invoked. Never reads inputs, storage, cookies or network traffic.
 export function captureVisibleTables() {
+  const roots='table,[role="grid"],[role="table"],.ag-root,.dx-datagrid';
+  const headerSelector='thead th,[role="columnheader"],.ag-header-cell,.ag-header-cell-text,.dx-header-row td';
+  const rowSelector='tbody tr,[role="row"],.ag-row';
+  const cellSelector='td,[role="cell"],[role="gridcell"],.ag-cell';
   const visible=el=>!!el.getClientRects().length && getComputedStyle(el).visibility!=='hidden' && !el.closest('[aria-hidden="true"]');
-  const clean=el=>el.innerText.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,300);
+  const clean=el=>String(el.innerText||'').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g,' ').trim().slice(0,300);
+  const outer=(root,selector)=>[...root.querySelectorAll(selector)].filter(el=>visible(el)&&!el.parentElement?.closest(selector));
+  const columnKey=el=>el.getAttribute('col-id')||el.getAttribute('data-col-id')||(el.hasAttribute('aria-colindex')?'index:'+el.getAttribute('aria-colindex'):null);
   const tables=[];let remaining=250000;
-  for(const root of document.querySelectorAll('table,[role="grid"],[role="table"],.ag-root,.dx-datagrid')) {
-    if(!visible(root)||root.parentElement?.closest('table,[role="grid"],[role="table"],.ag-root,.dx-datagrid'))continue;
-    const headers=[...root.querySelectorAll('thead th,[role="columnheader"],.ag-header-cell-text,.dx-header-row td')].filter(visible).map(clean);
-    let rows=[...root.querySelectorAll('tbody tr,[role="row"],.ag-row')].filter(visible).map(r=>[...r.querySelectorAll('td,[role="cell"],[role="gridcell"],.ag-cell')].filter(visible).map(clean)).filter(r=>r.length && r.some(Boolean));
-    if(!headers.length){const tr=root.querySelector('tr');if(tr){headers.push(...[...tr.querySelectorAll('th,td')].filter(visible).map(clean));if(rows.length&&JSON.stringify(rows[0])===JSON.stringify(headers))rows.shift();}}
-    rows=rows.slice(0,500);if(!headers.length||!rows.length||!/(تعداد|ارزش|مبلغ|موجودی|مانده|سررسید|quantity|balance|amount|value|due)/i.test(headers.join(' ')))continue;
+  for(const root of document.querySelectorAll(roots)) {
+    if(!visible(root)||root.parentElement?.closest(roots))continue;
+    const definitions=[],seen=new Set();
+    for(const el of outer(root,headerSelector)) {
+      const key=columnKey(el),label=clean(el.querySelector('.ag-header-cell-text')||el).replace(/\s+/g,' ');
+      if(key&&seen.has(key))continue;if(key)seen.add(key);
+      definitions.push({key,label});
+    }
+    let candidates=outer(root,rowSelector).map(row=>({
+      key:row.hasAttribute('row-id')?'id:'+row.getAttribute('row-id'):row.hasAttribute('data-row-id')?'id:'+row.getAttribute('data-row-id'):row.hasAttribute('row-index')?'row:'+row.getAttribute('row-index'):row.hasAttribute('aria-rowindex')?'row:'+row.getAttribute('aria-rowindex'):null,
+      cells:outer(row,cellSelector).map(el=>({key:columnKey(el),text:clean(el)}))
+    })).filter(row=>row.cells.length&&row.cells.some(cell=>cell.text));
+    if(!definitions.length){const tr=root.querySelector('tr');if(tr){definitions.push(...[...tr.querySelectorAll('th,td')].filter(visible).map(el=>({key:null,label:clean(el)})));if(candidates.length&&JSON.stringify(candidates[0].cells.map(c=>c.text))===JSON.stringify(definitions.map(d=>d.label)))candidates.shift();}}
+    // Pinned AG Grid columns are separate fragments of the same logical row.
+    const keyed=definitions.length&&definitions.every(d=>d.key)&&candidates.every(r=>r.cells.every(c=>c.key));
+    let rows;
+    if(keyed){
+      const merged=new Map();let index=0;
+      for(const row of candidates){const key=row.key||'anonymous:'+index++;if(!merged.has(key))merged.set(key,new Map());const cells=merged.get(key);for(const cell of row.cells)if(!cells.has(cell.key)||!cells.get(cell.key))cells.set(cell.key,cell.text);}
+      rows=[...merged.values()].map(cells=>definitions.map(d=>cells.get(d.key)||''));
+    }else rows=candidates.map(row=>row.cells.map(cell=>cell.text));
+    rows=rows.slice(0,500);const headers=definitions.map(d=>d.label);
+    if(!headers.length||!rows.length||!/(تعداد|ارزش|مبلغ|موجودی|مانده|سررسید|quantity|balance|amount|value|due)/i.test(headers.join(' ')))continue;
     const encoded=JSON.stringify({headers,rows}).length;if(encoded>remaining)continue;remaining-=encoded;
     const width=Math.max(headers.length,...rows.map(r=>r.length));if(width>40)continue;
     while(headers.length<width)headers.push('Column '+(headers.length+1));
@@ -30,6 +53,7 @@ export function parseDelimited(input,maxRows=500) {
   return {headers:rows[0],rows:rows.slice(1)};
 }
 export function parseNumber(raw,scale=2) {
+  if(digits(raw).split(/[\r\n]+/).filter(line=>/\d/.test(line)).length>1)throw Error('Invalid numeric cell.');
   const value=digits(raw).replace(/[٬,\s\u200c\u200e\u200f]/g,'').replace(/٫/g,'.').replace(/(?:تومان|ریال|تومن|IRR|IRT|TMN|تعداد|سهم)/gi,'');
   if(!new RegExp('^\\+?\\d{1,15}(?:\\.\\d{1,'+scale+'})?$').test(value))throw Error('Invalid numeric cell.');
   const [whole,part='']=value.replace(/^\+/,'').split('.');return (whole.replace(/^0+(?=\d)/,'')||'0')+(part?'.'+part:'');
@@ -37,7 +61,8 @@ export function parseNumber(raw,scale=2) {
 export function parseMoney(raw,unit) {
   const s=String(raw);const hasRial=/ریال|\bIRR\b/i.test(s),hasToman=/تومان|تومن|\bIRT\b|\bTMN\b/i.test(s);
   if((hasRial&&unit!=='rial')||(hasToman&&unit!=='toman'))throw Error('Currency label conflicts with selected unit.');
-  const n=parseNumber(raw,unit==='rial'?1:2);if(unit==='toman')return n;
+  const amount=digits(raw).replace(/\(?\s*[+\-−]?\d+(?:[.٫]\d+)?\s*[%٪]\s*\)?/g,' ').trim();
+  const n=parseNumber(amount,unit==='rial'?1:2);if(unit==='toman')return n;
   const [a,b='']=n.split('.'),hundredth=BigInt(a)*10n+BigInt(b.padEnd(1,'0'));
   return `${hundredth/100n}.${String(hundredth%100n).padStart(2,'0')}`;
 }
@@ -67,19 +92,22 @@ export function parseStatus(raw) {
 const normalized=s=>digits(s).toLowerCase().replace(/[\s\u200c\u200f\u200e\(\)\[\]\-_/]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
 export function suggestMapping(headers,category) {
   const patterns=category==='installments'?{label:['عنوان','نامفروشگاه','شرح','title','description','merchant'],key:['شناسهقسط','کدقسط','شمارهقسط','reference','installmentid'],amountToman:['مبلغقسط','مبلغبدهی','مبلغ','amount','debt'],dueDate:['سررسید','تاریخسررسید','duedate'],status:['وضعیت','status']}
-    :{label:['نامدارایی','نامنماد','نماد','رمزارز','ارز','asset','symbol','currency'],symbol:['نماد','symbol','currency','رمزارز'],key:['شناسه','id'],quantity:['تعداد','تعدادسپرده','تعدادسهام','ماندهتعداد','quantity','amount','balance','موجودی'],valueToman:['ارزشروز','ارزشداریی','ارزشدارایی','ارزشپرتفو','ارزش','معادلریالی','rialbalance','value'],lockedToman:['ارزشبلوکه','مبلغبلوکه','lockedvalue']};
-  return Object.fromEntries(Object.entries(patterns).map(([key,list])=>[key,headers.findIndex(h=>list.some(p=>normalized(h)===normalized(p)))]));
+    :{label:['نامنماد','نماد','نامدارایی','رمزارز','ارز','asset','symbol','currency'],quantity:['تعداد','تعدادسپرده','تعدادسهام','ماندهتعداد','quantity','amount','balance','موجودی'],valueToman:['ارزشفعلی','ارزشروز','ارزشدارایی','ارزشپرتفو','معادلریالی','rialbalance','currentvalue','marketvalue','ارزش','value']};
+  const header=h=>normalized(String(h).replace(/\(\s*[\d۰-۹٠-٩,٬]+\s*\)/g,'').replace(/\b(?:IRR|IRT|TMN)\b|ریال|تومان|تومن/gi,''));
+  return Object.fromEntries(Object.entries(patterns).map(([key,list])=>{let found=-1;for(const pattern of list){found=headers.findIndex(h=>header(h)===normalized(pattern));if(found>=0)break;}return [key,found];}));
 }
+const assetName=raw=>String(raw).split(/[\n\r]+/).map(s=>s.trim()).find(s=>s&&!/^(جایزه|جزئیات)$/.test(s))?.replace(/\s+/g,' ')||'';
 export function mapTable(table,options) {
   const {mapping,category}=options;const failures=[],items=[];
+  if(options.requireHoldingFields && category==='assets' && ['label','quantity','valueToman'].some(k=>!(mapping[k]>=0)))throw Error('Choose the symbol name, quantity and current value columns.');
   for(const key of category==='assets'?['valueToman','lockedToman']:['amountToman'])if(mapping[key]>=0 && /دلار|تتر|یورو|\b(?:USD|USDT|EUR|BTC)\b/i.test(table.headers[mapping[key]]))throw Error('Only rial or toman value columns are supported.');
   for(let index=0;index<table.rows.length;index++) {
     const cells=table.rows[index];const cell=k=>mapping[k]>=0?String(cells[mapping[k]]??'').trim():'';
     try {
-      const label=cell('label');if(!label)throw Error('Choose a label column.');
+      const label=category==='assets'?assetName(cell('label')):cell('label');if(!label)throw Error('Choose a label column.');
       const row={label,key:cell('key')||''};
       if(category==='assets') {
-        row.assetType=options.assetType;row.symbol=cell('symbol');
+        row.assetType=options.assetType;row.symbol=mapping.symbol>=0?assetName(cell('symbol')):'';
         row.quantity=cell('quantity')?parseNumber(cell('quantity'),18):null;
         row.valueToman=cell('valueToman')?parseMoney(cell('valueToman'),options.unit):null;
         row.lockedToman=cell('lockedToman')?parseMoney(cell('lockedToman'),options.unit):null;
@@ -95,6 +123,17 @@ export function mapTable(table,options) {
   }
   // Never silently skip failed rows or silently aggregate ambiguous installments.
   if(failures.length)return {items,failures};
+  if(category==='assets' && !(mapping.key>=0)){
+    const positions=new Map();
+    const add=(a,b,scale)=>{
+      if(a===null||b===null)return null;
+      const units=value=>{const [whole,fraction='']=value.split('.');return BigInt(whole)*10n**BigInt(scale)+BigInt(fraction.padEnd(scale,'0'));};
+      const total=units(a)+units(b),base=10n**BigInt(scale),fraction=String(total%base).padStart(scale,'0').replace(/0+$/,'');
+      return String(total/base)+(fraction?'.'+fraction:'');
+    };
+    for(const row of items){const old=positions.get(row.key);if(!old)positions.set(row.key,row);else{old.quantity=add(old.quantity,row.quantity,18);old.valueToman=add(old.valueToman,row.valueToman,2);old.lockedToman=add(old.lockedToman,row.lockedToman,2);}}
+    items.splice(0,items.length,...positions.values());
+  }
   const snapshot=normalizeSnapshot({format:FORMAT,captureId:options.captureId||crypto.randomUUID(),provider:options.provider,account:options.account,scope:options.scope,category,capturedAt:options.capturedAt||new Date().toISOString(),coverage:options.coverage||'partial',items});
   return {snapshot,items,failures};
 }

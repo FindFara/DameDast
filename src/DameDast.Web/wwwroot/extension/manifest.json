@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "دمِ دست · Portfolio Bridge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Save selected article excerpts and links for later; import reviewed portfolio tables.",
   "permissions": ["activeTab", "scripting", "storage"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
