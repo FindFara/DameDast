@@ -151,3 +151,146 @@
  .exercise-feature-menu strong{font-size:16px}
  .exercise-feature-menu small{font-size:12px}
 }
+/* Preview cards follow the compact, softly outlined widget reference. */
+.desk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.desk-grid>.widget{min-height:270px;padding:17px 15px;border-radius:23px;box-shadow:0 2px 6px #18365b04;background:var(--surface);color:var(--ink);border-color:var(--border)}
+.desk-grid>.widget>header{width:100%;gap:7px;margin-bottom:16px;min-height:32px}
+.desk-grid>.widget h4{font-size:14px;gap:7px;line-height:1.7}
+.widget-icon{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:12px;flex-shrink:0;color:#4354d8;background:#edf0ff}
+.widget-icon.mint{color:#00a883;background:#e3f7f0}
+.widget-icon.violet{color:#8253e6;background:#f2eaff}
+.widget-icon .icon{width:17px;height:17px}
+.widget-header-action{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--soft);color:var(--muted);font-size:23px;line-height:1;flex-shrink:0}
+.widget-header-action:hover{background:var(--soft-blue);color:var(--brand)}
+.widget-header-action .icon{width:16px;height:16px}
+.desk-grid>.widget-clock{justify-content:flex-start;text-align:center}
+.desk-grid>.widget-clock time{display:grid;place-items:center;width:115px;height:115px;border:5px solid var(--border);border-radius:50%;font-size:31px;line-height:1;margin:13px auto 17px;color:var(--ink)}
+.desk-grid>.widget-clock [data-live-date]{font-size:12px;color:var(--muted)}
+.desk-grid>.widget-tasks{display:flex;flex-direction:column}
+.desk-grid>.widget-tasks label{margin:0 0 10px;padding:12px 11px;min-height:46px;gap:9px;border:1px solid var(--border);border-radius:15px;background:var(--soft);font-size:12px;line-height:1.9}
+.desk-grid>.widget-tasks label:first-of-type{margin-top:auto}
+.desk-grid>.widget-tasks label:last-of-type{margin-bottom:0}
+.desk-grid>.widget-tasks input{width:16px;height:16px;flex-shrink:0;accent-color:#0ab58d}
+.desk-grid>.widget-note{padding-bottom:15px}
+.note-paper{display:flex;flex-direction:column;flex:1;padding:15px;border-radius:17px;border:1px solid var(--border);background:var(--soft);min-height:190px}
+.note-paper>strong{font-size:14px;font-weight:650}
+.note-paper>p{font-size:13px;line-height:2;margin-top:9px}
+.note-paper>span{display:block;margin-top:auto;padding-top:20px;color:var(--muted);font-size:11px}
+.quote-demo-caption{display:block;font-size:10px;color:var(--muted);margin:0 0 8px}
+.sample-quote-row{display:flex;align-items:center;gap:7px;padding:9px 8px;border:1px solid var(--border);border-radius:16px;background:var(--soft);margin-top:8px;min-height:49px}
+.sample-quote-symbol{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--surface);color:#2563eb;font-family:Vazirmatn,sans-serif;font-size:13px;font-weight:650;flex-shrink:0}
+.sample-quote-symbol.gold{font-size:11px;color:#ae7c1b;background:#fff7e4}
+.sample-quote-name{display:flex;flex-direction:column;flex-shrink:0}
+.sample-quote-name>bdi{font-size:11px;font-weight:700}
+.sample-quote-name>small{font-size:9px;color:var(--muted);line-height:1.5}
+.sample-quote-row>svg{height:20px;width:100%;min-width:20px;max-width:70px;flex:1;fill:none;stroke:#0ab58d;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sample-quote-price{display:flex;flex-direction:column;align-items:flex-end;margin-inline-start:auto;flex-shrink:0}
+.sample-quote-price>strong{font-size:12px;font-weight:650;white-space:nowrap}
+.sample-quote-price>small{font-size:9px;line-height:1.5;direction:ltr;color:var(--positive)}
+.desk-grid>.widget-shortcuts,.desk-grid>.widget-calendar{grid-column:span 2;min-height:0}
+.desk-grid>.widget-shortcuts{display:flex;flex-direction:column;justify-content:space-between}
+:root[data-intro-theme=dark] .widget-icon{background:#25314f;color:#aebeff}
+:root[data-intro-theme=dark] .widget-icon.mint{background:#123b35;color:#7edfc3}
+:root[data-intro-theme=dark] .widget-icon.violet{background:#312447;color:#c7a1ff}
+@media(max-width:1099px){
+ .desk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .desk-grid>.widget-note,.desk-grid>.widget-shortcuts{grid-row:auto;grid-column:auto}
+ .desk-grid>.widget-calendar{grid-column:auto}
+ .sample-quote-row{gap:12px}
+ .sample-quote-name>bdi,.sample-quote-price>strong{font-size:13px}
+ .sample-quote-name>small{font-size:10px}
+}
+@media(max-width:699px){
+ .section{padding-block:44px}
+ .section-heading h2{font-size:27px;line-height:1.7}
+ .hero{padding-block:38px 30px;gap:28px}
+ .hero h1{font-size:39px}
+ .hero-copy>p{margin-top:14px}
+ .hero-actions{margin-top:21px}
+ .hero-footnote{flex-wrap:wrap;row-gap:7px}
+ .hero-scene{height:320px}
+ .scene-brand{inset-block:55px 65px}
+ .scene-clock{padding:12px;min-width:135px}
+ .scene-clock time{font-size:28px}
+ .scene-task{top:125px;padding:13px}
+ .scene-balance{width:290px;padding:13px}
+ .label-two{bottom:77px}
+ .site-navigation{max-height:70dvh;overflow-y:auto;scrollbar-width:thin}
+ .section-heading.centered{margin-bottom:22px}
+ .feature-jump-links{margin-block:23px 34px;gap:8px}
+ .finance-feature-intro{gap:16px;margin-bottom:23px}
+ .finance-detail-grid>.feature-card{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:20px;border-radius:21px;align-items:center}
+ .finance-detail-grid>.feature-card>.feature-icon{width:34px;height:34px;grid-column:1;margin:0;border-radius:11px}
+ .finance-detail-grid>.feature-card>.feature-icon .icon{width:20px;height:20px}
+ .finance-detail-grid>.feature-card>h3{grid-column:2;margin:0;font-size:17px;line-height:1.8}
+ .finance-detail-grid>.feature-card>p{grid-column:1/-1;font-size:16px;line-height:1.9}
+ .finance-detail-grid>.feature-card>.feature-detail-note{font-size:12px;margin:0;padding-top:11px}
+ .feature-story-layout{gap:27px}
+ .feature-point-list{margin-top:20px}
+ .feature-point-list>li{margin-top:15px}
+ .feature-point-list strong{font-size:15px;margin-bottom:3px}
+ .feature-point-list span{font-size:16px;line-height:1.9}
+ .feature-story .text-link{margin-top:16px}
+ .text-link{min-height:44px;display:inline-flex;align-items:center;padding-block:7px}
+ .notes-feature-preview,.market-feature-preview{padding:18px}
+ .notes-preview-cards{gap:10px}
+ .note-feature-card{padding:17px}
+ .note-feature-card h3{font-size:17px}
+ .checklist-sample>span{margin-block:9px}
+ .language-feature-grid{margin-top:25px;gap:14px}
+ .language-feature-grid>.feature-card{padding:22px}
+ .language-feature-grid>.feature-card>.feature-icon{width:36px;height:36px;margin-bottom:13px;border-radius:12px}
+ .language-feature-grid>.feature-card>h3{font-size:18px;margin-bottom:9px}
+ .vocabulary-sample,.language-step-sample,.lesson-file-sample{margin-top:17px;padding:15px;min-height:0}
+ .language-feature-grid .text-link{padding:15px 0 0;font-size:14px}
+ .exercise-feature-menu{padding:12px;gap:10px}
+ .exercise-feature-menu>a{min-height:85px;padding:14px}
+ .exercise-feature-menu .feature-icon{width:36px;height:36px}
+ .appearance-layout{gap:25px}
+ .theme-showcase{min-height:320px}
+ .theme-sample{padding:17px}
+ .sample-dark{top:115px}
+ .sample-widgets>span{padding:11px 5px;gap:8px}
+ .principles-grid{gap:24px;margin-top:25px}
+ .principles-grid>article{padding-bottom:20px}
+ .closing-card{padding:34px 20px}
+ .closing-card h2{font-size:28px}
+ .desk-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .desk-grid>.widget{grid-column:1;min-height:0;padding:17px;border-radius:21px}
+ .desk-grid>.widget>header{margin-bottom:13px}
+ .desk-grid>.widget h4{font-size:14px}
+ .desk-grid>.widget-clock{display:grid;grid-template-columns:108px minmax(0,1fr);text-align:center;gap:10px 18px}
+ .desk-grid>.widget-clock>header{grid-column:1/-1;margin-bottom:0}
+ .desk-grid>.widget-clock time{width:102px;height:102px;font-size:28px;margin:3px 0;grid-column:1}
+ .desk-grid>.widget-clock [data-live-date]{font-size:13px;line-height:2;grid-column:2}
+ .desk-grid>.widget-tasks label{font-size:13px;padding:11px 12px;min-height:46px}
+ .desk-grid>.widget-tasks label:first-of-type{margin-top:6px}
+ .note-paper{min-height:150px;padding:15px}
+ .note-paper>p{font-size:14px}
+ .sample-quote-row{gap:12px;padding:9px 11px}
+ .sample-quote-row>svg{max-width:none}
+ .sample-quote-name>bdi,.sample-quote-price>strong{font-size:13px}
+ .desk-grid>.widget-shortcuts .shortcut-grid>a{padding:13px 3px}
+ .calendar-days>span{min-height:27px}
+ .widget-header-action{min-width:44px;min-height:44px;width:44px;height:44px}
+ .widget-tasks>header>h4{flex:1}
+ .browser-chrome{padding:9px 12px}
+ .browser-address{font-size:11px;padding:3px 8px}
+ .demo-panel{padding:12px}
+ .demo-heading h3{font-size:17px}
+ .demo-tag{padding:3px 7px}
+}
+@media(max-width:359px){
+ .hero h1{font-size:35px}
+ .hero-scene{height:310px}
+ .scene-balance{width:275px;right:0}
+ .scene-balance .symbol-tile{width:33px;height:33px}
+ .hero-footnote{font-size:11px}
+ .finance-detail-grid>.feature-card{padding:18px}
+ .finance-detail-grid>.feature-card>h3{font-size:16px}
+ .desk-grid>.widget{padding:15px}
+ .sample-quote-row{gap:8px}
+ .sample-quote-name>bdi,.sample-quote-price>strong{font-size:12px}
+ .desk-grid>.widget-clock{grid-template-columns:100px minmax(0,1fr);gap:9px 12px}
+ .desk-grid>.widget-clock time{width:95px;height:95px;font-size:26px}
+}

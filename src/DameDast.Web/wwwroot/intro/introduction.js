@@ -68,9 +68,9 @@ function updateTasks() { document.getElementById('task-progress').textContent = 
 tasks.forEach(input => input.addEventListener('change', updateTasks));
 updateTasks();
 const notes = [
-    ['یه ایده برای فردا', 'کارهای بزرگ با قدم‌های کوچیک شروع می‌شن. امروز فقط قدم اول رو بردار.'],
-    ['یادم بمونه', 'آخر هفته یه زمانی رو برای مرور هزینه‌ها و برنامهٔ هفتهٔ بعد کنار بذارم.'],
-    ['یه قرار با خودم', 'امروز بین کارها، یه پیاده‌روی کوتاه و یه فنجون چای رو فراموش نکنم.'],
+    ['یه ایده برای فردا', 'امروز فقط قدم اول رو بردار.'],
+    ['یادم بمونه', 'آخر هفته، مرور هزینه‌ها و برنامهٔ بعدی.'],
+    ['یه قرار با خودم', 'یه پیاده‌روی کوتاه و یه فنجون چای.'],
 ];
 let noteIndex = 0;
 const nextNote = document.getElementById('next-note');
@@ -79,6 +79,7 @@ nextNote.addEventListener('click', () => {
     noteIndex = (noteIndex + 1) % notes.length;
     document.getElementById('demo-note-title').textContent = notes[noteIndex][0];
     document.getElementById('demo-note-text').textContent = notes[noteIndex][1];
+    document.getElementById('demo-note-count').textContent = `${persian(noteIndex + 1)} از ${persian(notes.length)}`;
 });
 
 function updateClock() {
