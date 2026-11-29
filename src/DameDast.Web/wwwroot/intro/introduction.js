@@ -1,0 +1,121 @@
+const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('button[data-intro-theme]')];
+const themeToggle = document.querySelector('.theme-toggle');
+const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+let explicitTheme = false;
+try { explicitTheme = ['light', 'dark'].includes(localStorage.getItem('damdast-intro-theme')); } catch { /* Optional preference. */ }
+
+function applyTheme(theme, persist = false) {
+    root.dataset.introTheme = theme;
+    themeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.introTheme === theme)));
+    const next = theme === 'dark' ? 'light' : 'dark';
+    themeToggle.setAttribute('aria-label', next === 'dark' ? 'فعال کردن تم تیره' : 'فعال کردن تم روشن');
+    themeToggle.querySelector('use').setAttribute('href', next === 'dark' ? '#i-moon' : '#i-sun');
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#020617' : '#f8fafc';
+    if (persist) {
+        explicitTheme = true;
+        try { localStorage.setItem('damdast-intro-theme', theme); } catch { /* Page remains usable without storage. */ }
+    }
+}
+applyTheme(root.dataset.introTheme || (colorScheme.matches ? 'dark' : 'light'));
+themeToggle.hidden = false;
+themeToggle.addEventListener('click', () => applyTheme(root.dataset.introTheme === 'dark' ? 'light' : 'dark', true));
+themeButtons.forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.introTheme, true)));
+colorScheme.addEventListener('change', event => { if (!explicitTheme) applyTheme(event.matches ? 'dark' : 'light'); });
+
+const menuButton = document.querySelector('.menu-toggle');
+const navigation = document.querySelector('#site-navigation');
+function closeMenu() { menuButton.setAttribute('aria-expanded', 'false'); menuButton.setAttribute('aria-label', 'باز کردن منو'); navigation.classList.remove('is-open'); }
+menuButton.hidden = false;
+menuButton.addEventListener('click', () => {
+    const open = menuButton.getAttribute('aria-expanded') !== 'true';
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.setAttribute('aria-label', open ? 'بستن منو' : 'باز کردن منو');
+    navigation.classList.toggle('is-open', open);
+});
+navigation.addEventListener('click', event => { if (event.target.closest('a')) closeMenu(); });
+document.addEventListener('click', event => { if (!event.target.closest('.site-header')) closeMenu(); });
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') { closeMenu(); menuButton.focus(); }
+});
+
+const tabs = [...document.querySelectorAll('[data-demo-tab]')];
+function selectTab(tab, focus = false) {
+    tabs.forEach(button => {
+        const active = button === tab;
+        button.setAttribute('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+    });
+    if (focus) tab.focus();
+}
+tabs.forEach(tab => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+        let index = tabs.indexOf(tab);
+        if (event.key === 'Home') index = 0;
+        else if (event.key === 'End') index = tabs.length - 1;
+        else if (event.key === 'ArrowLeft') index = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowRight') index = (index + tabs.length - 1) % tabs.length;
+        else return;
+        event.preventDefault(); selectTab(tabs[index], true);
+    });
+});
+
+const tasks = [...document.querySelectorAll('[data-demo-task]')];
+const persian = value => new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(value);
+function updateTasks() { document.getElementById('task-progress').textContent = `${persian(tasks.filter(input => input.checked).length)} از ${persian(tasks.length)}`; }
+tasks.forEach(input => input.addEventListener('change', updateTasks));
+updateTasks();
+const notes = [
+    ['یه ایده برای فردا', 'کارهای بزرگ با قدم‌های کوچیک شروع می‌شن. امروز فقط قدم اول رو بردار.'],
+    ['یادم بمونه', 'آخر هفته یه زمانی رو برای مرور هزینه‌ها و برنامهٔ هفتهٔ بعد کنار بذارم.'],
+    ['یه قرار با خودم', 'امروز بین کارها، یه پیاده‌روی کوتاه و یه فنجون چای رو فراموش نکنم.'],
+];
+let noteIndex = 0;
+const nextNote = document.getElementById('next-note');
+nextNote.hidden = false;
+nextNote.addEventListener('click', () => {
+    noteIndex = (noteIndex + 1) % notes.length;
+    document.getElementById('demo-note-title').textContent = notes[noteIndex][0];
+    document.getElementById('demo-note-text').textContent = notes[noteIndex][1];
+});
+
+function updateClock() {
+    const now = new Date();
+    document.querySelectorAll('[data-live-clock]').forEach(element => {
+        element.textContent = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+        element.dateTime = now.toISOString();
+    });
+    document.querySelectorAll('[data-live-date]').forEach(element => {
+        element.textContent = new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+    });
+    renderCalendar(now);
+}
+let calendarKey = '';
+function renderCalendar(now) {
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', { year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const key = `${values.year}-${values.month}-${values.day}`;
+    if (calendarKey === key) return;
+    calendarKey = key;
+    document.getElementById('calendar-month').textContent = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long' }).format(now);
+    const today = Number(values.day), month = Number(values.month);
+    const first = new Date(now); first.setDate(first.getDate() - today + 1);
+    const offset = (first.getDay() + 1) % 7;
+    let length = month <= 6 ? 31 : 30;
+    if (month === 12) {
+        const possibleLast = new Date(first); possibleLast.setDate(first.getDate() + 29);
+        length = new Intl.DateTimeFormat('en-US-u-ca-persian', { day: 'numeric' }).format(possibleLast) === '30' ? 30 : 29;
+    }
+    const calendar = document.getElementById('demo-calendar');
+    calendar.replaceChildren();
+    for (let index = 0; index < offset + length; index++) {
+        const cell = document.createElement('span'), day = index - offset + 1;
+        if (day > 0) { cell.textContent = persian(day); if (day === today) { cell.className = 'today'; cell.setAttribute('aria-current', 'date'); } }
+        else cell.setAttribute('aria-hidden', 'true');
+        calendar.append(cell);
+    }
+}
+updateClock();
+setInterval(() => { if (!document.hidden) updateClock(); }, 30_000);

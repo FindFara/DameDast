@@ -12,7 +12,7 @@ const pageLabels = {
   suggestions: "پیشنهاد سرمایه‌گذاری", monthlyPlan: "برنامهٔ ماهانه", monthlyExpenses: "هزینه‌های ماهانه",
   notes: "یادداشت‌ها", connected: "سبد متصل", overview: "نمای کلی", transactions: "تراکنش‌ها",
   accounts: "حساب‌ها", budgets: "بودجه‌ها", goals: "هدف‌ها", installments: "اقساط",
-  receivables: "طلب‌ها", locked: "دارایی‌های مسدود", market: "بازار", reports: "گزارش‌ها", settings: "تنظیمات",
+  receivables: "طلب‌ها", locked: "دارایی‌های مسدود", market: "بازار", reports: "گزارش‌ها", settings: "تنظیمات", introduction: "معرفی دمِ دست",
 };
 const pageLabel = page => pageLabels[page] || page;
 let csrf, session, roles = [], users, userPage = 1, creating = false, originalRole = null, tab = "analytics";

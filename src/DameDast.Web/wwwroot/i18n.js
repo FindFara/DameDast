@@ -1179,6 +1179,7 @@ Object.assign(fa,{
   "Appearance": "ظاهر",
   "Data and devices": "داده‌ها و دستگاه‌ها",
   "About": "دربارهٔ",
+  "About DameDast": "معرفی دمِ دست",
   "More info": "توضیح بیشتر",
   "Phone": "گوشی",
   "Tablet": "تبلت",

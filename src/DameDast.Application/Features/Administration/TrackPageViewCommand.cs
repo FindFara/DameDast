@@ -9,7 +9,7 @@ public sealed class TrackPageViewHandler(IPageViewRecorder recorder, ILogger<Tra
 {
     private static readonly HashSet<string> Pages = new(StringComparer.Ordinal)
     {
-        "workoutPrograms", "workoutTimer", "weightPlan", "learning", "developmentExercise", "languageEssays", "languageLessons", "languageVocabulary", "calendar", "workbench", "assets", "projects", "habits", "bookmarks", "organizer", "tasks", "reminders", "suggestions", "monthlyPlan", "monthlyExpenses", "notes", "connected", "overview", "transactions", "accounts", "budgets", "goals", "installments", "receivables", "locked", "market", "reports", "settings"
+        "workoutPrograms", "workoutTimer", "weightPlan", "learning", "developmentExercise", "languageEssays", "languageLessons", "languageVocabulary", "calendar", "workbench", "assets", "projects", "habits", "bookmarks", "organizer", "tasks", "reminders", "suggestions", "monthlyPlan", "monthlyExpenses", "notes", "connected", "overview", "transactions", "accounts", "budgets", "goals", "installments", "receivables", "locked", "market", "reports", "settings", "introduction"
     };
     public Task Handle(TrackPageViewCommand request, CancellationToken cancellationToken)
     {
