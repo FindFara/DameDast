@@ -100,3 +100,69 @@
  .collection-page .stats-grid>.stat-card{grid-column:auto}
  .collection-page .stats-grid:has(>.stat-card:nth-child(3):last-child)>.stat-card:first-child,.collection-metrics:has(>article:nth-child(3):last-child)>article:first-child{grid-column:1/-1}
 }
+/* Settings share the asset panels, compact rows and quiet section headings. */
+.settings-page.collection-settings .settings-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:none;align-items:start}
+.settings-page.collection-settings .setting-group{padding:0;margin:0;min-width:0;border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:none}
+.collection-settings .setting-group>summary{min-height:64px;padding:14px 18px;gap:12px;font-size:13px;font-weight:600;border-radius:19px}
+.collection-settings .setting-group[open]>summary{background:#8b70f40d;border-radius:19px 19px 0 0}
+.settings-group-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.settings-group-heading>.asset-row-symbol{width:30px;height:30px;min-width:30px;border-radius:9px}
+.settings-group-heading>.asset-row-symbol svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+.collection-settings .setting-group>summary>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.collection-settings .setting-group-content{padding:0 18px 16px;border:0;min-width:0}
+.settings-page.collection-settings .setting-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);align-items:center;gap:14px;padding:15px 0;min-height:64px;border-block-end:1px solid var(--border);margin:0}
+.collection-settings .setting-label{font-size:12px;gap:7px;min-width:0;line-height:1.8}
+.collection-settings .setting-label>label{font-weight:400}
+.collection-settings .setting-control{min-width:0;max-width:100%;justify-self:end}
+.collection-settings .setting-control :is(button,a.button,select,.unified-select-trigger){font-size:12px;min-height:34px;padding:6px 10px;border-radius:9px;max-width:100%}
+.collection-settings .setting-control>select,.collection-settings .setting-control>.unified-select-trigger{width:190px;max-width:100%}
+.collection-settings .setting-control>button,.collection-settings .setting-control>a.button{width:auto;min-width:0;margin:0}
+.collection-settings .setting-group[data-setting-group=appearance][open],.collection-settings .setting-group[data-setting-group=dashboard][open],.collection-settings .settings-workspace{grid-column:1/-1}
+.settings-page.collection-settings .theme-setting-row{grid-template-columns:minmax(0,1fr);gap:12px}
+.collection-settings .theme-setting-row>.setting-control{width:100%;justify-self:stretch}
+.collection-settings .theme-palette-options{gap:10px}
+.collection-settings .theme-palette-option{border-radius:12px;padding:12px 8px;gap:9px;min-height:0}
+.collection-settings .theme-palette-circle{width:40px;height:40px}
+.collection-settings .theme-palette-name{font-size:12px;line-height:1.8}
+.collection-settings .theme-picker-actions{margin-block-start:12px}
+.collection-settings .theme-picker-actions button{min-height:34px;min-width:80px}
+.collection-settings .setting-info{position:static}
+.collection-settings .setting-info summary{width:16px;height:16px;font-size:9px;border-color:var(--border)}
+.collection-settings .setting-info p{inset-inline:0;top:calc(100% - 5px);min-width:0;max-width:none;padding:12px 14px;font-size:11px;line-height:1.9;background:var(--surface-raised,var(--surface));color:var(--ink);border:1px solid var(--border);box-shadow:0 5px 20px #0002}
+.collection-settings .setting-row:has(.setting-info[open]){z-index:20}
+.collection-settings .notification-setting-options{display:grid;grid-template-columns:1fr;gap:0;padding-block:0}
+.collection-settings .notification-setting-option{border:0;border-block-end:1px solid var(--border);border-radius:0;min-height:54px;padding:12px 0;font-size:12px;background:transparent}
+.collection-settings .notification-setting-option:last-child{border:0}
+.collection-settings .calendar-visibility-options{gap:5px 12px;font-size:11px}
+.settings-page.collection-settings .setting-row:has(.calendar-visibility-options){grid-template-columns:minmax(0,1fr);gap:9px}
+.collection-settings .setting-row:has(.calendar-visibility-options) .setting-control{width:100%;justify-self:stretch}
+.collection-settings .holiday-coverage{font-size:10px;margin-block:10px 0}
+.settings-page.collection-settings .backup-section-options{display:block;margin:0}
+.settings-page.collection-settings .backup-section-options .setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:0;border-block-end:1px solid var(--border);border-radius:0;padding:15px 0;gap:14px}
+.collection-settings .backup-section-options .setting-control{width:auto}
+.collection-settings .dashboard-customizer-heading{padding-block:16px}
+.collection-settings .dashboard-customizer-heading h3{font-size:16px}
+.collection-settings .dashboard-section-row{min-height:60px;border-radius:12px}
+.collection-settings .dashboard-section-name{font-size:12px}
+.collection-settings .dashboard-customizer-footer button{font-size:12px;min-height:34px;padding:6px 12px;border-radius:9px}
+.collection-settings .demo-actions{padding-block:14px 0}
+.collection-settings .demo-actions button{font-size:12px;min-height:34px;padding:6px 10px;border-radius:9px}
+@media(max-width:1099px){.settings-page.collection-settings .settings-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:599px){
+ .settings-page.collection-settings .settings-layout{gap:12px}
+ .settings-page.collection-settings .setting-group{border-radius:17px}
+ .collection-settings .setting-group>summary{padding:12px 14px;border-radius:16px;min-height:58px}
+ .collection-settings .setting-group[open]>summary{border-radius:16px 16px 0 0}
+ .collection-settings .setting-group-content{padding:0 14px 14px}
+ .settings-page.collection-settings .setting-row,.settings-page.collection-settings .backup-section-options .setting-row{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;padding:13px 0;min-height:60px}
+ .collection-settings .setting-label{font-size:11px}
+ .collection-settings .setting-control :is(button,a.button,select,.unified-select-trigger){font-size:11px;min-height:34px;padding:6px 8px}
+ .collection-settings .setting-control>select,.collection-settings .setting-control>.unified-select-trigger{max-width:160px;width:auto;min-width:100px}
+ .settings-page.collection-settings .theme-setting-row,.settings-page.collection-settings .setting-row:has(.calendar-visibility-options){grid-template-columns:minmax(0,1fr)}
+ .collection-settings .theme-palette-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .collection-settings .theme-palette-option{padding:10px 4px;gap:7px}
+ .collection-settings .theme-palette-circle{width:34px;height:34px}
+ .collection-settings .theme-palette-name{font-size:10px;min-height:32px;line-height:1.6}
+ .collection-settings .notification-setting-option{font-size:11px}
+ .collection-settings .setting-info p{font-size:11px}
+}
