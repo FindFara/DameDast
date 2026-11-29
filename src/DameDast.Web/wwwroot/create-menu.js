@@ -6,8 +6,9 @@ const choices = [
   ["note", "Note", '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'],
 ];
 
-export function createLauncher() {
-  return `<div class="create-launcher create-launcher-floating"><button type="button" id="mobile-add" class="primary" aria-label="${t("Create")}" data-create-toggle aria-expanded="false" aria-haspopup="menu" aria-controls="quick-create-menu"><svg class="create-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div class="create-fan" id="quick-create-menu" role="menu" aria-label="${t("Create")}" hidden>${choices.map(([kind, label, path], i) => `<button type="button" class="create-choice create-choice-${i}" role="menuitem" aria-label="${t(label)}" data-quick-create="${kind}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span></button>`).join("")}</div></div>`;
+export function createLauncher(page='') {
+  const items=page==='assets'?[...choices,['connected-read','Receive from extension','<path d="M9 4V3a3 3 0 0 1 6 0v1h4a1 1 0 0 1 1 1v4h1a3 3 0 0 1 0 6h-1v5H4V4h5Z"/><path d="M12 9v7m-3-3 3 3 3-3"/>']]:choices;
+  return `<div class="create-launcher create-launcher-floating${page==='assets'?' create-launcher-assets':''}"><button type="button" id="mobile-add" class="primary" aria-label="${t("Create")}" data-create-toggle aria-expanded="false" aria-haspopup="menu" aria-controls="quick-create-menu"><svg class="create-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div class="create-fan" id="quick-create-menu" role="menu" aria-label="${t("Create")}" hidden>${items.map(([kind, label, path], i) => `<button type="button" class="create-choice create-choice-${i}" role="menuitem" aria-label="${t(label)}" title="${t(label)}" data-quick-create="${kind}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span></button>`).join("")}</div></div>`;
 }
 
 export class CreateMenuController {

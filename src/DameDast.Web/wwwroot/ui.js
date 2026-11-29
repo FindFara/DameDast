@@ -1,5 +1,5 @@
 import {assetDashboardPage} from "./asset-dashboard-ui.js";
-import { paymentsPage, assetViews } from "./finance-collections.js";
+import { paymentsPage } from "./finance-collections.js";
 import { renderDashboardLayout } from "./dashboard-layout.js";
 import { preferences } from "./preferences.js";
 import { weeklyAgendaPanel } from "./weekly-agenda-ui.js";
@@ -64,7 +64,6 @@ import {
   totals,
   escapeHtml as esc,
 } from "./finance.js";
-import { connectedPage } from "./connected-ui.js";
 import { formatCardNumber } from "./account-card-number.js";
 
 export const sections = {
@@ -277,7 +276,7 @@ export function renderPage(c) {
     tasks: (c) => organizerPage(c, () => goals(c, true)),
     reminders: (c) => organizerPage(c, () => goals(c, true)),
     monthlyExpenses: c => installments({...c, page:"installments", financeType:"monthlyExpense"}),
-    connected: c => assets({...c,page:"assets",assetView:"import"}),
+    connected: c => assets({...c,page:"assets"}),
     overview: overview,
     transactions: transactions,
     accounts: accounts,
@@ -456,7 +455,6 @@ function installments(c) {
 }
 function assets(c) {
   const helpers = {pageHeading, amountCard, icon, number, unit, actionButton};
-  if(c.assetView==='import')return pageHeading(c,'Assets','assetPosition')+assetViews('import')+connectedPage(c,true);
   return assetDashboardPage(c,helpers);
 }
 function totalsHelp() {

@@ -1,4 +1,5 @@
 import { exerciseKinds, validateExercise } from "./exercise.js";
+import { validatePosition } from './assets.js';
 import { developmentKind, validateDevelopment } from "./development.js";
 import { scopedStorageKey } from "./account-scope.js";
 import { LEGACY_BACKUP_FORMAT } from "./legacy-storage.js";
@@ -100,6 +101,7 @@ export function validateBackup(input) {
     validateExercise(r.kind,r.data,input.records,r.id);
     if (languageKinds.includes(r.kind)) validateLanguage(r.kind,r.data,input.records,r.id);
     if (r.kind === "workbench") validateWorkbench(r.data);
+    if (r.kind === 'assetPosition' && r.data.imported) validatePosition(r.data);
     if (r.kind === "calendarEvent") validateCalendarEntry(r.data);
     if (r.kind === "note" && r.data.drawing) validateDrawing(r.data.drawing);
     if (["project", "bookmark", "habit", "habitLog"].includes(r.kind)) validateProductivity(r.kind, r.data, input.records, r.id);

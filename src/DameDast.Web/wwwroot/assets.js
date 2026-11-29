@@ -1,6 +1,7 @@
 import { instruments } from "./market-catalog.js";
 import { validIso } from "./calendar.js";
 import { tehranParts } from "./organizer.js";
+import { normalizeSnapshot, FORMAT } from './extension/shared/portfolio.js';
 const scale = 10n ** 18n;
 export function decimalUnits(value, places = 18) {
   const s = String(value ?? "")
@@ -9,7 +10,7 @@ export function decimalUnits(value, places = 18) {
     .replace(/[,٬\s]/g, "")
     .replace("٫", ".");
   if (
-    !new RegExp("^(0|[1-9][0-9]{0,11})(?:\\.[0-9]{1," + places + "})?$").test(s)
+    !new RegExp("^(0|[1-9][0-9]{0,14})(?:\\.[0-9]{1," + places + "})?$").test(s)
   )
     throw Error("Invalid asset amount or quantity.");
   const [a, b = ""] = s.split(".");
@@ -66,6 +67,11 @@ export function validatePosition(p) {
   for (const v of p.valuations)
     if (!validIso(v.date) || decimalUnits(v.valueToman, 2) > 100000000000000n)
       throw Error("Enter a valid asset valuation.");
+  if(p.imported!=null){
+    const source=JSON.parse(p.sourceKey),i=p.imported;
+    if(!Array.isArray(source)||source.length!==6||source[0]!=='external'||source[1]!==i.provider||source[4]!=='assets'||typeof i.present!=='boolean')throw Error('Invalid imported asset.');
+    normalizeSnapshot({format:FORMAT,captureId:i.captureId,provider:i.provider,account:source[2],scope:source[3],category:'assets',capturedAt:i.observedAt,coverage:'partial',items:[{key:source[5],label:p.name,assetType:i.assetType,symbol:i.symbol,quantity:i.quantity,valueToman:i.valueToman,lockedToman:i.lockedToman,observedAt:i.observedAt}]});
+  }
   return p;
 }
 export const assetSourceKey = (snapshot, item) =>
@@ -139,7 +145,7 @@ export function positionGain(p, date, valueCents, observedQuantity = null) {
     status,
   };
 }
-function inferredSymbol(item) {
+export function inferredSymbol(item) {
   const label = (item.symbol || item.label || "").trim().toLowerCase();
   return (
     instruments.find((i) =>
@@ -151,13 +157,14 @@ function inferredSymbol(item) {
 }
 export function assetEntries(records, snapshots, market, now = new Date()) {
   const today = tehranParts(now).date,
-    positions = records.filter((r) => !r.deleted && r.kind === "assetPosition"),
+    positions = records.filter((r) => !r.deleted && r.kind === "assetPosition" && r.data.imported?.present!==false),
     sources = [];
-  const reclassified = new Set(records.filter(r => r.kind !== "assetPosition").map(r => r.data.assetTypeData?.assetPosition?.sourceKey).filter(Boolean));
+  const reclassified = new Set(records.filter(r => r.kind !== "assetPosition").map(r => r.data?.assetTypeData?.assetPosition?.sourceKey).filter(Boolean));
+  const stored=new Set(records.filter(r=>r.kind==='assetPosition'&&(r.deleted||r.data?.imported)).map(r=>r.data?.sourceKey));
   for (const s of snapshots || [])
     if (s.category === "assets")
       for (const item of s.items)
-        if (!reclassified.has(assetSourceKey(s,item))) sources.push({
+        if (!reclassified.has(assetSourceKey(s,item))&&!stored.has(assetSourceKey(s,item))) sources.push({
           key: assetSourceKey(s, item),
           name: item.label,
           quantity: item.quantity,
@@ -167,6 +174,7 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
           source: s.provider,
           marketSymbol: inferredSymbol(item),
         });
+  for(const r of positions)if(r.data.imported){const i=r.data.imported;sources.push({key:r.data.sourceKey,name:r.data.name,quantity:i.quantity,value:i.valueToman,lockedValue:i.lockedToman,asOf:i.observedAt,source:i.provider,marketSymbol:r.data.marketSymbol});}
   for (const r of records.filter(
     (r) => !r.deleted && r.kind === "locked" && !r.data.released,
   ))

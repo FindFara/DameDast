@@ -156,7 +156,7 @@ function allocationWidget(c) {
 function assetsWidget(c) {
   const entries = assetEntries(
       c.records,
-      c.connectedSnapshots,
+      c.assetSnapshots ?? c.connectedSnapshots,
       c.marketData,
       c.now,
     ),
@@ -164,7 +164,7 @@ function assetsWidget(c) {
     known = entries.filter((a) => a.profitCents !== null);
   if (!entries.length) return empty("No assets yet.");
   return (
-    `<div class="desk-inline-total"><span>${t("Tracked value")}</span><b>${priced.length ? cents(priced.reduce((s, a) => s + a.valueCents, 0n)) : "—"}</b></div><div class="desk-inline-total"><span>${t("Unrealized profit / loss")}</span><b>${known.length ? cents(known.reduce((s, a) => s + a.profitCents, 0n)) : "—"}</b></div>` +
+    `<div class="desk-inline-total"><span>${t("Tracked value")}</span><b>${priced.length ? cents(priced.reduce((s, a) => s + a.valueCents, 0n)) : "—"}</b></div><div class="desk-inline-total"><span>${t("Profit / loss")}</span><b>${known.length ? cents(known.reduce((s, a) => s + a.profitCents, 0n)) : "—"}</b></div>` +
     entries
       .map((a) =>
         row(

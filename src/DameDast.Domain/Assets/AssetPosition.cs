@@ -1,9 +1,12 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace DameDast.Domain;
 
 public sealed record AssetPosition(string Name, string? SourceKey, string? MarketSymbol, IReadOnlyList<AssetLot> Lots,
-    IReadOnlyList<AssetValuation> Valuations);
+    IReadOnlyList<AssetValuation> Valuations, ImportedAsset? Imported = null);
+public sealed record ImportedAsset(string CaptureId, string Provider, string AssetType, string? Symbol, string? Quantity,
+    string? ValueToman, string? LockedToman, DateTimeOffset ObservedAt, bool Present = true);
 public sealed record AssetLot(Guid Id, string Quantity, string? CostToman, DateOnly BoughtOn);
 public sealed record AssetValuation(DateOnly Date, string ValueToman);
 public sealed record AssetGain(decimal Quantity, decimal CostToman, decimal? ValueToman, decimal? ProfitToman,
@@ -28,6 +31,16 @@ public static class AssetRules
         if (position.Lots.Sum(x => Number(x.Quantity, 18)) > 1_000_000_000
             || position.Lots.Sum(x => x.CostToman is null ? 0 : Number(x.CostToman, 2)) > 1_000_000_000_000)
             throw new FinanceException("Asset position exceeds the supported amount.");
+        if (position.Imported is { } imported)
+        {
+            string[]? source;
+            try { source = JsonSerializer.Deserialize<string[]>(position.SourceKey ?? "null"); }
+            catch (JsonException) { throw new FinanceException("Invalid imported asset."); }
+            if (source is not { Length: 6 } || source[0] != "external" || source[1] != imported.Provider || source[4] != "assets")
+                throw new FinanceException("Invalid imported asset.");
+            ExternalSnapshotRules.Validate(new("damdast-portfolio-v1", imported.CaptureId, imported.Provider, source[2], source[3], "assets", imported.ObservedAt, "partial",
+                [new(source[5], position.Name, imported.ObservedAt, imported.AssetType, imported.Symbol, imported.Quantity, imported.ValueToman, imported.LockedToman)]));
+        }
     }
 
     public static decimal Number(string? text, int scale)

@@ -1002,7 +1002,7 @@ Object.assign(fa, {
   "New asset": "دارایی جدید",
   "Tracked value": "ارزش دارایی‌ها",
   "valued assets": "دارایی ارزش‌گذاری‌شده",
-  "Unrealized profit / loss": "سود / زیان محقق‌نشده",
+  "Unrealized profit / loss": "سود / زیان",
   "assets with known cost": "دارایی با بهای خرید مشخص",
   "Purchase cost": "بهای خرید",
   "Fees belong in the total purchase cost.":
@@ -1032,7 +1032,7 @@ Object.assign(fa, {
   "History is still accumulating.": "تاریخچه در حال کامل‌شدن است.",
   "Add dated valuations or wait for more market observations. Missing prices are not estimated.":
     "ارزش‌گذاری تاریخ‌دار اضافه کن یا منتظر داده بازار بمان؛ قیمت ناموجود تخمین زده نمی‌شود.",
-  "Unrealized profit / loss chart": "نمودار سود و زیان محقق‌نشده",
+  "Unrealized profit / loss chart": "نمودار سود و زیان",
   Zero: "صفر",
   Quantity: "مقدار دارایی",
   "Total purchase cost (toman)": "بهای کل خرید (تومان)",
@@ -1496,3 +1496,9 @@ Object.assign(fa, {
 Object.assign(fa, {'Holdings':'فهرست دارایی‌ها'});
 
 Object.assign(fa, {'Number display':'نمایش اعداد','Persian digits':'ارقام فارسی (۱۲۳)','English digits':'ارقام انگلیسی (123)','Follow app language':'مطابق زبان برنامه','Choose Persian or English digits independently of the app language.':'ارقام فارسی یا انگلیسی را مستقل از زبان برنامه انتخاب کن.','Search menu':'جستجو'});
+
+Object.assign(fa, {'Amounts in toman':'مبالغ به تومان','Current quantity':'مقدار فعلی','Locked value (toman)':'ارزش بلوکه (تومان)','Invalid imported asset.':'اطلاعات دارایی واردشده معتبر نیست.'});
+
+Object.assign(fa, {'Profit / loss':'سود / زیان','Profit / loss chart':'نمودار سود و زیان','Received assets':'دارایی‌های دریافتی','Add selected assets':'افزودن انتخاب‌شده‌ها','No asset rows were received.':'دارایی‌ای از افزونه دریافت نشد.'});
+
+Object.assign(fa, {'Select all':'انتخاب همه'});

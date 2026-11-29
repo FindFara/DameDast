@@ -1,6 +1,7 @@
 import { normalizeFixedExpense } from "./fixed-expense-schedule.js";
 import { emptyPaymentFilters, normalizePaymentFilters } from "./payment-filters.js";
 import { assetKinds, preserveAssetTypes, assetTypePreset, assetValueText } from "./asset-types.js";
+import { importedAssetChanges, importedAssetFromForm, selectedAssetSnapshots } from './asset-import.js';
 import { financeGroup, financeGroups, financeTypeField } from "./finance-collections.js";
 import { learningWeekChanges, learningWeekDays } from "./learning-week.js";
 import { LearningWeekController } from "./learning-week-controller.js";
@@ -102,7 +103,6 @@ import { demoPortfolio } from "./connected-ui.js";
 import {
   BUNDLE,
   normalizeBundle,
-  PROVIDERS,
 } from "./extension/shared/portfolio.js";
 import {
   categories,
@@ -146,7 +146,7 @@ const $ = (selector) => document.querySelector(selector);
 const profileMenu = new ProfileMenu($("#profile-button"), $("#profile-menu"));
 let connectedFilter = "all";
 const financeFilters = { installments:"all", assets:"all" };
-let assetsView = "all";
+let assetImportDraft=null,extensionReceiving=false;
 const paymentFilterOpen = {date:false, amount:false};
 let paymentFilters = emptyPaymentFilters(), paymentPage = 1, fixedDateTouched = false;
 let financeRoute = null;
@@ -164,7 +164,9 @@ let projectId = null;
 let clipInbox = [];
 const connected = new ConnectedStore(() => {
   if (ready && ["assets", "connected", "workbench"].includes(page)) render();
+  if(ready)void storeImportedAssets().catch(showError);
 });
+let assetImportPromise=Promise.resolve();
 let session = { authenticated: false, googleConfigured: false, demoEnabled: true },
   space = "guest",
   state,
@@ -229,6 +231,23 @@ const withLock = (callback) =>
     ? navigator.locks.request(`damedast:${space}`, callback)
     : callback();
 const records = () => materialize(state).filter((r) => !r.deleted);
+const portfolioSnapshots = () => space==='demo'?demoPortfolio():space===accountSpace(session)?connected.snapshots:[];
+const assetSnapshots = () => space==='demo'?demoPortfolio():[];
+function storeImportedAssets(input=null) {
+  const expectedSpace=space,key=input?null:connected.key,snapshots=input||portfolioSnapshots();
+  if(!ready||space==='demo'||(!input&&(space!==accountSpace(session)||key!=='portfolio:'+(session.authenticated?session.userId:'guest'))))return Promise.resolve();
+  assetImportPromise=assetImportPromise.catch(()=>{}).then(async()=>{
+    let changed=false;
+    await withLock(async()=>{
+      if(space!==expectedSpace||(key&&connected.key!==key))return;
+      const next=await loadSpace(expectedSpace),changes=await importedAssetChanges(materialize(next),snapshots);
+      if(!changes.length||space!==expectedSpace||(key&&connected.key!==key))return;
+      next.pending.push(...changes);await saveSpace(expectedSpace,next);state=next;changed=true;channel?.postMessage({space:expectedSpace});
+    });
+    if(changed&&space===expectedSpace){render();if(space.startsWith('google:'))void sync();}
+  });
+  return assetImportPromise;
+}
 const ofKind = (kind) => records().filter((r) => r.kind === kind);
 const categoryOptions = () =>
   categoryList(records(), categories).map((c) => [
@@ -267,7 +286,7 @@ const context = () => ({
   filter,
   typeFilter,
   financeType: financeFilters[page] || "all",
-  assetView: assetsView,
+  assetImportDraft:assetImportDraft?.space===space?assetImportDraft:null,
   paymentFilters, paymentPage, paymentFilterOpen,
   transactionFilters,
   transactionFiltersOpen,
@@ -286,7 +305,8 @@ const context = () => ({
   benchmarkCap,
   benchmarkFundMin,
   marketError,
-  connectedSnapshots: space === "demo" ? demoPortfolio() : connected.snapshots,
+  connectedSnapshots: portfolioSnapshots(),
+  assetSnapshots: assetSnapshots(),
   connectedSession: connected.session,
   connectedStatus: connected.status,
   connectedError: connected.error,
@@ -409,12 +429,13 @@ new CreateMenuController({
     else if (kind === "transaction")
       openEditor("transaction", null, null, { date });
     else if (kind === "note") openEditor("note");
+    else if(kind==='connected-read')void receiveExtension().catch(showError);
   },
 });
 function renderChrome() {
   applyPreferences();
   $(".shell-tools").setAttribute("aria-label", t("Quick actions"));
-  $("#global-create").innerHTML = page === "workbench" ? deskFloatingActions(preferences().workbenchEditing,icon) : createLauncher();
+  $("#global-create").innerHTML = page === "workbench" ? deskFloatingActions(preferences().workbenchEditing,icon) : createLauncher(page);
   $("#app-menu-button").setAttribute("aria-label", t("Menu"));
   $("#app-menu-button").innerHTML = icon("more");
   $("#app-menu-close").setAttribute("aria-label", t("Close"));
@@ -502,7 +523,6 @@ function render() {
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
     if (hash in financeFilters) financeFilters[hash] = requested === "monthlyExpenses" ? "monthlyExpense" : requested === "locked" ? "locked" : requested === "receivables" ? "receivable" : "all";
-    assetsView = requested === "connected" ? "import" : "all";
     financeRoute = requested;
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
@@ -930,11 +950,16 @@ async function submitEditor(event) {
       data.marketSymbol = data.marketSymbol || null;
       data.lots = collectAssetLots();
       data.valuations = parseAssetValuations(data.valuationsText);
-      if (data.currentValue?.trim()) {
+      const imported=editing?.data.imported||editorPreset?.imported;
+      if(imported){
+        data.imported=importedAssetFromForm(data,imported);
+      }
+      else if (data.currentValue?.trim()) {
         const valueToman = normalizeDecimal(data.currentValue, 2);
         data.valuations = [...data.valuations.filter(v => v.date !== today()), {date:today(), valueToman}];
       }
       delete data.currentValue;
+      delete data.importedQuantity;delete data.importedLocked;
       delete data.valuationsText;
       for (const key of Object.keys(data))
         if (key.startsWith("lot-date-")) delete data[key];
@@ -1236,6 +1261,7 @@ async function changeSpace(next) {
   space = next;
   state = await loadSpace(space);
   render();
+  void storeImportedAssets().catch(showError);
   if (space.startsWith("google:")) void sync();
 }
 let googleLoginPending = false;
@@ -1585,6 +1611,7 @@ async function changeLanguage(value) {
     const values = Object.fromEntries(new FormData($("#editor-form")));
     if (editorKind === "assetPosition") {
       values.lots = collectAssetLots();
+      values.imported=importedAssetFromForm(values,editing?.data.imported||editorPreset?.imported);
       values.valuations = parseAssetValuations(values.valuationsText);
       values.sourceKey =
         editing?.data.sourceKey || editorPreset?.sourceKey || null;
@@ -1640,11 +1667,6 @@ async function onAction(event) {
   if (paging) { paymentPage = Number(paging.dataset.paymentPage); render(); return; }
   if (event.target.closest('[data-payment-reset]')) { paymentFilters = emptyPaymentFilters(); paymentPage = 1; render(); return; }
 
-  const assetView = event.target.closest('[data-assets-view]');
-  if (assetView && ['all','performance','import'].includes(assetView.dataset.assetsView)) {
-    assetsView = assetView.dataset.assetsView; render(); return;
-  }
-
   const portfolioFilter = event.target.closest("[data-portfolio-filter]");
   if (portfolioFilter) {
     connectedFilter = portfolioFilter.dataset.portfolioFilter;
@@ -1691,6 +1713,22 @@ async function onAction(event) {
     return;
   }
   const { action, id, kind } = element.dataset;
+  if(action==='asset-import-cancel'){assetImportDraft=null;render();return;}
+  if(action==='asset-import-save'){
+    const draft=assetImportDraft;if(!draft||draft.busy||draft.space!==space)return;
+    const sourceKey=connected.key;
+    draft.busy=true;render();
+    try{
+      const snapshots=await selectedAssetSnapshots(draft.snapshots,draft.selected);
+      if(space!==draft.space||connected.key!==sourceKey)throw Error('Account changed. Reopen the note.');
+      if(!snapshots.length){draft.busy=false;render();return;}
+      if(space===accountSpace(session)){await connected.import({format:BUNDLE,snapshots});await storeImportedAssets();}
+      else await storeImportedAssets(snapshots);
+      if(space===draft.space){assetImportDraft=null;render();toast('Saved.');}
+    }
+    catch(error){draft.busy=false;if(space===draft.space)render();throw error;}
+    return;
+  }
   if (action === "dashboard-customize") {
     settingsGroupsOpen.dashboard = true;
     location.hash = "settings";
@@ -2061,7 +2099,7 @@ async function onAction(event) {
   if (action === "asset-edit") {
     const a = assetEntries(
       records(),
-      space === "demo" ? demoPortfolio() : connected.snapshots,
+      assetSnapshots(),
       marketData,
     ).find((a) => a.key === element.dataset.key);
     if (a)
@@ -2072,7 +2110,6 @@ async function onAction(event) {
     return;
   }
   if (action === "asset-select") {
-    assetsView = "all";
     assetKey = element.dataset.key;
     render();
     document.querySelector("#asset-performance")?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2327,6 +2364,14 @@ $("#theme-button").onclick = () => {
 };
 
 document.addEventListener("change", (event) => {
+  if(event.target.matches('[data-import-row],[data-import-all]')){
+    const draft=assetImportDraft;if(!draft||draft.space!==space||draft.busy)return;
+    if(event.target.hasAttribute('data-import-all')){draft.selected=new Set(event.target.checked?draft.snapshots.flatMap((s,index)=>s.items.map((_,i)=>`${index}:${i}`)):[]);document.querySelectorAll('[data-import-row]').forEach(input=>input.checked=event.target.checked);}
+    else if(event.target.checked)draft.selected.add(event.target.dataset.importRow);else draft.selected.delete(event.target.dataset.importRow);
+    const count=draft.selected.size,total=draft.snapshots.reduce((n,s)=>n+s.items.length,0),all=document.querySelector('[data-import-all]');
+    document.querySelector('[data-import-count]').textContent=`${localizedNumber(count)} / ${localizedNumber(total)}`;all.checked=count===total;all.indeterminate=count>0&&count<total;document.querySelector('[data-action="asset-import-save"]').disabled=!count;return;
+  }
+
   if(event.target.matches("[data-asset-chart]")){assetKey=event.target.value;render();void loadAssetHistory();return;}
   if (editorKind === "monthlyExpense" && event.target.matches('#editor [name="dueDate"]')) fixedDateTouched = true;
   if (event.target.matches('[name="recurrence"]') && editorKind === 'monthlyExpense') {
@@ -2353,15 +2398,16 @@ document.addEventListener("change", (event) => {
     let value = null;
     if (previous === 'assetPosition') {
       draft.lots = collectAssetLots(); draft.valuations = parseAssetValuations(draft.valuationsText);
+      draft.imported=importedAssetFromForm(draft,original?.data.imported||editorPreset?.imported);
       draft.sourceKey = original?.data.sourceKey || editorPreset?.sourceKey || null;
       draft.marketSymbol = draft.marketSymbol || null;
-      value = draft.currentValue?.trim() ? normalizeDecimal(draft.currentValue,2) : assetValueText(assetEntries(records(),connected.snapshots,marketData).find(a => a.key === original?.id || a.key === draft.sourceKey));
-      if (value !== null && draft.currentValue?.trim()) draft.valuations = [...draft.valuations.filter(v=>v.date!==today()), {date:today(),valueToman:value}];
+      value = draft.currentValue?.trim() ? normalizeDecimal(draft.currentValue,2) : assetValueText(assetEntries(records(),assetSnapshots(),marketData).find(a => a.key === original?.id || a.key === draft.sourceKey));
+      if (value !== null && draft.currentValue?.trim()&&!draft.imported) draft.valuations = [...draft.valuations.filter(v=>v.date!==today()), {date:today(),valueToman:value}];
     }
     financeDrafts.set(previous,draft);
     const drafts = new Map(financeDrafts);
     const archive = {...original?.data.assetTypeData, ...editorPreset?.assetTypeData};
-    for (const [kind,data] of drafts) { if (assetKinds.includes(kind)) { const copy = {...data}; delete copy.assetTypeData; delete copy.valuationsText; delete copy.currentValue; for (const key of Object.keys(copy)) if (key.startsWith('lot-date-')) delete copy[key]; archive[kind] = copy; } }
+    for (const [kind,data] of drafts) { if (assetKinds.includes(kind)) { const copy = {...data}; delete copy.assetTypeData; delete copy.valuationsText; delete copy.currentValue; delete copy.importedQuantity; delete copy.importedLocked; for (const key of Object.keys(copy)) if (key.startsWith('lot-date-')) delete copy[key]; archive[kind] = copy; } }
     const preset = drafts.get(next) || (financeGroup(next)==='assets' ? assetTypePreset({kind:previous,data:{...draft,assetTypeData:archive}},next,value)
       : {amount:draft.amount,title:draft.title});
     if (financeGroup(next)==='assets') preset.assetTypeData = archive;
@@ -2648,50 +2694,31 @@ async function boot() {
 void boot();
 
 async function receiveExtension() {
-  const nonce = crypto.randomUUID();
-  const result = await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      window.removeEventListener("message", listener);
-      reject(
-        Error("Connect the extension to this app URL, then reload this page."),
-      );
-    }, 6000);
-    const listener = (event) => {
-      if (
-        event.source !== window ||
-        event.origin !== location.origin ||
-        event.data?.nonce !== nonce ||
-        event.data?.type !== "damdast:result"
-      )
-        return;
-      clearTimeout(timeout);
-      window.removeEventListener("message", listener);
-      event.data.ok
-        ? resolve(event.data.bundle)
-        : reject(Error("Extension connection failed."));
-    };
-    window.addEventListener("message", listener);
-    window.postMessage({ type: "damdast:read", nonce }, location.origin);
-  });
-  await reviewPortfolio(result);
+  if(extensionReceiving)return;
+  if(space==='demo')throw Error('Exit demo to import your data.');
+  const expectedSpace=space;extensionReceiving=true;
+  try{
+    const nonce=crypto.randomUUID();
+    const result=await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>{window.removeEventListener('message',listener);reject(Error('Connect the extension to this app URL, then reload this page.'));},6000);
+      const listener=event=>{
+        if(event.source!==window||event.origin!==location.origin||event.data?.nonce!==nonce||event.data?.type!=='damdast:result')return;
+        clearTimeout(timeout);window.removeEventListener('message',listener);event.data.ok?resolve(event.data.bundle):reject(Error('Extension connection failed.'));
+      };
+      window.addEventListener('message',listener);window.postMessage({type:'damdast:read',nonce},location.origin);
+    });
+    if(space!==expectedSpace)throw Error('Account changed. Reopen the note.');
+    await reviewPortfolio(result);
+  }finally{extensionReceiving=false;}
 }
 async function reviewPortfolio(input) {
-  if (space === "demo") throw Error("Exit demo to import your data.");
-  const snapshots = normalizeBundle(input);
-  notify(
-    "Import portfolio?",
-    `<div class="connected-import-preview">${snapshots.map((s) => `<div class="connected-review-row"><strong>${esc(isRtl() ? PROVIDERS[s.provider].fa : PROVIDERS[s.provider].name)}</strong><p dir="auto">${esc(s.account)} · ${esc(s.scope)} · ${money(s.items.length)} ${t("Rows")}</p><small>${t(s.coverage === "complete" ? "Complete list replaces missing rows in the same source." : "Partial list keeps previous rows.")}</small></div>`).join("")}</div><p>${t("Reviewed snapshots will sync to your app account when signed in.")}</p>`,
-    [
-      {
-        label: "Import captures",
-        className: "primary",
-        run: async () => {
-          await connected.import({ format: BUNDLE, snapshots });
-          toast("Saved.");
-        },
-      },
-    ],
-  );
+  if(space==='demo')throw Error('Exit demo to import your data.');
+  const snapshots=normalizeBundle(input).filter(s=>s.category==='assets'&&s.items.length);
+  if(!snapshots.length)throw Error('No asset rows were received.');
+  const selected=new Set(snapshots.flatMap((s,index)=>s.items.map((_,i)=>`${index}:${i}`)));
+  assetImportDraft={space,snapshots,selected,open:true,busy:false};
+  if(page!=='assets')location.hash='assets';render();
+  requestAnimationFrame(()=>{document.getElementById('asset-import-picker')?.scrollIntoView({block:'nearest',behavior:'smooth'});document.querySelector('#asset-import-picker > summary')?.focus({preventScroll:true});});
 }
 
 function percentBasis(value) {
@@ -2928,7 +2955,7 @@ function parseAssetValuations(text) {
 async function loadAssetHistory() {
   const entries = assetEntries(
     records(),
-    space === "demo" ? demoPortfolio() : connected.snapshots,
+    assetSnapshots(),
     marketData,
   );
   const a =
@@ -2994,7 +3021,7 @@ function updateAssetPreview() {
     );
   let quantity = 0n;
   try {
-    for (const field of document.querySelectorAll("[data-lot-quantity]"))
+    for (const field of document.querySelector('[name=importedQuantity]')?[document.querySelector('[name=importedQuantity]')]:document.querySelectorAll("[data-lot-quantity]"))
       quantity += decimalUnits(
         plainNumeric(field.value).replace(/\.$/, "") || "0",
       );
@@ -3175,3 +3202,6 @@ document.addEventListener('submit', event => {
     paymentPage = 1; render();
   } catch (error) { event.target.querySelector('[data-payment-filter-error]').textContent = message(error.message); }
 });
+
+document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);
+document.addEventListener('keydown',event=>{const picker=document.getElementById('asset-import-picker');if(event.key==='Escape'&&picker?.open){picker.open=false;picker.querySelector('summary').focus();}});

@@ -5,6 +5,7 @@ using DameDast.Application.Interfaces.FinanceRecords;
 using DameDast.Application.Interfaces.Sessions;
 using DameDast.Common;
 using DameDast.Domain;
+using System.Globalization;
 namespace DameDast.Application.Features.Assets.Queries;
 public sealed record GetAssetPerformanceQuery(Guid Id) : IRequest<AssetGain>, IAuthenticatedRequest;
 public sealed class GetAssetPerformanceQueryHandler(IFinanceService finance, IAssetPerformanceService performance,
@@ -18,6 +19,11 @@ public sealed class GetAssetPerformanceQueryHandler(IFinanceService finance, IAs
         var position = FinanceRules.Read<AssetPosition>(record.Data);
         var today = clock.TehranToday();
         var valuation = position.Valuations.Where(x => x.Date <= today).OrderByDescending(x => x.Date).FirstOrDefault();
-        return performance.Calculate(position, valuation?.Date ?? today, valuation is null ? null : AssetRules.Number(valuation.ValueToman, 2));
+        var imported = position.Imported is { Present: true } holding ? holding : null;
+        var asOf = valuation?.Date ?? (imported is null ? today : DateOnly.FromDateTime(imported.ObservedAt.ToOffset(TimeSpan.FromHours(3.5)).DateTime));
+        decimal? value = valuation is not null ? AssetRules.Number(valuation.ValueToman, 2)
+            : imported?.ValueToman is { } captured ? decimal.Parse(captured, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : null;
+        decimal? quantity = imported?.Quantity is { } amount ? decimal.Parse(amount, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : null;
+        return performance.Calculate(position, asOf, value, quantity);
     }
 }
