@@ -1,6 +1,7 @@
 import {normalizeClip} from './shared/clips.js';
 import {captureVisibleTables} from './shared/extract.js';
 import {providerForUrl} from './shared/portfolio.js';
+document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
 const status=document.querySelector('#status');
 document.querySelector('#manager').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('manager.html')});
 document.querySelector('#capture').onclick=async()=>{

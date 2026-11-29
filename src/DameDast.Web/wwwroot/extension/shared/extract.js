@@ -54,14 +54,18 @@ export function parseDelimited(input,maxRows=500) {
 }
 export function parseNumber(raw,scale=2) {
   if(digits(raw).split(/[\r\n]+/).filter(line=>/\d/.test(line)).length>1)throw Error('Invalid numeric cell.');
-  const value=digits(raw).replace(/[٬,\s\u200c\u200e\u200f]/g,'').replace(/٫/g,'.').replace(/(?:تومان|ریال|تومن|IRR|IRT|TMN|تعداد|سهم)/gi,'');
+  const clean=digits(raw).replace(/[\u200c\u200e\u200f\u061c]/g,'').replace(/(?:تومان|ریال|تومن|IRR|IRT|TMN|تعداد|سهم)/gi,'').trim();
+  if(/\s/.test(clean)&&!new RegExp('^\\+?\\d{1,3}(?:[ \u00a0\u202f]+\\d{3})+(?:[.٫]\\d{1,'+scale+'})?$').test(clean))throw Error('Invalid numeric cell.');
+  const value=clean.replace(/[٬,\s]/g,'').replace(/٫/g,'.');
   if(!new RegExp('^\\+?\\d{1,15}(?:\\.\\d{1,'+scale+'})?$').test(value))throw Error('Invalid numeric cell.');
   const [whole,part='']=value.replace(/^\+/,'').split('.');return (whole.replace(/^0+(?=\d)/,'')||'0')+(part?'.'+part:'');
 }
+const withoutPercent=raw=>digits(raw).replace(/\(?\s*[+\-−]?\d+(?:[.٫]\d+)?\s*[%٪]\s*\)?/g,' ').trim();
+function moneyUnits(raw){const s=String(raw);return {rial:/ریال|(?:^|[^a-z])IRR(?=$|[^a-z])|rialbalance/i.test(s),toman:/تومان|تومن|(?:^|[^a-z])(?:IRT|TMN)(?=$|[^a-z])/i.test(s)};}
 export function parseMoney(raw,unit) {
-  const s=String(raw);const hasRial=/ریال|\bIRR\b/i.test(s),hasToman=/تومان|تومن|\bIRT\b|\bTMN\b/i.test(s);
+  const s=String(raw);const {rial:hasRial,toman:hasToman}=moneyUnits(s);
   if((hasRial&&unit!=='rial')||(hasToman&&unit!=='toman'))throw Error('Currency label conflicts with selected unit.');
-  const amount=digits(raw).replace(/\(?\s*[+\-−]?\d+(?:[.٫]\d+)?\s*[%٪]\s*\)?/g,' ').trim();
+  const amount=withoutPercent(raw);
   const n=parseNumber(amount,unit==='rial'?1:2);if(unit==='toman')return n;
   const [a,b='']=n.split('.'),hundredth=BigInt(a)*10n+BigInt(b.padEnd(1,'0'));
   return `${hundredth/100n}.${String(hundredth%100n).padStart(2,'0')}`;
@@ -92,11 +96,46 @@ export function parseStatus(raw) {
 const normalized=s=>digits(s).toLowerCase().replace(/[\s\u200c\u200f\u200e\(\)\[\]\-_/]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
 export function suggestMapping(headers,category) {
   const patterns=category==='installments'?{label:['عنوان','نامفروشگاه','شرح','title','description','merchant'],key:['شناسهقسط','کدقسط','شمارهقسط','reference','installmentid'],amountToman:['مبلغقسط','مبلغبدهی','مبلغ','amount','debt'],dueDate:['سررسید','تاریخسررسید','duedate'],status:['وضعیت','status']}
-    :{label:['نامنماد','نماد','نامدارایی','رمزارز','ارز','asset','symbol','currency'],quantity:['تعداد','تعدادسپرده','تعدادسهام','ماندهتعداد','quantity','amount','balance','موجودی'],valueToman:['ارزشفعلی','ارزشروز','ارزشدارایی','ارزشپرتفو','معادلریالی','rialbalance','currentvalue','marketvalue','ارزش','value']};
-  const header=h=>normalized(String(h).replace(/\(\s*[\d۰-۹٠-٩,٬]+\s*\)/g,'').replace(/\b(?:IRR|IRT|TMN)\b|ریال|تومان|تومن/gi,''));
+    :{label:['نامنماد','نماد','نامدارایی','رمزارز','ارز','asset','symbol','currency'],quantity:['کلموجودی','موجودیکل','totalbalance','تعداد','تعدادسپرده','تعدادسهام','ماندهتعداد','quantity','amount','balance','موجودی'],valueToman:['ارزشفعلی','ارزشتقریبی','estimatedvalue','approximatevalue','ارزشروز','ارزشدارایی','ارزشپرتفو','معادلریالی','rialbalance','currentvalue','marketvalue','ارزش','value']};
+  const header=h=>normalized(String(h).replace(/\(\s*[\d۰-۹٠-٩,٬]+\s*\)/g,'').replace(/\b(?:IRR|IRT|TMN)\b|ریالی?|تومانی?|تومن/gi,''));
   return Object.fromEntries(Object.entries(patterns).map(([key,list])=>{let found=-1;for(const pattern of list){found=headers.findIndex(h=>header(h)===normalized(pattern));if(found>=0)break;}return [key,found];}));
 }
-const assetName=raw=>String(raw).split(/[\n\r]+/).map(s=>s.trim()).find(s=>s&&!/^(جایزه|جزئیات)$/.test(s))?.replace(/\s+/g,' ')||'';
+export function suggestMoneyUnit(table,mapping,fallback='rial') {
+  if(!(mapping.valueToman>=0))return fallback;
+  const texts=[table.headers[mapping.valueToman],...table.rows.map(row=>row[mapping.valueToman])];
+  const found=texts.map(moneyUnits),rial=found.some(u=>u.rial),toman=found.some(u=>u.toman);
+  return rial&&!toman?'rial':toman&&!rial?'toman':fallback;
+}
+const holdingTickers=label=>[...new Set((String(label).match(/[a-z][a-z0-9]{1,19}/gi)||[]).map(s=>s.toUpperCase()))];
+function holdingQuantity(raw,label) {
+  let value=String(raw).trim();
+  for(const ticker of holdingTickers(label)){
+    value=value.replace(new RegExp('^'+ticker+'\\s*','i'),'').replace(new RegExp('\\s*'+ticker+'$','i'),'').trim();
+  }
+  return parseNumber(value,18);
+}
+const assetName=raw=>String(raw).split(/[\n\r]+|جایزه/).map(s=>s.trim()).find(s=>s&&!/^(جایزه|جزئیات)$/.test(s))?.replace(/\s+/g,' ')||'';
+function addDecimals(a,b,scale) {
+  if(a===null||b===null)return null;
+  const units=value=>{const [whole,fraction='']=value.split('.');return BigInt(whole)*10n**BigInt(scale)+BigInt(fraction.padEnd(scale,'0'));};
+  const total=units(a)+units(b),base=10n**BigInt(scale),fraction=String(total%base).padStart(scale,'0').replace(/0+$/,'');
+  return String(total/base)+(fraction?'.'+fraction:'');
+}
+function bonusHolding(label,quantity,value,unit) {
+  if(!/جایزه/.test(label))return null;
+  // Only the explicit bonus-share row may contain multiple quantities/values.
+  // Keep ordinary numeric parsing strict: "92 55" must never become "9255" here.
+  const currencies=String(value).match(/تومان|تومن|ریال|\b(?:IRR|IRT|TMN)\b/gi)||[];
+  for(const currency of currencies)parseMoney('0 '+currency,unit);
+  const parts=raw=>digits(raw).replace(/[\u200c\u200e\u200f\u061c]/g,'').trim().split(/\s+/).filter(Boolean);
+  const counts=parts(String(quantity).replace(/تعداد|سهم/g,''));
+  const values=parts(withoutPercent(value).replace(/تومان|تومن|ریال|\b(?:IRR|IRT|TMN)\b/gi,''));
+  if(counts.length<=1&&values.length<=1)return null;
+  if(counts.length<2||counts.length!==values.length)throw Error('Bonus share quantities and values do not match.');
+  const name=assetName(label.split('جایزه')[0]||label.split('جایزه')[1]);
+  if(!name)throw Error('Choose a label column.');
+  return {label:name,quantity:counts.map(part=>parseNumber(part,18)).reduce((sum,n)=>addDecimals(sum,n,18),'0'),valueToman:values.map(part=>parseMoney(part,unit)).reduce((sum,n)=>addDecimals(sum,n,2),'0')};
+}
 export function mapTable(table,options) {
   const {mapping,category}=options;const failures=[],items=[];
   if(options.requireHoldingFields && category==='assets' && ['label','quantity','valueToman'].some(k=>!(mapping[k]>=0)))throw Error('Choose the symbol name, quantity and current value columns.');
@@ -108,8 +147,11 @@ export function mapTable(table,options) {
       const row={label,key:cell('key')||''};
       if(category==='assets') {
         row.assetType=options.assetType;row.symbol=mapping.symbol>=0?assetName(cell('symbol')):'';
-        row.quantity=cell('quantity')?parseNumber(cell('quantity'),18):null;
-        row.valueToman=cell('valueToman')?parseMoney(cell('valueToman'),options.unit):null;
+        const bonus=bonusHolding(cell('label'),cell('quantity'),cell('valueToman'),options.unit);
+        row.quantity=bonus?bonus.quantity:cell('quantity')?holdingQuantity(cell('quantity'),cell('label')):null;
+        if(holdingTickers(cell('label')).some(ticker=>['IRT','IRR','TMN'].includes(ticker)))row.assetType='cash';
+        row.valueToman=bonus?bonus.valueToman:cell('valueToman')?parseMoney(cell('valueToman'),options.unit):null;
+        if(bonus)row.label=bonus.label;
         row.lockedToman=cell('lockedToman')?parseMoney(cell('lockedToman'),options.unit):null;
         row.key ||= row.symbol||row.label;
       } else {
@@ -119,19 +161,13 @@ export function mapTable(table,options) {
         row.key ||= `${row.label}|${row.dueDate||'unknown'}`;
       }
       items.push(row);
-    }catch(error){failures.push({row:index+1,message:error.message});}
+    }catch(error){failures.push({row:options.sourceRows?.[index]??index+1,label:category==='assets'?assetName(cell('label')):cell('label'),message:error.message});}
   }
   // Never silently skip failed rows or silently aggregate ambiguous installments.
   if(failures.length)return {items,failures};
   if(category==='assets' && !(mapping.key>=0)){
     const positions=new Map();
-    const add=(a,b,scale)=>{
-      if(a===null||b===null)return null;
-      const units=value=>{const [whole,fraction='']=value.split('.');return BigInt(whole)*10n**BigInt(scale)+BigInt(fraction.padEnd(scale,'0'));};
-      const total=units(a)+units(b),base=10n**BigInt(scale),fraction=String(total%base).padStart(scale,'0').replace(/0+$/,'');
-      return String(total/base)+(fraction?'.'+fraction:'');
-    };
-    for(const row of items){const old=positions.get(row.key);if(!old)positions.set(row.key,row);else{old.quantity=add(old.quantity,row.quantity,18);old.valueToman=add(old.valueToman,row.valueToman,2);old.lockedToman=add(old.lockedToman,row.lockedToman,2);}}
+    for(const row of items){const old=positions.get(row.key);if(!old)positions.set(row.key,row);else{old.quantity=addDecimals(old.quantity,row.quantity,18);old.valueToman=addDecimals(old.valueToman,row.valueToman,2);old.lockedToman=addDecimals(old.lockedToman,row.lockedToman,2);}}
     items.splice(0,items.length,...positions.values());
   }
   const snapshot=normalizeSnapshot({format:FORMAT,captureId:options.captureId||crypto.randomUUID(),provider:options.provider,account:options.account,scope:options.scope,category,capturedAt:options.capturedAt||new Date().toISOString(),coverage:options.coverage||'partial',items});

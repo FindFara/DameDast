@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "دمِ دست · Portfolio Bridge",
-  "version": "1.2.0",
-  "description": "Save selected article excerpts and links for later; import reviewed portfolio tables.",
+  "version": "1.3.0",
+  "description": "Open the DameDast workbench in new tabs, import reviewed holdings and save articles.",
   "permissions": ["activeTab", "scripting", "storage"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "chrome_url_overrides": {"newtab": "newtab.html"},
   "action": {"default_popup": "popup.html", "default_title": "دمِ دست"},
   "background": {"service_worker": "background.js", "type": "module"},
   "icons": {"128": "icon-128.png"},
