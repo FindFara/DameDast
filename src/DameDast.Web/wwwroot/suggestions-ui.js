@@ -1,10 +1,10 @@
-import {t,getLanguage,localizedNumber} from './i18n.js';
+import {t,getLanguage,localizedNumber,numberLocale} from './i18n.js';
 import {money,today,escapeHtml as esc} from './finance.js';
 import {solarText} from './calendar.js';
 import {benchmarkSymbols,mergedCurves,compareInvestments} from './backtest.js';
 import {allocationDonut} from './planning-ui.js';
 const names={GOLD:'18K Gold',FUND:'Yaghoot Agah',BTC:'Bitcoin',USD:'US Dollar'},colors={GOLD:'#dabf83',FUND:'#75b29a',BTC:'#db9a81',USD:'#829bc9'};
-const num=v=>`<bdi dir="ltr">${money(v)}</bdi>`,pct=v=>`<bdi dir="ltr">${v>0?'+':''}${new Intl.NumberFormat(getLanguage()==='fa'?'fa-IR':'en-US',{maximumFractionDigits:2}).format(v)}%</bdi>`;
+const num=v=>`<bdi dir="ltr">${money(v)}</bdi>`,pct=v=>`<bdi dir="ltr">${v>0?'+':''}${new Intl.NumberFormat(numberLocale(),{maximumFractionDigits:2}).format(v)}%</bdi>`;
 const button=(action,label,attrs='',style='secondary')=>`<button type="button" class="${style}" data-action="${action}" ${attrs}>${t(label)}</button>`;
 export function suggestionsPage(c){
  const steps=c.records.filter(r=>r.kind==='investmentStep'),curves=mergedCurves(c.benchmarkData,c.records);let report,error='';

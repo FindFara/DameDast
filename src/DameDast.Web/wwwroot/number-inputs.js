@@ -1,4 +1,4 @@
-import { getLanguage } from "./i18n.js";
+import { getLanguage, getNumberLanguage } from "./i18n.js";
 export function plainNumeric(value) {
   return String(value ?? "")
     .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 1776))
@@ -7,6 +7,7 @@ export function plainNumeric(value) {
     .replace(/٫/g, ".");
 }
 export function groupedNumeric(value, language = "en") {
+  language=getNumberLanguage(language);
   const plain = plainNumeric(value);
   if (!/^[+-]?\d*(?:\.\d*)?$/.test(plain)) return String(value ?? "");
   const [integer, fraction] = plain.split("."),

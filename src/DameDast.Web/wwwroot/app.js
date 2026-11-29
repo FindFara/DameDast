@@ -122,6 +122,9 @@ import {
   localizedNumber,
   getLanguage,
   getTheme,
+  getDigitStyle,
+  setDigitStyle,
+  numberLocale,
   setLanguage,
   setTheme,
   applyPreferences,
@@ -470,7 +473,7 @@ function renderChrome() {
   );
   $("#sync-button").disabled = refreshInProgress;
   $("#workspace-search-label").textContent = t("Search everywhere");
-  $("#workspace-search-input").placeholder = t("Search everywhere");
+  $("#workspace-search-input").placeholder = t("Search menu");
   refreshWorkspaceSearch();
   updateNotificationBell();
   $("#sync-button").setAttribute(
@@ -2239,7 +2242,7 @@ async function onAction(event) {
       section,
       scope: space,
       request: network,
-      prefs: { ...preferences(), language: getLanguage(), theme: getTheme() },
+      prefs: { ...preferences(), language: getLanguage(), theme: getTheme(), digits:getDigitStyle() },
     });
     download(
       JSON.stringify(backup, null, 2),
@@ -2457,6 +2460,7 @@ document.addEventListener("change", (event) => {
     saveNoteSettings(space,{[event.target.dataset.notePreference]:event.target.type === "checkbox" ? event.target.checked : event.target.value});
     notePage.reloadSettings();render();
   }
+  if(event.target.id==="digit-style-setting"){setDigitStyle(event.target.value);savePreferences({digits:event.target.value});render();formatNumericFields();return;}
   if (event.target.id === "language-setting")
     void changeLanguage(event.target.value);
   if (event.target.name === "themeChoice") themeDraft = event.target.value;
@@ -2527,6 +2531,7 @@ window.addEventListener("storage", (event) => {
     setLanguage(event.newValue);
     render();
   }
+  if(event.key==="damdast-digits"){setDigitStyle(event.newValue);render();formatNumericFields();}
   if (event.key === "damdast-theme") {
     setTheme(event.newValue);
     render();
@@ -3036,10 +3041,11 @@ document
                 t(backup.section === "notes" ? "Notes backup" : backup.section === "finance" ? "Financial backup" : "Backup copy") +
                   " · " +
                   new Date().toLocaleDateString(
-                    getLanguage() === "fa" ? "fa-IR" : "en-US-u-ca-persian",
+                    numberLocale(getLanguage() === "fa" ? "fa-IR" : "en-US-u-ca-persian"),
                   ),
               );
               if (backup.preferences) {
+                if(backup.preferences.digits)setDigitStyle(backup.preferences.digits);
                 savePreferences(backup.preferences);
                 if (["en", "fa"].includes(backup.preferences.language))
                   setLanguage(backup.preferences.language);

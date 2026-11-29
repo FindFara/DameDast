@@ -7,15 +7,23 @@ const readPreference = (name, fallback) => {
   }
 };
 let language = readPreference("damdast-language", "en");
+let digits = readPreference("damdast-digits", "auto");
+if(!["auto","fa","en"].includes(digits))digits="auto";
 let theme = readPreference("damdast-theme", "system");
 if (!["en", "fa"].includes(language)) language = "en";
 theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
 
 export const getLanguage = () => language;
 export const getTheme = () => theme;
+export const getDigitStyle = () => digits;
+export const getNumberLanguage = (fallback=language) => digits==='auto'?fallback:digits;
+export const numberingSystem = () => getNumberLanguage()==='fa'?'arabext':'latn';
+export const numberLocale = (base=language==='fa'?'fa-IR':'en-US') => new Intl.Locale(base,{numberingSystem:numberingSystem()}).toString();
+export function setDigitStyle(value){if(!['auto','fa','en'].includes(value))return;digits=value;try{globalThis.localStorage?.setItem('damdast-digits',value);}catch{}}
+
 export const isRtl = () => language === "fa";
 export const locale = (gregorian = false) =>
-  language === "fa" ? "fa-IR-u-ca-persian" : "en-US-u-ca-persian";
+  numberLocale(language === "fa" ? "fa-IR-u-ca-persian" : "en-US-u-ca-persian");
 export function setLanguage(value) {
   if (!["en", "fa"].includes(value)) return;
   language = value;
@@ -1486,3 +1494,5 @@ Object.assign(fa, {
 });
 
 Object.assign(fa, {'Holdings':'فهرست دارایی‌ها'});
+
+Object.assign(fa, {'Number display':'نمایش اعداد','Persian digits':'ارقام فارسی (۱۲۳)','English digits':'ارقام انگلیسی (123)','Follow app language':'مطابق زبان برنامه','Choose Persian or English digits independently of the app language.':'ارقام فارسی یا انگلیسی را مستقل از زبان برنامه انتخاب کن.','Search menu':'جستجو'});

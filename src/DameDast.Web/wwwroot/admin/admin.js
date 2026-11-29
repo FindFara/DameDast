@@ -1,7 +1,8 @@
+import {getDigitStyle,numberLocale} from '../i18n.js';
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const number = value => new Intl.NumberFormat("fa-IR").format(value);
-const date = value => value ? new Date(value).toLocaleString("fa-IR", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const number = value => new Intl.NumberFormat(getDigitStyle()==='auto'?'fa-IR':numberLocale('fa-IR')).format(value);
+const date = value => value ? new Date(value).toLocaleString(getDigitStyle()==='auto'?'fa-IR':numberLocale('fa-IR'), { dateStyle: "medium", timeStyle: "short" }) : "—";
 const pageLabels = {
   workoutPrograms: "برنامه‌های ورزشی", workoutTimer: "زمان‌سنج ورزش", weightPlan: "برنامهٔ وزن",
   learning: "یادگیری", developmentExercise: "فعالیت ورزشی", languageEssays: "نوشته‌های زبان",

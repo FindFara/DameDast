@@ -1,7 +1,7 @@
 import { calculate, randomKey } from "./desk-tools.js";
 import { DeskPetController } from "./desk-pet.js";
 import { plainCalendarMarkup } from "./desk-tool-ui.js";
-import { t, getLanguage, localizedNumber } from "./i18n.js";
+import { t, getLanguage, localizedNumber, numberLocale } from "./i18n.js";
 
 export class DeskToolController {
   constructor(callbacks) {
@@ -78,7 +78,7 @@ export class DeskToolController {
     }
   }
   tick() {
-    const now = new Date(), language = getLanguage() === "fa" ? "fa-IR" : "en-US";
+    const now = new Date(), language = numberLocale();
     for (const clock of this.root?.querySelectorAll(".desk-clock") || []) {
       if (this.visible.size && !this.visible.has(clock.closest(".desk-card"))) continue;
       const zone = clock.dataset.timeZone;

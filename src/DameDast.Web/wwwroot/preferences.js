@@ -32,6 +32,7 @@ export function preferences() {
 export function validatePreferences(value) {
   if (
     !value ||
+    (value.digits!==undefined && !["auto","fa","en"].includes(value.digits)) ||
     !["persian", "gregory"].includes(value.calendar) ||
     ![0, 1, 6].includes(value.weekStart) ||
     !["friday", "thursday-friday", "saturday-sunday"].includes(value.weekend) ||

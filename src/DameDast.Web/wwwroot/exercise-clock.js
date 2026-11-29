@@ -1,5 +1,6 @@
 import { stopwatchElapsed, countdownRemaining, clockText } from "./exercise.js";
-import { getLanguage } from "./i18n.js";
+import { getLanguage, localizedNumber } from "./i18n.js";
+const displayClock = ms => clockText(ms).replace(/\d/g, digit => localizedNumber(Number(digit)));
 const initial = () => ({
   watch: { running: false, since: 0, elapsed: 0, laps: [] },
   timer: {
@@ -163,11 +164,11 @@ export class ExerciseClock {
       this.persist();
     }
     if (!this.root?.isConnected) return;
-    this.root.querySelector("[data-stopwatch]").textContent = clockText(
+    this.root.querySelector("[data-stopwatch]").textContent = displayClock(
       stopwatchElapsed(watch),
     );
     this.root.querySelector("[data-countdown]").textContent =
-      clockText(remaining);
+      displayClock(remaining);
     this.root.querySelector("[data-clock-status]").textContent = timer.finished
       ? getLanguage() === "fa"
         ? "زمان تمام شد"
@@ -188,7 +189,7 @@ export class ExerciseClock {
     const laps = watch.laps
       .map(
         (ms, i) =>
-          `<li><span>${i + 1}</span><bdi dir="ltr">${clockText(ms)}</bdi></li>`,
+          `<li><span>${localizedNumber(i + 1)}</span><bdi dir="ltr">${displayClock(ms)}</bdi></li>`,
       )
       .join("");
     if (

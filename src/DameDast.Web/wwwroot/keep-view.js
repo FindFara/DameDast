@@ -1,5 +1,5 @@
 import { escapeHtml as e } from "./finance.js";
-import { getLanguage } from "./i18n.js";
+import { getLanguage, numberLocale } from "./i18n.js";
 import { normalizeNote, noteColors, sanitizeNoteHtml } from "./keep-model.js";
 export const colorName = (color) =>
   tr(
@@ -108,7 +108,7 @@ export function card(r, c, p) {
 export function reminderText(r) {
   try {
     return (
-      new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR" : "en-US", {
+      new Intl.DateTimeFormat(numberLocale(), {
         dateStyle: "medium",
       }).format(new Date(r.startDate + "T12:00:00")) +
       " · " +

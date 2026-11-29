@@ -1,6 +1,6 @@
 import { marketChoices, selectedMarketSymbols } from "./desk-markets.js";
 import { instruments } from "./market-catalog.js";
-import { t, getLanguage, localizedNumber } from "./i18n.js";
+import { t, getLanguage, localizedNumber, numberLocale } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
 import { monthOf, monthLabel, shiftMonth, dateInMonth, daysInMonth } from "./calendar.js";
 import { safeLink } from "./desk-tools.js";
@@ -48,7 +48,7 @@ export function plainCalendarMarkup(options = {}, offset = 0, now = new Date()) 
     date.setUTCDate(1); date.setUTCMonth(date.getUTCMonth() + offset);
     start = date.toISOString().slice(0, 10);
     count = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-    caption = new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+    caption = new Intl.DateTimeFormat(numberLocale(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US"), { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
   }
   const weekStart = persian ? 6 : 1, first = new Date(`${start}T12:00:00Z`), blanks = (first.getUTCDay() - weekStart + 7) % 7;
   const locale = getLanguage() === "fa" ? "fa-IR" : "en-US", prefs = preferences();
@@ -57,7 +57,7 @@ export function plainCalendarMarkup(options = {}, offset = 0, now = new Date()) 
     return { short: new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(date),
       full: new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(date) };
   });
-  const todayCaption = new Intl.DateTimeFormat(persian ? `${locale}-u-ca-persian` : `${locale}-u-ca-gregory`,
+  const todayCaption = new Intl.DateTimeFormat(numberLocale(persian ? `${locale}-u-ca-persian` : `${locale}-u-ca-gregory`),
     { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(new Date(now));
   return `<div class="desk-calendar" data-calendar-system="${persian ? "persian" : "gregory"}" dir="${persian ? "rtl" : "ltr"}"><header><div class="desk-calendar-caption"><small>${t(persian ? "Solar Hijri" : "Gregorian")}</small><strong>${esc(caption)}</strong></div><nav class="desk-calendar-navigation" aria-label="${t("Calendar navigation")}">${button("calendar-previous", "Previous month", "‹")}${button("calendar-today", "Today")}${button("calendar-next", "Next month", "›")}</nav></header><div class="desk-calendar-grid">${weekdays.map(day => `<abbr class="desk-calendar-weekday" title="${esc(day.full)}">${esc(day.short)}</abbr>`).join("")}${"<span aria-hidden=\"true\"></span>".repeat(blanks)}${Array.from({ length: count }, (_, index) => {
     const day = new Date(first.getTime() + index * 86400000).toISOString().slice(0, 10);

@@ -1,5 +1,5 @@
 import { closeIcon } from "./ui-icons.js";
-import { workbenchRecord, defaultWorkbench, standardWorkbench, packStandardWidgets, standardSize, resizeWorkbenchWidget, validateWorkbench, deviceWorkbench } from "./workbench.js";
+import { workbenchRecord, defaultWorkbench, standardWorkbench, standardSize, resizeWorkbenchWidget, moveWorkbenchWidget, addWorkbenchWidget, validateWorkbench, deviceWorkbench, DESK_COLUMNS, MAX_DESK_ROWS } from "./workbench.js";
 import { addWidgetFields, widgetSettings } from "./workbench-ui.js";
 import { t } from "./i18n.js";
 import { preferences, savePreferences } from "./preferences.js";
@@ -43,13 +43,14 @@ export class WorkbenchController {
     const touch=event.pointerType==='touch';
     const base=this.current(),widget=base.layout.widgets.find(w=>w.id===card.dataset.deskId), view=deviceWorkbench(base.layout,this.board.dataset.device), shown=view.widgets.find(w=>w.id===widget.id);
     const css=getComputedStyle(this.board),gap=parseFloat(css.columnGap), row=parseFloat(css.gridTemplateRows);
-    this.gesture={base,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,targetId:null,edge:edge?.dataset.deskResize,columns:view.columns,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,active:false,moved:false,touch};
+    this.gesture={base,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,edge:edge?.dataset.deskResize,columns:view.columns,viewRows:view.rows,gap,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,active:false,moved:false,touch};
     if(touch&&!edge&&!handle){this.gesture.timer=setTimeout(()=>this.activatePointer(),450);}
     else if(edge||handle){event.preventDefault();this.activatePointer();}
   }
   activatePointer() {
     const g=this.gesture;if(!g||!g.card.isConnected)return;
     g.active=true;g.handle.setPointerCapture(g.pointerId);g.card.classList.add(g.edge?'desk-resizing':'desk-moving','desk-selected');document.body.classList.add('desk-interacting');
+    this.board.style.setProperty('--desk-rows',g.viewRows+8);
     this.suppressClickUntil=Date.now()+700;
     if(!g.edge)this.autoScroll();
   }
@@ -67,20 +68,30 @@ export class WorkbenchController {
     event.preventDefault();
     if(Math.hypot(g.x-g.startX,g.y-g.startY)>5)g.moved=true;
     if(g.edge){
-      const dx=Math.round((g.x-g.startX)/g.cellX)*(g.edge==='left'?-1:1),dy=Math.round((g.y-g.startY)/g.cellY);
-      let width=g.edge==='bottom'||dx===0?g.widget.width:Math.max(g.widget.type==='shortcut'?2:1,Math.min(g.columns,g.shown.width+dx));
+      const dx=Math.round((g.x-g.startX)/g.cellX)*(g.edge==='left'?-1:1),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
+      let width=g.edge==='bottom'||dx===0?g.widget.width:Math.max(g.widget.type==='shortcut'?2:1,Math.min(DESK_COLUMNS,g.widget.width+dx));
       let height=['bottom','corner'].includes(g.edge)?Math.max(g.widget.type==='shortcut'?2:1,Math.min(12,g.widget.height+dy)):g.widget.height;
       if(g.widget.type==='shortcut'){const change=g.edge==='bottom'?dy:g.edge==='corner'?(Math.abs(dx)>Math.abs(dy)?dx:dy):dx;width=Math.max(2,Math.min(g.columns,12,g.shown.width+change));height=width;}
-      if(width===g.widget.width&&height===g.widget.height){g.next=null;this.preview(g.base.layout);return;}
-      g.next=resizeWorkbenchWidget(g.base.layout,g.id,width,height);this.preview(g.next);
+      if(width===g.widget.width&&height===g.widget.height){g.next=null;g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.base.layout);return;}
+      try{g.next=resizeWorkbenchWidget(g.base.layout,g.id,width,height,g.edge==='left'?g.widget.x+g.widget.width-width:g.widget.x);g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.next);}
+      catch{g.next=null;g.invalid=true;g.card.classList.add('desk-invalid');}
     }else this.updateMove(g);
   }
   updateMove(g) {
     g.card.style.transform=`translate(${g.x-g.startX}px,${g.y-g.startY+window.scrollY-g.scrollY}px)`;
-    const cards=[...this.board.querySelectorAll('.desk-card')].filter(card=>card!==g.card);
-    const target=cards.map(card=>{const r=card.getBoundingClientRect();return {card,dist:Math.hypot(g.x-Math.max(r.left,Math.min(g.x,r.right)),g.y-Math.max(r.top,Math.min(g.y,r.bottom)))}}).sort((a,b)=>a.dist-b.dist)[0];
-    this.board.querySelectorAll('.desk-drop-target').forEach(card=>card.classList.remove('desk-drop-target'));
-    g.targetId=target?.card.dataset.deskId||null;target?.card.classList.add('desk-drop-target');
+    const dx=Math.round((g.x-g.startX)/g.cellX),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
+    const x=Math.max(0,Math.min(g.columns-g.shown.width,g.shown.x+dx)),y=Math.max(0,Math.min(MAX_DESK_ROWS-g.widget.height,g.shown.y+dy));
+    const storedX=dx===0?g.widget.x:Math.max(0,Math.min(DESK_COLUMNS-g.widget.width,Math.round(x*DESK_COLUMNS/g.columns)));
+    g.next=null;g.invalid=false;
+    try{if(dx||dy)g.next=moveWorkbenchWidget(g.base.layout,g.id,storedX,y);}
+    catch{g.invalid=true;}
+    g.card.classList.toggle('desk-invalid',g.invalid);
+    let target={...g.shown,x,y};
+    if(g.next)target=deviceWorkbench(g.next,this.board.dataset.device).widgets.find(w=>w.id===g.id);
+    if(!g.marker){g.marker=document.createElement('div');g.marker.className='desk-placement-preview';g.marker.setAttribute('aria-hidden','true');this.board.append(g.marker);}
+    Object.assign(g.marker.style,{left:`${target.x*g.cellX}px`,top:`${target.y*g.cellY}px`,width:`${target.width*g.cellX-g.gap}px`,height:`${target.height*g.cellY-g.gap}px`});
+    g.marker.classList.toggle('desk-invalid',g.invalid);
+    this.board.style.setProperty('--desk-rows',Math.max(g.viewRows,target.y+target.height)+8);
   }
   preview(layout) {
     const view=deviceWorkbench(layout,this.board.dataset.device);this.board.style.setProperty('--desk-rows',Math.max(12,view.rows));
@@ -90,22 +101,14 @@ export class WorkbenchController {
     const g=this.gesture;this.gesture=null;if(!g)return null;
     clearTimeout(g.timer);cancelAnimationFrame(g.frame);
     if(g.handle.hasPointerCapture(g.pointerId))g.handle.releasePointerCapture(g.pointerId);
-    g.card.classList.remove('desk-moving','desk-resizing');g.card.style.removeProperty('transform');document.body.classList.remove('desk-interacting');
-    this.board?.querySelectorAll('.desk-drop-target').forEach(card=>card.classList.remove('desk-drop-target'));
+    g.card.classList.remove('desk-moving','desk-resizing','desk-invalid');g.card.style.removeProperty('transform');g.marker?.remove();document.body.classList.remove('desk-interacting');
     if(g.active)this.suppressClickUntil=Date.now()+500;
     return g;
   }
-  async reorder(base, id, targetId) {
-    const widgets = [...base.layout.widgets], from = widgets.findIndex(widget=>widget.id===id), to = widgets.findIndex(widget=>widget.id===targetId);
-    if (from<0 || to<0 || from===to) return;
-    const [widget] = widgets.splice(from,1); widgets.splice(to,0,widget);
-    await this.save(standardWorkbench({...base.layout,widgets}),base);
-    this.board?.querySelector(`[data-desk-drag="${id}"]`)?.focus({preventScroll:true});
-  }
   async finishPointer(event) {
     if(!this.gesture||this.gesture.pointerId!==event.pointerId)return;
-    const g=this.releasePointer();if(!g.active||!g.moved)return;
-    try {if(g.edge){if(g.next)await this.save(g.next,g.base);}else if(g.targetId)await this.reorder(g.base,g.id,g.targetId);}
+    const g=this.releasePointer();if(!g.active)return;
+    try {if(g.moved&&g.invalid)throw Error('That space is occupied. Choose another position or size.');if(g.moved&&g.next)await this.save(g.next,g.base);else this.callbacks.refresh();}
     catch(error){this.callbacks.error(error);this.callbacks.refresh();}
   }
   cancelPointer() { if(this.gesture){const g=this.releasePointer();if(g.active)this.callbacks.refresh();} }
@@ -119,9 +122,9 @@ export class WorkbenchController {
     }
     const handle=event.target.closest?.("[data-desk-drag]");
     if(!this.editing||this.isInteracting||!this.board?.contains(handle)||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key))return;
-    event.preventDefault();const base=this.current(),index=base.layout.widgets.findIndex(widget=>widget.id===handle.dataset.deskDrag);
-    const target=base.layout.widgets[index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)];
-    if(target)try{await this.reorder(base,handle.dataset.deskDrag,target.id);}catch(error){this.callbacks.error(error);}
+    event.preventDefault();const base=this.current(),id=handle.dataset.deskDrag,w=base.layout.widgets.find(widget=>widget.id===id);
+    const dx=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,dy=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
+    try{await this.save(moveWorkbenchWidget(base.layout,id,w.x+dx,w.y+dy),base);this.board?.querySelector(`[data-desk-drag="${id}"]`)?.focus({preventScroll:true});}catch(error){this.callbacks.error(error);}
   }
   async click(event) {
     const shortcut=event.target.closest?.(".desk-widget-shortcut .desk-shortcut");
@@ -166,10 +169,9 @@ export class WorkbenchController {
           if(next.widgets.length>=72)throw Error("You can add up to 72 components.");
           if(values.widgetType==="image"&&next.widgets.filter(widget=>widget.type==="image").length>=MAX_DESK_IMAGES)throw Error("You can add up to 4 photos to your workbench.");
           if(values.widgetType==="image"&&!imageData)throw Error("Choose a photo in card settings.");
-          next.widgets.push({id:crypto.randomUUID(),type:values.widgetType,x:0,y:0,...standardSize(values.widgetType),background:null,title:null,referenceId:null,options:optionsFromForm(values.widgetType,values,{},imageData)});
+          next=addWorkbenchWidget(next,{id:crypto.randomUUID(),type:values.widgetType,x:0,y:0,...standardSize(values.widgetType),background:null,title:null,referenceId:null,options:optionsFromForm(values.widgetType,values,{},imageData)});
         }else next.widgets=next.widgets.map(previous=>previous.id===id?{...previous,referenceId:values.referenceId||null,background:null,devices:null,options:optionsFromForm(previous.type,values,previous.options||{},imageData)}:previous);
         // Direct edge gestures save dimensions; settings only change content.
-        next.widgets=packStandardWidgets(next.widgets);next.rows=Math.max(12,...next.widgets.map(widget=>widget.y+widget.height));
         form.querySelectorAll("button").forEach(button=>button.disabled=true);await this.save(standardWorkbench(next),base);dialog.close();
       }catch(failure){error.textContent=t(failure.message);form.querySelectorAll("button").forEach(button=>button.disabled=false);}
     };

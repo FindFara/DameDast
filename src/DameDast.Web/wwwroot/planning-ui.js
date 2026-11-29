@@ -1,10 +1,10 @@
 import { fixedExpenseForm } from "./fixed-expense-schedule.js";
 import { closeIcon } from "./ui-icons.js";
-import {t,getLanguage,localizedNumber,percentage} from './i18n.js';
+import {t,getLanguage,localizedNumber,percentage,numberLocale} from './i18n.js';
 import {categories,money,escapeHtml as esc,today} from './finance.js';
 import {monthControl,monthLabel,dateControl,solarText,monthOf,shiftMonth} from './calendar.js';
 import {categoryList,categoryInfo,categoryColors,comparePlan,recurringForMonth} from './planning.js';
-const num=v=>`<bdi dir="ltr">${money(v)}</bdi>`,pct=v=>`<bdi dir="ltr">${new Intl.NumberFormat(getLanguage()==='fa'?'fa-IR':'en-US',{style:'percent',maximumFractionDigits:2}).format(v/100)}</bdi>`;
+const num=v=>`<bdi dir="ltr">${money(v)}</bdi>`,pct=v=>`<bdi dir="ltr">${new Intl.NumberFormat(numberLocale(),{style:'percent',maximumFractionDigits:2}).format(v/100)}</bdi>`;
 const button=(action,label,attrs='',style='secondary')=>`<button type="button" class="${style}" data-action="${action}" ${attrs}>${t(label)}</button>`;
 const heading=(title,month,action='')=>`<div class="page-heading"><h1>${t(title)}</h1><div class="heading-actions">${month?monthControl(month,'month',true):''}${action}</div></div>`;
 const cat=(c,id)=>{const value=categoryInfo(c.records,categories,id);return {...value,name:value.builtin?t(value.name):value.name};};

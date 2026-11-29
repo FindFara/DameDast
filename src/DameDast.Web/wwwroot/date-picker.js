@@ -2,7 +2,7 @@ import { closeIcon } from "./ui-icons.js";
 import { jalaliParts, fromJalali, daysInMonth, faMonths, enMonths, solarText, monthLabel, monthOf } from "./calendar.js";
 import { today } from "./finance.js";
 import { shiftDay } from "./planner.js";
-import { t, getLanguage } from "./i18n.js";
+import { t, getLanguage, numberLocale } from "./i18n.js";
 
 const minYear = 1378, maxYear = 1479;
 const plainNumber = value => String(value).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[,٬\s]/g, "");
@@ -40,9 +40,9 @@ export function installDatePicker() {
   const selectedValue = () => mode() === "day" ? String(parts.day) : mode() === "month"
     ? `${parts.year}-${String(parts.month).padStart(2, "0")}` : fromJalali(parts.year, parts.month, parts.day);
   const displayValue = value => mode() === "month" ? monthLabel(value) : mode() === "day"
-    ? new Intl.NumberFormat(getLanguage() === "fa" ? "fa-IR" : "en-US").format(Number(value)) : solarText(value);
+    ? new Intl.NumberFormat(numberLocale()).format(Number(value)) : solarText(value);
   const monthNames = () => getLanguage() === "fa" ? faMonths : enMonths;
-  const partText = (value, part) => part === "month" ? monthNames()[value.month - 1] : new Intl.NumberFormat(getLanguage()==="fa"?"fa-IR":"en-US",{useGrouping:false}).format(value[part]);
+  const partText = (value, part) => part === "month" ? monthNames()[value.month - 1] : new Intl.NumberFormat(numberLocale(),{useGrouping:false}).format(value[part]);
   const wheelAnimations = new WeakMap();
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function wheel(part) {

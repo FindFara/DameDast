@@ -1,8 +1,8 @@
-import {t,getLanguage,localizedNumber} from './i18n.js';
+import {t,getLanguage,localizedNumber,numberLocale} from './i18n.js';
 const fmt=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}),maps=new Map();
 export const faMonths=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 export const enMonths=['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'];
-const dateNumber=n=>new Intl.NumberFormat(getLanguage()==='fa'?'fa-IR':'en-US',{useGrouping:false}).format(n);
+const dateNumber=n=>new Intl.NumberFormat(numberLocale(),{useGrouping:false}).format(n);
 const pad=n=>String(n).padStart(2,'0');
 export function validIso(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T12:00:00Z'))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;}
 export function jalaliParts(iso){if(!validIso(iso))throw Error('Invalid date.');const p=Object.fromEntries(fmt.formatToParts(new Date(iso+'T12:00:00Z')).map(x=>[x.type,x.value]));return {year:+p.year,month:+p.month,day:+p.day};}

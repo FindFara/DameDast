@@ -1,4 +1,4 @@
-import { t, getLanguage, localizedNumber } from "./i18n.js";
+import { t, getLanguage, localizedNumber, numberLocale } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
 import { solarText, faMonths, enMonths, jalaliParts } from "./calendar.js";
 import {
@@ -23,7 +23,7 @@ const weekdays = [
 export function plannerDateText(date, calendar = "persian", full = true) {
   if (calendar === "persian") return solarText(date, full);
   return new Intl.DateTimeFormat(
-    getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory",
+    numberLocale(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory"),
     {
       day: "numeric",
       month: "long",
@@ -35,21 +35,21 @@ export function plannerDateText(date, calendar = "persian", full = true) {
 function monthTitle(date, calendar) {
   const parts = calendarParts(date, calendar);
   return calendar === "persian"
-    ? `${(getLanguage() === "fa" ? faMonths : enMonths)[parts.month - 1]} ${new Intl.NumberFormat(getLanguage() === "fa" ? "fa-IR" : "en-US", { useGrouping: false }).format(parts.year)}`
+    ? `${(getLanguage() === "fa" ? faMonths : enMonths)[parts.month - 1]} ${new Intl.NumberFormat(numberLocale(), { useGrouping: false }).format(parts.year)}`
     : new Intl.DateTimeFormat(
-        getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory",
+        numberLocale(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory"),
         { year: "numeric", month: "long", timeZone: "UTC" },
       ).format(new Date(date + "T12:00:00Z"));
 }
 const dateTitle = (date, p) =>
   `${plannerDateText(date, p.calendar)} · ${plannerDateText(date, p.calendar === "persian" ? "gregory" : "persian")}`;
 const clockLabel = (time) =>
-  new Intl.NumberFormat(getLanguage() === "fa" ? "fa-IR" : "en-US", {
+  new Intl.NumberFormat(numberLocale(), {
     minimumIntegerDigits: 2,
     useGrouping: false,
   }).format(Number(time.slice(0, 2))) +
   ":" +
-  new Intl.NumberFormat(getLanguage() === "fa" ? "fa-IR" : "en-US", {
+  new Intl.NumberFormat(numberLocale(), {
     minimumIntegerDigits: 2,
     useGrouping: false,
   }).format(Number(time.slice(3)));
@@ -136,5 +136,5 @@ export function plannerPage(c) {
          `<button class="planner-unscheduled" data-planner-action="schedule-task" data-id="${note.id}" data-task-id="${item.id}"><span dir="auto">${esc(item.text)}</span><small>${t("Schedule")}</small></button>`,
      )
      .join("") || `<p class="small-note">${t("All tasks have a date.")}</p>`
- }</section><p class="planner-source small-note">${t("Local holiday calendar")} · ${t("Available through")} ${new Intl.NumberFormat(getLanguage()==="fa"?"fa-IR":"en-US",{useGrouping:false}).format(holidayData.years.at(-1))}${calendarParts(state.date,"persian").year>1405 ? `<small>${t("Future lunar holidays are estimates and may shift by one day.")}</small>` : ""}${range.days.some(d=>!holidayData.years.includes(jalaliParts(d).year)) ? `<strong>${t("Holiday data is unavailable outside the listed years.")}</strong>` : ""}</p></aside></div></section>`;
+ }</section><p class="planner-source small-note">${t("Local holiday calendar")} · ${t("Available through")} ${new Intl.NumberFormat(numberLocale(),{useGrouping:false}).format(holidayData.years.at(-1))}${calendarParts(state.date,"persian").year>1405 ? `<small>${t("Future lunar holidays are estimates and may shift by one day.")}</small>` : ""}${range.days.some(d=>!holidayData.years.includes(jalaliParts(d).year)) ? `<strong>${t("Holiday data is unavailable outside the listed years.")}</strong>` : ""}</p></aside></div></section>`;
 }
