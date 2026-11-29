@@ -1,5 +1,6 @@
-const CACHE = "damedast-shell-v126";
+const CACHE = "damedast-shell-v127";
 const SHELL = [
+  "/collection-ui.js", "/collections.css",
   "/asset-import.js", "/asset-import-ui.js",
   "/notification-preferences.js", "/ui-icons.js",
   "/dashboard-layout.js", "/dashboard-settings-ui.js", "/dashboard-layout.css",

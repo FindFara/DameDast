@@ -1,3 +1,4 @@
+import {cell,tableMarkup,collectionTable,collectionMetric,collectionMetrics,collectionActions} from './collection-ui.js';
 import {assetDashboardPage} from "./asset-dashboard-ui.js";
 import { paymentsPage } from "./finance-collections.js";
 import { renderDashboardLayout } from "./dashboard-layout.js";
@@ -250,7 +251,7 @@ const empty = (text, kind) =>
 function pageHeading(c, title, kind = null, createLabel = null) {
   const overview = c.page === "overview", date = overview ? tehranParts(c.now).date : null;
   const controls = overview
-    ? `<div class="dashboard-controls"><button type="button" class="icon-button amounts-toggle" data-action="dashboard-privacy" aria-label="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}" aria-pressed="${c.amountsVisible === true}" title="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button>${dashboardMonthPicker(c, date)}</div>`
+    ? `<div class="dashboard-controls"><button type="button" class="icon-button amounts-toggle" data-action="dashboard-privacy" aria-label="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}" aria-pressed="${c.amountsVisible === true}" title="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button>${dashboardMonthPicker(c, date)}<button type="button" class="text-button" data-action="dashboard-customize">${t("Dashboard layout")}</button></div>`
     : ["budgets", "reports", "installments"].includes(c.page) ? monthPicker(c.month) : "";
   return `<div class="page-heading${overview ? " overview-heading" : ""}"><h1>${t(title)}</h1><div class="heading-actions">${controls}${kind ? `<button class="primary desktop-add" data-action="add" data-kind="${kind}">${icon("plus")}${createLabel ? t(createLabel) : addLabel(kind)}</button>` : ""}</div></div>`;
 }
@@ -290,7 +291,8 @@ export function renderPage(c) {
     settings: settings,
     calendar: plannerPage,
   };
-  return views[c.page](c);
+  const content=views[c.page](c);
+  return ["overview","market","suggestions","transactions","accounts","budgets","installments","tasks"].includes(c.page)?`<div class="collection-page collection-${c.page}">${content}</div>`:content;
 }
 const dataText = (c, value) => {
   if (c.space !== "demo") return esc(value);
@@ -393,13 +395,13 @@ function overview(c) {
     ),
     budget = visibleBudgets(c.records, c.month);
   const layout = renderDashboardLayout(preferences().dashboardLayout, {
-    summary: () => `<div class="stats-grid">${amountCard("Total balance", balanceTotal, "featured", countText(kind(c, "account").length, "Accounts"), c)}${amountCard("Income", total.income, "", t("This month"), c)}${amountCard("Spending", total.expense, "", t("This month"), c)}</div>`,
+    summary: () => `<div class="stats-grid">${amountCard("Total balance", balanceTotal, "featured", countText(kind(c, "account").length, "Accounts"), c)}${amountCard("Income", total.income, "", t("This month"), c)}${amountCard("Spending", total.expense, "", t("This month"), c)}${amountCard("Net cash flow",total.income-total.expense,"",t("This month"),c)}</div>`,
     week: () => weeklyAgendaPanel(c),
     pinned: () => pinnedPanel(c),
     market: () => marketStrip(c),
     cashflow: () => panel("Cash flow", cashChart(c)),
     breakdown: () => panel("Spending breakdown", donut(c)),
-    transactions: () => panel("Recent transactions", movementList(c, monthly(c).slice(0, 4)), arrowLink("View all", "transactions")),
+    transactions: () => panel("Recent transactions", transactionBoard(c,monthly(c).slice(0,4),{icon,categoryTitle,accountName,dataText,compact:true}), arrowLink("View all", "transactions")),
     budgets: () => panel("Budgets", budget.length ? budget.slice(0, 3).map(b => progress(c, b)).join("") : empty("No budgets", "budget"), arrowLink("Manage", "budgets")),
   });
   return `${pageHeading(c, "Overview", "transaction")}${layout || `<div class="panel dashboard-empty">${icon('overview')}<h2>${t('A little room for your priorities')}</h2><p>${t('Choose the sections you want to see here.')}</p><button type="button" class="primary" data-action="dashboard-customize">${t('Dashboard layout')}</button></div>`}`;
@@ -411,32 +413,24 @@ function transactions(c) {
   const amount = (label,name) => `<label class="field">${t(label)}<input name="${name}" inputmode="decimal" value="${esc(filters[name] || "")}" dir="ltr" placeholder="${t("No limit")}"></label>`;
   const sortOptions = [["date-desc", "Newest first"], ["date-asc", "Oldest first"], ["amount-desc", "Highest amount"], ["amount-asc", "Lowest amount"]];
   const activeCount = Object.entries(filters).filter(([key,value])=>key!=="sort" && value).length;
-  return `${pageHeading(c, "Transactions", "transaction")}<div class="transaction-tools"><button type="button" class="secondary" data-action="transaction-filters-toggle" aria-expanded="${!!c.transactionFiltersOpen}" aria-controls="transaction-filters">${icon("filter")}${t("Filters")}${activeCount ? `<span class="badge">${money(activeCount)}</span>` : ""}</button><label class="transaction-sort"><span>${t("Sort by")}</span><select id="transaction-sort" aria-label="${t("Sort by")}">${sortOptions.map(([value,label])=>`<option value="${value}" ${(filters.sort || "date-desc")===value?"selected":""}>${t(label)}</option>`).join("")}</select></label>${actionButton("csv", "Export CSV")}</div><form id="transaction-filters" class="transaction-filters" ${c.transactionFiltersOpen ? "" : "hidden"}><label class="field">${t("Search transactions")}<input name="search" type="search" value="${esc(filters.search || "")}"></label><label class="field">${t("Group")}<select name="group"><option value="">${t("All groups")}</option>${groups.map(group=>`<option value="${esc(group)}" ${filters.group===group?"selected":""}>${esc(categoryTitle(c,group))}</option>`).join("")}<option value="__uncategorized" ${filters.group==="__uncategorized"?"selected":""}>${t("Uncategorized")}</option></select></label><label class="field">${t("Type")}<select name="type"><option value="">${t("All types")}</option>${["expense","income","transfer"].map(type=>`<option value="${type}" ${filters.type===type?"selected":""}>${t({expense:"Expense",income:"Income",transfer:"Transfer"}[type])}</option>`).join("")}</select></label>${amount("Minimum amount", "minAmount")}${amount("Maximum amount", "maxAmount")}${dateControl("From date","dateFrom",filters.dateFrom || "")}${dateControl("To date","dateTo",filters.dateTo || "")}<div class="transaction-filter-actions"><button type="submit" class="primary">${t("Apply filters")}</button><button type="reset" class="secondary">${t("Clear filters")}</button></div><p class="transaction-filter-error" role="alert"></p></form>${panel("Transactions", list.length ? transactionBoard(c,list,{icon,categoryTitle,accountName,dataText}) : empty("No transactions","transaction"), `<span class="badge">${money(list.length)}</span>`)}`;
+  const flow=totals(list),stats=collectionMetrics([collectionMetric('Income',number(flow.income),t('Filtered transactions'),icon('income')),collectionMetric('Spending',number(flow.expense),t('Filtered transactions'),icon('expense')),collectionMetric('Net cash flow',number(flow.income-flow.expense),t('Filtered transactions'),icon('wallet'))]);
+  return `${pageHeading(c, "Transactions", "transaction")}<div class="transaction-tools"><button type="button" class="secondary" data-action="transaction-filters-toggle" aria-expanded="${!!c.transactionFiltersOpen}" aria-controls="transaction-filters">${icon("filter")}${t("Filters")}${activeCount ? `<span class="badge">${money(activeCount)}</span>` : ""}</button><label class="transaction-sort"><span>${t("Sort by")}</span><select id="transaction-sort" aria-label="${t("Sort by")}">${sortOptions.map(([value,label])=>`<option value="${value}" ${(filters.sort || "date-desc")===value?"selected":""}>${t(label)}</option>`).join("")}</select></label>${actionButton("csv", "Export CSV")}</div><form id="transaction-filters" class="transaction-filters" ${c.transactionFiltersOpen ? "" : "hidden"}><label class="field">${t("Search transactions")}<input name="search" type="search" value="${esc(filters.search || "")}"></label><label class="field">${t("Group")}<select name="group"><option value="">${t("All groups")}</option>${groups.map(group=>`<option value="${esc(group)}" ${filters.group===group?"selected":""}>${esc(categoryTitle(c,group))}</option>`).join("")}<option value="__uncategorized" ${filters.group==="__uncategorized"?"selected":""}>${t("Uncategorized")}</option></select></label><label class="field">${t("Type")}<select name="type"><option value="">${t("All types")}</option>${["expense","income","transfer"].map(type=>`<option value="${type}" ${filters.type===type?"selected":""}>${t({expense:"Expense",income:"Income",transfer:"Transfer"}[type])}</option>`).join("")}</select></label>${amount("Minimum amount", "minAmount")}${amount("Maximum amount", "maxAmount")}${dateControl("From date","dateFrom",filters.dateFrom || "")}${dateControl("To date","dateTo",filters.dateTo || "")}<div class="transaction-filter-actions"><button type="submit" class="primary">${t("Apply filters")}</button><button type="reset" class="secondary">${t("Clear filters")}</button></div><p class="transaction-filter-error" role="alert"></p></form>${stats}${panel("Transactions", list.length ? transactionBoard(c,list,{icon,categoryTitle,accountName,dataText}) : empty("No transactions","transaction"), `<span class="badge">${money(list.length)}</span>`)}`;
 }
 
 function accounts(c) {
-  return `${pageHeading(c, "Accounts", "account")}<div class="account-cards-grid">${kind(
-    c,
-    "account",
-  )
-    .map(
-      (a) =>
-        `<article class="account-bank-card ${["teal", "blue", "purple", "orange"].includes(a.data.color) ? a.data.color : "teal"}">
-          <header class="account-card-heading"><h2 dir="auto">${dataText(c, a.data.name)}</h2><div class="row-actions"><button type="button" class="icon-button" data-action="edit" data-id="${esc(a.id)}" aria-label="${t("Edit")}" title="${t("Edit")}">${icon("edit")}</button><button type="button" class="icon-button" data-action="delete" data-id="${esc(a.id)}" aria-label="${t("Delete")}" title="${t("Delete")}">${icon("trash")}</button></div></header>
-          <div class="account-card-markings" aria-hidden="true"><svg class="account-card-chip" viewBox="0 0 48 36"><rect x="1" y="1" width="46" height="34" rx="7"/><path d="M17 1v10L10 18l7 7v10M31 1v10l7 7-7 7v10M1 12h13m-13 12h13m20-12h13M34 24h13M17 11h14v14H17z"/></svg><svg class="account-card-contactless" viewBox="0 0 24 24"><path d="M8 9a5 5 0 0 1 0 6m4-9a10 10 0 0 1 0 12m4-15a15 15 0 0 1 0 18"/></svg><span class="account-card-brand" dir="ltr">DameDast</span></div>
-          <bdi class="account-card-number" dir="ltr" aria-label="${t(formatCardNumber(a.data.cardNumber) ? "Card number" : "No card number")}">${formatCardNumber(a.data.cardNumber) || "•••• •••• •••• ••••"}</bdi>
-          <div class="account-card-balance"><span>${t("Balance")}</span><div class="amount">${number(balance(a, txs(c)), 0, c)}${unit()}</div></div>
-          <footer class="account-card-footer"><div class="account-card-opening"><span>${t("Opening balance")}</span>${number(a.data.openingBalance, 0, c)}</div>${actionButton("transfer", "Transfer", "", "text-button")}</footer>
-        </article>`,
-    )
-    .join(
-      "",
-    )}<button class="add-card" data-action="add" data-kind="account">${icon("plus")}${t("New account")}</button></div><details class="help"><summary>${t("Help")}</summary><p>${t("Transfers do not count as spending.")}</p></details>`;
+  const accounts=kind(c,'account'),transactions=txs(c),opening=accounts.reduce((n,a)=>n+a.data.openingBalance,0),current=accounts.reduce((n,a)=>n+balance(a,transactions),0);
+  const stats=collectionMetrics([collectionMetric('Total balance',number(current,0,c),t('toman'),icon('accounts')),collectionMetric('Opening balance',number(opening,0,c),t('toman'),icon('wallet')),collectionMetric('Accounts',localizedNumber(accounts.length),t('All accounts'),icon('accounts'))]);
+  const rows=accounts.map(a=>`<tr data-account-id="${a.id}">${cell('Account',`<div class="collection-name"><span class="asset-row-symbol">${icon('accounts')}</span><strong dir="auto">${dataText(c,a.data.name)}</strong></div>`)}${cell('Card number',`<bdi class="account-card-number" dir="ltr">${formatCardNumber(a.data.cardNumber)||'—'}</bdi>`)}${cell('Opening balance',number(a.data.openingBalance,0,c))}${cell('Balance',number(balance(a,transactions),0,c),'class="account-card-balance"')}${cell('Actions',`<div class="collection-actions">${collectionActions(a.id)}${actionButton('transfer','Transfer','','text-button')}</div>`)}</tr>`).join('');
+  return pageHeading(c,'Accounts','account')+stats+collectionTable('Accounts',['Account','Card number','Opening balance','Balance','Actions'],rows,{count:accounts.length,empty:'Add an account to start.'})+`<p class="small-note">${t('Transfers do not count as spending.')}</p>`;
 }
 function budgets(c) {
-  const list = visibleBudgets(c.records, c.month);
-  return `${pageHeading(c, "Budgets", "budget")}<div class="cards-grid compact-finance-grid">${list.map((b) => `<article class="panel">${progress(c, b)}<div class="card-foot"><span>${t("Month")} ${esc(b.data.calendar === "persian" ? monthText(b.data.month) : solarText(budgetBounds(b.data).start) + " – " + solarText(new Date(Date.parse(budgetBounds(b.data).end + "T12:00:00Z") - 86400000).toISOString().slice(0, 10)))}</span><div class="row-actions"><button class="icon-button" data-action="edit" data-id="${b.id}" aria-label="${t("Edit")}">${icon("edit")}</button><button class="icon-button" data-action="delete" data-id="${b.id}" aria-label="${t("Delete")}">${icon("trash")}</button></div></div></article>`).join("")}${!list.length ? empty("No budgets", "budget") : ""}</div><p class="small-note">${t("Solar Hijri calendar")}</p>`;
+  const list=visibleBudgets(c.records,c.month),limit=list.reduce((n,b)=>n+b.data.limit,0),spent=list.reduce((n,b)=>n+spentForBudget(c.records,b),0);
+  const stats=collectionMetrics([collectionMetric('Budget limit',number(limit),t('toman'),icon('budgets')),collectionMetric('Spending',number(spent),t('toman'),icon('expense')),collectionMetric('Remaining',number(limit-spent),t('toman'),icon('wallet'))]);
+  const rows=list.map(b=>{const used=spentForBudget(c.records,b),percent=used/b.data.limit*100,bounds=budgetBounds(b.data),period=b.data.calendar==='persian'?monthText(b.data.month):solarText(bounds.start)+' – '+solarText(new Date(Date.parse(bounds.end+'T12:00:00Z')-86400000).toISOString().slice(0,10));
+    return `<tr data-budget-id="${b.id}">${cell('Category',`<strong dir="auto">${esc(categoryTitle(c,b.data.category))}</strong>`)}${cell('Budget limit',number(b.data.limit))}${cell('Spending',number(used))}${cell('Remaining',number(b.data.limit-used),`class="${used>b.data.limit?'negative':''}"`)}${cell('Progress',`<div class="collection-progress"><span>${pct(percent)}</span><div class="asset-progress-track"><i style="width:${Math.min(percent,100)}%"></i></div></div>`)}${cell('Month',esc(period))}${cell('Actions',collectionActions(b.id))}</tr>`;}).join('');
+  return pageHeading(c,'Budgets','budget')+stats+collectionTable('Budgets',['Category','Budget limit','Spending','Remaining','Progress','Month','Actions'],rows,{count:list.length,empty:'No budgets'});
 }
+
 function goals(c, embedded = false) {
   return `${embedded ? "" : pageHeading(c, "Savings goals", "goal")}<div class="cards-grid compact-finance-grid">${kind(
     c,
@@ -525,7 +519,7 @@ function market(c) {
         .includes(query),
   );
   const count = (c.marketData?.quotes || []).length;
-  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div></div><div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
+  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div><button class="secondary" data-action="market-refresh">${icon("refresh")}${t("Refresh")}</button></div>${collectionMetrics([collectionMetric("Quoted instruments",localizedNumber(count)),collectionMetric("Advancing instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent>0).length)),collectionMetric("Declining instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent<0).length))])}<div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
     [1, "Daily"],
     [7, "Weekly"],
     [30, "Monthly"],
@@ -537,15 +531,10 @@ function market(c) {
     .join(
       "",
     )}</div></div>${priceChart(c)}<div class="market-meta"><span>${t(selected.priceKind === "nav" ? "Redemption NAV" : selected.priceKind === "close" ? "Closing price" : "Price history")}</span><a href="${esc(selected.sourceUrl)}" target="_blank" rel="noopener" class="text-link">${t("Source")} ↗</a></div></section>${
-    marketGroups
-      .map(([key, label]) => {
-        const list = filtered.filter((i) => i.category === key);
-        return list.length
-          ? `<section class="market-group"><div class="section-heading"><h2>${t(label)}</h2><span class="badge">${localizedNumber(list.length)}</span></div>${quoteCards(c, false, list)}</section>`
-          : "";
-      })
-      .join("") ||
-    `<section class="panel empty">${t("No matching instruments.")}</section>`
+    collectionTable('Market',['Instrument','Symbol','Price','Unit','Change','Updated','Source'],filtered.map(i=>{
+      const q=c.marketData?.quotes?.find(q=>q.symbol===i.symbol),change=q?.changePercent,delayed=q&&(Date.now()-Date.parse(q.asOf)>7200000||c.marketData?.issues?.[i.symbol]);
+      return `<tr data-market-symbol="${i.symbol}" class="${c.marketSymbol===i.symbol?'is-selected':''}">${cell('Instrument',`<div class="collection-name"><span class="asset-row-symbol">${esc(i.glyph)}</span><button type="button" class="collection-link" data-action="market-symbol" data-symbol="${i.symbol}" aria-pressed="${c.marketSymbol===i.symbol}">${esc(marketName(i))}</button></div>`)}${cell('Symbol',`<bdi dir="ltr">${esc(i.symbol)}</bdi>`)}${cell('Price',q?number(q.price,i.unit.startsWith('USD')?(q.price<1?6:2):i.priceKind==='nav'?1:0):'—')}${cell('Unit',t(i.unit))}${cell('Change',change!=null&&i.priceKind!=='nav'?`<bdi dir="ltr">${change>0?'+':''}${localizedNumber(change,2)}%</bdi>`:'—',`class="${change<0?'negative':change>0?'positive':''}"`)}${cell('Updated',q?`<time datetime="${q.asOf}">${quoteTime(q.asOf)}</time>`:'—')}${cell('Source',q?`${esc(q.source)}${delayed?`<small class="delayed">${t('Delayed')}</small>`:''}`:t('Unavailable'))}</tr>`;
+    }).join(''),{caption:'',count:filtered.length,empty:'No matching instruments.'})
   }<p class="small-note">${t("Each instrument shows its own source, unit and update time. Unavailable prices are never estimated.")}</p>`;
 }
 function priceChart(c) {

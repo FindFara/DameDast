@@ -17,7 +17,7 @@ import { prepareDevelopmentResources } from "./development-resources.js";
 import { dailyVocabulary } from "./language-model.js";
 import { LanguageController } from "./language-controller.js";
 import { languagePages, validateLanguage } from "./language-model.js";
-import {synchronizePageToolbar} from "./page-toolbar.js";
+import {synchronizePageToolbar, resetPageToolbar} from "./page-toolbar.js";
 import {saveNoteSettings} from "./keep-preferences.js";
 import {validateNote,checkLabelName} from "./keep-model.js";
 import { validateProductivity, projectKinds, habitLogId } from "./productivity.js";
@@ -435,7 +435,8 @@ new CreateMenuController({
 function renderChrome() {
   applyPreferences();
   $(".shell-tools").setAttribute("aria-label", t("Quick actions"));
-  $("#global-create").innerHTML = page === "workbench" ? deskFloatingActions(preferences().workbenchEditing,icon) : createLauncher(page);
+  const launcherKey=`${page}:${getLanguage()}:${page==='workbench'?preferences().workbenchEditing:''}`;
+  if($('#global-create').dataset.launcher!==launcherKey){resetPageToolbar();$('#global-create').innerHTML=page==='workbench'?deskFloatingActions(preferences().workbenchEditing,icon):createLauncher(page);$('#global-create').dataset.launcher=launcherKey;}
   $("#app-menu-button").setAttribute("aria-label", t("Menu"));
   $("#app-menu-button").innerHTML = icon("more");
   $("#app-menu-close").setAttribute("aria-label", t("Close"));

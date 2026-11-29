@@ -1,3 +1,5 @@
+import {cell,tableMarkup} from './collection-ui.js';
+import {amountText} from './privacy.js';
 import { money, dateText } from "./finance.js";
 import { t } from "./i18n.js";
 import { plainNumeric } from "./number-inputs.js";
@@ -27,9 +29,10 @@ export function filterTransactions(records, filters = {}, searchText = record =>
       return filters.sort === "date-asc" ? -byDate : byDate;
     });
 }
-export function transactionBoard(c, records, {icon, categoryTitle, accountName, dataText}) {
-  return `<div class="transaction-board" role="region" aria-label="${t("Transactions")}"><ul class="transaction-rows transaction-all-rows">${records.map(record=>{
-      const d=record.data;
-      return `<li class="transaction-row"><div class="transaction-row-description"><strong dir="auto">${dataText(c,d.note || categoryTitle(c,d.category))}</strong><small><span dir="auto">${dataText(c,accountName(c,d.accountId))}${d.destinationId ? ` ← ${dataText(c,accountName(c,d.destinationId))}` : ""}</span><span class="transaction-type ${d.type}">${icon(d.type === "transfer" ? "transactions" : d.type)}${t({income:"Income",expense:"Expense",transfer:"Transfer"}[d.type])}</span></small></div><div class="transaction-row-value"><bdi class="${d.type==='income'?'positive':d.type==='expense'?'negative':''}" dir="ltr">${d.type==='income'?'+':d.type==='expense'?'−':''}${money(d.amount)} <small>${t("toman")}</small></bdi><time datetime="${d.date}">${dateText(d.date)}</time></div><div class="row-actions"><button type="button" class="icon-button" data-action="edit" data-id="${record.id}" aria-label="${t("Edit")}">${icon("edit")}</button><button type="button" class="icon-button" data-action="delete" data-id="${record.id}" aria-label="${t("Delete")}">${icon("trash")}</button></div></li>`;
-    }).join("")}</ul></div>`;
+export function transactionBoard(c,records,{icon,categoryTitle,accountName,dataText,compact=false}) {
+  const headers=compact?['Transaction','Account','Date','Amount']:['Transaction','Account','Category','Type','Date','Amount','Actions'];
+  const rows=records.map(record=>{const d=record.data,type=t({income:'Income',expense:'Expense',transfer:'Transfer'}[d.type]);
+    return `<tr class="transaction-row" data-transaction-id="${record.id}">${cell('Transaction',`<strong dir="auto">${dataText(c,d.note||categoryTitle(c,d.category))}</strong>`)}${cell('Account',`<span dir="auto">${dataText(c,accountName(c,d.accountId))}${d.destinationId?` ← ${dataText(c,accountName(c,d.destinationId))}`:''}</span>`)}${compact?'':cell('Category',dataText(c,categoryTitle(c,d.category)))+cell('Type',`<span class="collection-badge">${type}</span>`)}${cell('Date',`<time datetime="${d.date}">${dateText(d.date)}</time>`)}${cell('Amount',`<bdi class="${d.type==='income'?'positive':d.type==='expense'?'negative':''}" dir="ltr">${d.type==='income'?'+':d.type==='expense'?'−':''}${amountText(d.amount,c)}</bdi>`)}${compact?'':cell('Actions',`<div class="row-actions"><button type="button" class="icon-button" data-action="edit" data-id="${record.id}" aria-label="${t('Edit')}">${icon('edit')}</button><button type="button" class="icon-button" data-action="delete" data-id="${record.id}" aria-label="${t('Delete')}">${icon('trash')}</button></div>`)}</tr>`;
+  }).join('');
+  return `<div class="transaction-board" role="region" aria-label="${t('Transactions')}"><small class="asset-table-unit collection-currency">${t("Amounts in toman")}</small>${tableMarkup(headers,rows,{empty:'No transactions'})}</div>`;
 }

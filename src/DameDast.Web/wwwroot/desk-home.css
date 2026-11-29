@@ -224,3 +224,28 @@ body.workbench-fullscreen .desk-home { position: relative; width: 100%; max-widt
   .desk-home .desk-widget-search .desk-search-provider,.desk-home .desk-widget-search .desk-web-search button { display:none; }
   .desk-home .desk-widget-search .desk-web-search input { height:100%; max-height:none; }
 }
+/* Fit the services and calendar to their card instead of scrolling inside it. */
+.desk-home .desk-widget-googleServices{container:desk-services / size}
+.desk-home .desk-widget-plainCalendar{container:desk-calendar / size}
+.desk-home .desk-widget-clock{container:desk-clock / size}
+.desk-home :is(.desk-widget-googleServices,.desk-widget-plainCalendar,.desk-widget-clock) .desk-card-body{overflow:clip;scrollbar-width:none;padding:min(16px,4cqh) min(16px,3cqw)}
+.desk-widget-googleServices .desk-google-services{height:100%;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:min(10px,2cqw,4cqh);align-content:stretch}
+.desk-home .desk-widget-googleServices .desk-google-services a{aspect-ratio:auto;min-height:0;height:100%;padding:min(8px,3cqh) 2px;gap:min(8px,2cqh);font-size:clamp(8px,5cqh,11px);overflow:hidden;border-radius:min(16px,4cqw)}
+.desk-home .desk-widget-googleServices .desk-google-services svg{width:min(32px,16cqh,11cqw);height:min(32px,16cqh,11cqw);flex:none}
+.desk-home .desk-widget-plainCalendar .desk-calendar{height:100%;min-height:0;gap:min(12px,2cqh)}
+.desk-home .desk-widget-plainCalendar .desk-calendar header{gap:5px;flex:none}
+.desk-home .desk-widget-plainCalendar .desk-calendar-caption strong{font-size:clamp(9px,4cqh,14px)}
+.desk-home .desk-widget-plainCalendar .desk-calendar-caption small{font-size:clamp(7px,3cqh,10px)}
+.desk-home .desk-widget-plainCalendar .desk-calendar-navigation button{min-width:20px;width:min(30px,9cqw);min-height:20px;height:min(30px,12cqh);font-size:18px;padding:0}
+.desk-home .desk-widget-plainCalendar .desk-calendar-navigation [data-tool-action=calendar-today]{font-size:9px;width:auto;min-width:26px}
+.desk-home .desk-widget-plainCalendar .desk-calendar-grid{flex:1;min-height:0;grid-template-rows:repeat(7,minmax(0,1fr));gap:min(3px,1cqh) 2px;font-size:clamp(7px,3.2cqh,12px)}
+.desk-home .desk-widget-plainCalendar .desk-calendar-grid>*{min-height:0}
+.desk-home .desk-widget-plainCalendar .desk-calendar-grid time{min-height:0;width:min(28px,8cqh,10cqw);height:min(28px,8cqh,10cqw)}
+.desk-home .desk-widget-plainCalendar .desk-calendar-grid abbr{font-size:clamp(7px,3cqh,11px)}
+.desk-widget-plainCalendar .desk-calendar-today{flex:none;min-height:0;padding-top:min(10px,2cqh);font-size:clamp(7px,2.7cqh,10px)}
+.desk-widget-clock .desk-clock{height:100%;min-height:0;gap:min(10px,3cqh)}
+.desk-widget-clock .desk-clock-time{font-size:clamp(14px,min(8cqw,22cqh),38px)}
+.desk-widget-clock .desk-clock-date{font-size:clamp(7px,min(3.5cqw,10cqh),12px)}
+@container desk-services (height < 115px){.desk-google-services a>span:last-child{display:none}}
+@container desk-services (width < 220px){.desk-google-services a>span:last-child{display:none}}
+@container desk-calendar (height < 190px){.desk-calendar-caption small,.desk-calendar-today{display:none}}

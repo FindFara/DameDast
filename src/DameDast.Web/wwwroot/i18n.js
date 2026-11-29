@@ -1502,3 +1502,9 @@ Object.assign(fa, {'Amounts in toman':'مبالغ به تومان','Current quan
 Object.assign(fa, {'Profit / loss':'سود / زیان','Profit / loss chart':'نمودار سود و زیان','Received assets':'دارایی‌های دریافتی','Add selected assets':'افزودن انتخاب‌شده‌ها','No asset rows were received.':'دارایی‌ای از افزونه دریافت نشد.'});
 
 Object.assign(fa, {'Select all':'انتخاب همه'});
+
+Object.assign(fa, {'Budget limit':'بودجهٔ تعیین‌شده','Historical comparison':'مقایسهٔ عملکرد','Advancing instruments':'نمادهای صعودی','Declining instruments':'نمادهای نزولی','Net cash flow':'خالص جریان پول','Capture selected holdings from your financial sites.':'دارایی‌های انتخابی را از سایت‌های مالی خودت دریافت کن.'});
+
+Object.assign(fa, {'All accounts':'همهٔ حساب‌ها','Instrument':'نماد','Updated':'به‌روزرسانی','Progress':'پیشرفت','Return':'بازده','Change':'تغییر'});
+
+Object.assign(fa, {'Filtered transactions':'تراکنش‌های فیلترشده'});

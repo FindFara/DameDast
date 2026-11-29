@@ -57,6 +57,7 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Full backup", "Includes both sections and all app preferences.", button("backup", "Export everything"))}
  ${row("Restore backup", "Creates a separate local workspace from a validated backup. Your existing records are kept.", button("restore-backup", "Import backup"))}
  ${endGroup}${startGroup("devices", "Data and devices")}
+ ${row("Download extension", "Capture selected holdings from your financial sites.", `<a class="secondary button settings-extension-download" href="/downloads/damdast-extension.zip" download>${icon('download')}${t('Download extension')}</a>`)}
  ${row("Reminders", "Background notifications need permission, sign-in and the .NET reminder service.", button("push", "Enable reminders"))}
  ${row("Device", "Install the same web app on your phone or desktop.", button("install", "Install app"))}
  ${endGroup}

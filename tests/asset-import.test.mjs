@@ -82,7 +82,7 @@ test('the main table has per-record deletion, one currency caption, signed profi
     assert.equal((table.match(/data-action="delete"/g)||[]).length,2);
     assert.equal((table.match(/تومان/g)||[]).length,1);
     assert.match(table,/class="positive"/);assert.match(table,/class="negative"/);assert.doesNotMatch(html,/محقق‌نشده|data-assets-view|connected-toolbar/);
-    assert.match(html,/href="\/downloads\/damdast-extension.zip"/);
+    assert.doesNotMatch(html,/href="\/downloads\/damdast-extension.zip"/);
     assert.match(createLauncher('assets'),/data-quick-create="connected-read"/);
     assert.doesNotMatch(createLauncher('notes'),/data-quick-create="connected-read"/);
     const dropdown=assetImportPicker({snapshots:[snapshot({items:[item('A',{label:'<script>bad</script>'})]})],selected:new Set(['0:0']),open:true});
