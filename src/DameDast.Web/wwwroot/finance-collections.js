@@ -1,7 +1,5 @@
 import { filterPayments, fixedExpenseEntries, emptyPaymentFilters } from "./payment-filters.js";
 import { calendarFilterField } from "./persian-date-filter.js";
-import { assetEntries } from './assets.js';
-import { separateAssetEntries } from './asset-types.js';
 import { t, localizedNumber } from './i18n.js';
 import { escapeHtml as esc, dueDays } from './finance.js';
 import { inMonth, solarText } from './calendar.js';
@@ -23,7 +21,7 @@ export function paymentEntries(records, month, filters = {}) {
   ].sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 export function receivableEntries(records) {
-  return records.filter(r => !r.deleted && ['receivable','locked'].includes(r.kind)).map(r => ({...r,
+  return records.filter(r => !r.deleted && ['receivable','locked'].includes(r.kind) && (r.kind!=='locked'||!r.data.released)).map(r => ({...r,
     date:r.kind === 'locked' ? r.data.releaseDate : r.data.dueDate,
     amount:r.kind === 'locked' ? r.data.amount : r.data.amount-r.data.returned,
   })).sort((a,b) => (a.date || '9999').localeCompare(b.date || '9999') || a.id.localeCompare(b.id));
@@ -59,22 +57,4 @@ export function paymentsPage(c, ui) {
   }).join('');
   return heading + paymentFilterForm(filters,c,icon) + stats + `<div class="toolbar">${button('push','Enable reminders','','secondary')}</div>` + (rows ? `<section class="panel installment-list">${rows}</section>` : empty()) + `<nav class="payment-pagination" aria-label="${t('Pages')}"><button type="button" data-payment-page="${page-1}" ${page===1?'disabled':''}>${t('Previous')}</button><span>${localizedNumber(entries.length)} ${t('Results')} · ${localizedNumber(page)} / ${localizedNumber(pages)}</span><button type="button" data-payment-page="${page+1}" ${page===pages?'disabled':''}>${t('Next')}</button></nav>` + `<p class="small-note">${t('Fixed expenses repeat in the selected date range, or the selected month when no range is entered.')}</p><p class="small-note">${t('Recording a payment creates an expense in the selected account. Reversing it removes that expense.')}</p>`;
 }
-export function assetsCollectionPage(c, ui) {
-  const {pageHeading, amountCard, icon, number, unit, actionButton:button} = ui;
-  const positions = separateAssetEntries(assetEntries(c.records,c.connectedSnapshots,c.marketData,c.now),c.records);
-  const tracked = receivableEntries(c.records);
-  const entries = selected(c,tracked);
-  const visiblePositions = !c.financeType || ['all','assetPosition'].includes(c.financeType) ? positions : [];
-  const known = visiblePositions.filter(a=>a.valueCents!==null).reduce((sum,a)=>sum+a.valueCents,0n);
-  const trackedValue = entries.reduce((sum,r)=>sum+BigInt(r.amount)*100n,0n);
-  const stats = `<div class="stats-grid">${amountCard('Known asset value',Number(known+trackedValue)/100,'featured')}${amountCard('Money lent',sum(entries.filter(r=>r.kind==='receivable')))}${amountCard('Total locked',sum(entries.filter(r=>r.kind==='locked')))}</div>`;
-  const assetCards = visiblePositions.map(a => `<article class="panel" data-finance-type="assetPosition" data-asset-key="${esc(a.key)}"><div class="card-heading">${typeBadge('assetPosition')}<small>${esc(t(a.source?.source || 'Personal asset'))}</small></div><h2 dir="auto">${title(c,a.name)}</h2><div class="amount">${a.valueCents===null?'—':number(Number(a.valueCents)/100,2)}${unit()}</div><div class="card-foot"><button type="button" class="text-button" data-action="asset-edit" data-key="${esc(a.key)}">${t('Edit')}</button><button type="button" class="text-button" data-action="asset-select" data-key="${esc(a.key)}">${t('Performance')}</button>${a.record?button('delete','Delete',`data-id="${a.record.id}"`,'text-button'):''}</div></article>`);
-  const cards = entries.map(r => `<article class="panel" data-finance-record="${r.id}" data-finance-type="${r.kind}"><div class="card-heading">${typeBadge(r.kind)}<button type="button" class="icon-button" data-action="edit" data-id="${r.id}" aria-label="${t('Edit')}">${icon('edit')}</button></div><h2 dir="auto">${title(c,r.data.person || r.data.name)}</h2><div class="amount">${number(r.amount)}${unit()}</div>${r.kind==='receivable'?`<div class="progress-track"><div class="progress-fill" style="width:${r.data.returned/r.data.amount*100}%"></div></div><div class="progress-detail"><span>${t('Returned')} ${number(r.data.returned)}</span><span>${number(r.data.amount)}</span></div>`:''}<div class="card-foot"><span>${r.kind==='receivable' && !r.amount?t('Settled'):r.date?solarText(r.date):t(r.kind==='locked'?'No release date':'No due date')}</span>${r.kind==='locked'?button('release','Mark released',`data-id="${r.id}"`,'text-button'):button('edit','Record repayment',`data-id="${r.id}"`,'text-button')}<button type="button" class="icon-button" data-action="delete" data-id="${r.id}" aria-label="${t('Delete')}">${icon('trash')}</button></div></article>`);
-  const groups=new Map();
-  const group=(key,label,card)=>{if(!groups.has(key))groups.set(key,{label,cards:[]});groups.get(key).cards.push(card);};
-  visiblePositions.forEach((asset,index)=>group(asset.symbol?'symbol:'+asset.symbol:'personal',asset.symbol || t('Personal asset'),assetCards[index]));
-  entries.forEach((entry,index)=>group(entry.kind,t(typeLabel(entry.kind)),cards[index]));
-  const columns=[...groups].map(([key,g])=>`<section class="asset-type-column" data-asset-group="${esc(key)}"><h2 class="asset-group-heading">${esc(g.label)}<small>${localizedNumber(g.cards.length)}</small></h2>${g.cards.join('')}</section>`).join('');
-  return pageHeading(c,'Assets',defaultKind(c,'assets')) + assetViews(c.assetView) + typeFilter('assets',c.financeType || 'all') + stats + (columns?`<div class="asset-collection-grid">${columns}</div>`:empty()) + `<p class="small-note">${t('Trackers do not change account balances.')}</p>`;
-}
-export const assetViews = (view = 'all') => `<div class="segment-control asset-collection-views">${[['all','All assets'],['performance','Performance'],['import','Import and sync']].map(([key,label])=>`<button type="button" data-assets-view="${key}" aria-pressed="${key===view}" class="${key===view?'active':''}">${t(label)}</button>`).join('')}</div>`;
+export const assetViews = (view = 'all') => `<div class="segment-control asset-collection-views">${[['all','All assets'],['import','Import and sync']].map(([key,label])=>`<button type="button" data-assets-view="${key}" aria-pressed="${key===view}" class="${key===view?'active':''}">${t(label)}</button>`).join('')}</div>`;

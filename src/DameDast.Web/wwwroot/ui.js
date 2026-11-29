@@ -1,4 +1,5 @@
-import { paymentsPage, assetsCollectionPage, assetViews } from "./finance-collections.js";
+import {assetDashboardPage} from "./asset-dashboard-ui.js";
+import { paymentsPage, assetViews } from "./finance-collections.js";
 import { renderDashboardLayout } from "./dashboard-layout.js";
 import { preferences } from "./preferences.js";
 import { weeklyAgendaPanel } from "./weekly-agenda-ui.js";
@@ -11,7 +12,7 @@ import { amountText, amountsHidden } from "./privacy.js";
 import {settingsPage} from "./settings-ui.js";
 import {plannerPage} from "./planner-ui.js";
 import { workbenchPage } from "./workbench-ui.js";
-import { assetsPage, assetEditorFields } from "./assets-ui.js";
+import { assetEditorFields } from "./assets-ui.js";
 import { navigationGroups } from "./navigation.js";
 import { instruments } from "./market-catalog.js";
 import {
@@ -455,9 +456,8 @@ function installments(c) {
 }
 function assets(c) {
   const helpers = {pageHeading, amountCard, icon, number, unit, actionButton};
-  if (c.assetView === 'performance' || c.assetView === 'import')
-    return pageHeading(c, 'Assets', 'assetPosition') + assetViews(c.assetView) + (c.assetView === 'performance' ? assetsPage(c, true) : connectedPage(c, true));
-  return assetsCollectionPage(c, helpers);
+  if(c.assetView==='import')return pageHeading(c,'Assets','assetPosition')+assetViews('import')+connectedPage(c,true);
+  return assetDashboardPage(c,helpers);
 }
 function totalsHelp() {
   return `<details class="help"><summary>${t("About totals")}</summary><p>${t("Trackers do not change account balances.")}</p></details>`;

@@ -1480,3 +1480,9 @@ Object.assign(fa, {"Expected payments":"پرداخت‌های مورد انتظ�
 Object.assign(fa, {"Resize card":"تغییر اندازهٔ بلوک"});
 
 Object.assign(fa, {"Date filters":"فیلتر تاریخ", "Amount filters":"فیلتر مبلغ"});
+
+Object.assign(fa, {
+ 'Total assets':'کل دارایی‌ها', 'Portfolio value':'ارزش سبد دارایی', 'Including receivables and locked assets':'شامل طلب‌ها و دارایی‌های بلوکه‌شده', 'Funds awaiting release':'مبالغ در انتظار آزادسازی', 'Remaining after repayments':'مانده پس از بازپرداخت', 'Portfolio allocation':'ترکیب سبد دارایی', 'Asset status':'وضعیت دارایی‌ها', 'Available assets':'دارایی‌های در دسترس', 'Other assets':'سایر دارایی‌ها', 'Total value':'ارزش کل', 'Unit value':'ارزش هر واحد', 'Actions':'عملیات', 'No valued assets yet.':'هنوز دارایی ارزش‌گذاری‌شده‌ای وجود ندارد.', 'Asset value trend':'روند ارزش دارایی', 'Select asset':'انتخاب دارایی', 'Three months':'سه‌ماهه', 'No assets yet.':'هنوز دارایی ثبت نشده است.', 'Add at least two dated valuations to see the trend.':'برای نمایش روند، حداقل دو ارزش‌گذاری تاریخ‌دار ثبت کن.', 'Add an asset to see its value trend.':'برای نمایش روند ارزش، یک دارایی اضافه کن.', 'Based on recorded valuations and available market observations.':'براساس ارزش‌گذاری‌های تاریخ‌دار و قیمت‌های ثبت‌شده.', 'Performance and progress':'عملکرد و پیشرفت', 'Receivables collected':'بازپرداخت طلب‌ها', 'Locked funds released':'آزادسازی دارایی‌های بلوکه‌شده', 'Receivables show the remaining unpaid balance.':'طلب‌ها با ماندهٔ پس از بازپرداخت نمایش داده می‌شوند.'
+});
+
+Object.assign(fa, {'Holdings':'فهرست دارایی‌ها'});

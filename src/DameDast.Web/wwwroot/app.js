@@ -2069,9 +2069,10 @@ async function onAction(event) {
     return;
   }
   if (action === "asset-select") {
-    assetsView = "performance";
+    assetsView = "all";
     assetKey = element.dataset.key;
     render();
+    document.querySelector("#asset-performance")?.scrollIntoView({behavior:"smooth",block:"start"});
     void loadAssetHistory();
     return;
   }
@@ -2323,6 +2324,7 @@ $("#theme-button").onclick = () => {
 };
 
 document.addEventListener("change", (event) => {
+  if(event.target.matches("[data-asset-chart]")){assetKey=event.target.value;render();void loadAssetHistory();return;}
   if (editorKind === "monthlyExpense" && event.target.matches('#editor [name="dueDate"]')) fixedDateTouched = true;
   if (event.target.matches('[name="recurrence"]') && editorKind === 'monthlyExpense') {
     document.querySelector('[data-fixed-repeat-count]').hidden = event.target.value === 'once'; return;
@@ -2928,7 +2930,7 @@ async function loadAssetHistory() {
     entries.find((a) => a.key === assetKey) ||
     entries.find((a) => a.position.lots.some((l) => l.costToman != null)) ||
     entries[0];
-  if (!a?.symbol || !a.position.lots.some((l) => l.costToman != null)) {
+  if (!a?.symbol || !a.position.lots.length) {
     assetHistoryLoading = false;
     return;
   }

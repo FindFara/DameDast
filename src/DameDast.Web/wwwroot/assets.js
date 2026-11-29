@@ -162,6 +162,7 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
           name: item.label,
           quantity: item.quantity,
           value: item.valueToman,
+          lockedValue: item.lockedToman,
           asOf: item.observedAt || s.capturedAt,
           source: s.provider,
           marketSymbol: inferredSymbol(item),

@@ -279,18 +279,77 @@
   grid-column: 1/-1;
 }
 
-.asset-collection-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:start; gap:12px; margin-block:22px; }
-.asset-type-column { display:grid; align-content:start; gap:12px; min-width:0; }
-.asset-group-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-inline:5px; font-size:13px; overflow-wrap:anywhere; }
-.asset-group-heading small { color:var(--muted); font-size:11px; font-weight:400; }
-.asset-collection-grid .panel { min-width:0; padding:14px 12px; border-radius:15px; }
-.asset-collection-grid .panel h2 { font-size:14px; line-height:1.8; margin-block:12px 8px; overflow-wrap:anywhere; }
-.asset-collection-grid .amount { font-size:19px; margin-block:12px; overflow-wrap:anywhere; }
-.asset-collection-grid .card-heading,.asset-collection-grid .card-foot { gap:7px; flex-wrap:wrap; }
-.asset-collection-grid .card-heading { align-items:center; }
-.asset-collection-grid .card-heading small,.asset-collection-grid .card-foot,.asset-collection-grid .text-button { font-size:11px; }
-.asset-collection-grid .card-foot { margin-block-start:14px; }
-.asset-collection-grid .progress-detail { gap:6px; flex-wrap:wrap; font-size:10px; }
-@media(max-width:1199px) { .asset-collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(max-width:699px) { .asset-collection-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:399px) { .asset-collection-grid { grid-template-columns:minmax(0,1fr); } }
+/* Asset overview: compact financial cards, charts and a row-based portfolio. */
+.assets-dashboard{max-width:1600px;margin-inline:auto;--portfolio-purple:#8b70f4}
+.asset-dash-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-block:4px 20px}
+.asset-dash-toolbar .asset-collection-views{margin:0;width:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:3px}
+.asset-dash-toolbar .segment-control button{font-size:12px;padding:7px 13px;min-height:32px}
+.asset-type-filter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.asset-type-filter select,.asset-type-filter .unified-select-trigger{width:150px;min-height:34px;padding:6px 9px;font-size:12px}
+.asset-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-block:0 18px}
+.asset-metric{min-width:0;padding:18px 20px;background:var(--surface);border:1px solid var(--border);border-radius:20px;display:grid;gap:12px}
+.asset-metric>div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.asset-metric svg{width:18px;height:18px;color:var(--muted)}
+.asset-metric>strong{font-size:clamp(20px,2vw,29px);line-height:1.7;overflow-wrap:anywhere;font-weight:600}
+.asset-metric strong small{font-size:10px;font-weight:400;color:var(--muted)}
+.asset-metric>small{font-size:10px;color:var(--muted)}
+.asset-dash-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr);grid-template-areas:'trend allocation' 'table status' 'table progress';gap:16px;align-items:start}
+.asset-dash-panel{min-width:0;border:1px solid var(--border);border-radius:20px;background:var(--surface);padding:18px}
+.asset-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-block-end:16px}
+.asset-panel-heading h2{font-size:14px;line-height:1.6;margin:0;font-weight:600}
+.asset-panel-heading>small{font-size:11px;color:var(--muted)}
+.asset-panel-mark{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--border);border-radius:50%;font-size:16px}
+.asset-panel-note{font-size:10px;color:var(--muted);line-height:1.9;margin:12px 0 0}
+.asset-trend-panel{grid-area:trend;scroll-margin-top:85px}
+.asset-allocation-slot{grid-area:allocation;min-width:0}.asset-status-slot{grid-area:status;min-width:0}.asset-progress-panel{grid-area:progress}.asset-holdings-panel{grid-area:table}
+.asset-donut-layout{display:grid;grid-template-columns:minmax(110px,.95fr) minmax(0,1fr);gap:12px;align-items:center}
+.asset-donut{position:relative;aspect-ratio:1;min-width:0;max-width:180px;margin:auto}
+.asset-donut>svg{display:block;width:100%;height:100%;stroke:none;overflow:visible}
+.asset-donut-center{position:absolute;inset:22% 12%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;text-align:center;pointer-events:none}
+.asset-donut-center strong{font-size:clamp(11px,.95vw,15px);font-weight:600;line-height:1.6;max-width:100%;overflow-wrap:anywhere}
+.asset-donut-center small{font-size:9px;color:var(--muted)}
+.asset-donut-legend{display:grid;gap:9px;min-width:0}
+.asset-donut-legend>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;min-width:0;font-size:10px}
+.asset-donut-legend>div>span{display:flex;align-items:center;gap:5px;min-width:0}.asset-donut-legend span span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asset-donut-legend i{width:6px;height:6px;flex:none;background:var(--slice);border-radius:50%}
+.asset-donut-legend b{font-size:10px;font-weight:500}.asset-donut-legend small{grid-column:1/-1;color:var(--muted);font-size:9px;padding-inline-start:11px}
+.asset-periods{display:flex;border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.asset-periods button{min-height:26px;border-radius:7px;padding:4px 8px;background:transparent;font:inherit;font-size:10px;color:var(--muted)}
+.asset-periods button.active{background:#8b70f416;color:var(--portfolio-purple)}
+.asset-trend-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-block:4px 12px}
+.asset-trend-controls>label{min-width:0;width:min(240px,60%)}
+.asset-trend-controls select,.asset-trend-controls .unified-select-trigger{min-height:32px;padding:5px 9px;font-size:11px;border-radius:9px}
+.asset-trend-controls strong{font-size:19px;white-space:nowrap}.asset-trend-controls strong small{font-size:10px;color:var(--muted);font-weight:400}
+.asset-value-chart svg{display:block;width:100%;height:auto;min-height:170px;max-height:250px;stroke:none;overflow:visible}
+.asset-value-chart text{font:10px var(--font-body);fill:var(--muted);stroke:none}
+.asset-trend-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:170px;padding:20px;color:var(--muted);font-size:12px;line-height:2;text-align:center;background:var(--surface-soft);border-radius:12px}
+.asset-trend-empty .text-button{font-size:11px;margin-block-start:10px}
+.asset-profit-summary{display:grid;gap:6px;padding-block-end:14px;border-block-end:1px solid var(--border);font-size:11px;color:var(--muted)}
+.asset-profit-summary>strong{font-size:23px;font-weight:600}.asset-profit-summary strong small{font-size:10px;font-weight:400}.asset-profit-summary>small{font-size:10px}
+.asset-progress-item{margin-block-start:16px}.asset-progress-item>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}.asset-progress-item b{font-weight:500;color:var(--portfolio-purple)}
+.asset-progress-track{height:9px;background:#8b70f41c;border-radius:20px;overflow:hidden;margin-block:7px}.asset-progress-track i{display:block;height:100%;background:var(--portfolio-purple);border-radius:20px}
+.asset-progress-item>small{font-size:9px;color:var(--muted)}
+.asset-table-scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;max-width:100%}
+.asset-holdings-table{width:100%;min-width:710px;border-collapse:collapse;font-size:12px;text-align:start}
+.asset-holdings-table th{background:#8b70f40d;color:var(--muted);font-weight:500;font-size:10px;padding:10px 8px;text-align:start;white-space:nowrap}
+.asset-holdings-table th:first-child{border-start-start-radius:10px;border-end-start-radius:10px}.asset-holdings-table th:last-child{border-start-end-radius:10px;border-end-end-radius:10px}
+.asset-holdings-table td{border-block-end:1px solid var(--border);padding:14px 8px;vertical-align:middle;white-space:nowrap}
+.asset-holdings-table tr:last-child td{border:0}.asset-holdings-table td>small{display:block;font-size:9px;margin-block-start:4px}.asset-holdings-table small{font-size:9px;font-weight:400;color:var(--muted)}
+.asset-row-name{display:flex;align-items:center;gap:9px;min-width:130px;max-width:220px}.asset-row-name>div{display:flex;flex-direction:column;align-items:start;gap:4px;min-width:0}.asset-row-name button{font:inherit;font-size:12px;padding:0;background:transparent;color:var(--ink);text-align:start;max-width:100%;white-space:normal}.asset-row-name strong{font-weight:500;white-space:normal}
+.asset-row-name small{font-size:9px;color:var(--muted)}.asset-row-symbol{display:grid;place-items:center;flex:none;min-width:28px;height:28px;border-radius:9px;background:#8b70f412;color:var(--portfolio-purple);font:10px Arial,sans-serif}.asset-row-symbol svg{width:15px;height:15px}
+.asset-row-total{font-weight:600}.asset-row-actions{display:flex;align-items:center;gap:3px}.asset-row-actions .icon-button{width:28px;height:28px;min-height:28px;padding:5px}.asset-row-actions svg{width:14px;height:14px}.asset-row-actions .text-button{font-size:10px;padding:3px}
+.asset-kind-badge{font-size:9px;color:var(--portfolio-purple);background:#8b70f410;border-radius:5px;padding:1px 5px}
+.asset-table-empty{white-space:normal!important;text-align:center;color:var(--muted);padding:32px!important;font-size:12px}
+@media(max-width:1199px){.asset-dash-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'trend trend' 'allocation status' 'table table' 'progress progress'}.asset-profit-summary{grid-template-columns:1fr auto}.asset-profit-summary>small{grid-column:1/-1}}
+@media(max-width:699px){.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.asset-metric{padding:14px;gap:9px;border-radius:16px}.asset-metric>strong{font-size:19px}.asset-metric>div{font-size:11px}.asset-dash-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'trend' 'allocation' 'status' 'progress' 'table';gap:12px}.asset-dash-panel{padding:15px;border-radius:17px}.asset-dash-toolbar{flex-wrap:wrap;gap:12px}.asset-dash-toolbar .segment-control button{font-size:10px;padding:6px 10px}.asset-type-filter select,.asset-type-filter .unified-select-trigger{width:120px}.asset-donut-layout{grid-template-columns:minmax(110px,.8fr) 1fr}.asset-donut{width:150px;max-width:100%}.asset-donut-center strong{font-size:13px}.asset-periods button{font-size:9px;padding:4px 6px}.asset-panel-heading h2{font-size:13px}.asset-trend-controls strong{font-size:15px}.asset-value-chart svg{min-height:145px}.asset-profit-summary>strong{font-size:20px}}
+.asset-panel-mark svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5}
+.asset-holdings-table th:not(:first-child),.asset-holdings-table td:not(:first-child){text-align:center}.asset-row-actions{justify-content:center}
+@media(max-width:699px){
+ .asset-holdings-table{min-width:0;display:block}.asset-holdings-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.asset-holdings-table tbody{display:block}
+ .asset-holdings-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;border-block-end:1px solid var(--border);padding:14px 0}.asset-holdings-table tbody tr:last-child{border:0}
+ .asset-holdings-table td{min-width:0;border:0;padding:6px 0;white-space:normal;overflow-wrap:anywhere;font-size:11px}.asset-holdings-table td:first-child{grid-column:1/-1;padding:0 0 8px}.asset-row-name{max-width:none}
+ .asset-holdings-table td[data-caption]::before{content:attr(data-caption);display:block;color:var(--muted);font-size:9px;font-weight:400;margin-block-end:7px}
+ .asset-holdings-table td:nth-child(5){grid-column:1/3;text-align:start}.asset-holdings-table td:nth-child(5)::before{display:inline;margin-inline-end:6px}.asset-holdings-table td:nth-child(5)>small{display:inline;margin-inline-start:5px}
+ .asset-holdings-table td:last-child{align-self:end}.asset-holdings-table tr:not([data-finance-type=assetPosition]) td:nth-child(5){display:none}.asset-holdings-table tr:not([data-finance-type=assetPosition]) td:last-child{grid-column:1/-1}.asset-holdings-table tr:not([data-finance-type=assetPosition]) .asset-row-actions{justify-content:flex-end}
+ .asset-holdings-table .asset-table-empty{grid-column:1/-1}.asset-row-name button{font-size:12px}
+}
