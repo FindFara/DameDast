@@ -66,7 +66,6 @@ import {
   totals,
   escapeHtml as esc,
 } from "./finance.js";
-import { formatCardNumber } from "./account-card-number.js";
 
 export const sections = {
   workoutPrograms: ["Workout programs", '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>'],
@@ -419,10 +418,11 @@ function transactions(c) {
 }
 
 function accounts(c) {
-  const accounts=kind(c,'account'),transactions=txs(c),opening=accounts.reduce((n,a)=>n+a.data.openingBalance,0),current=accounts.reduce((n,a)=>n+balance(a,transactions),0);
-  const stats=collectionMetrics([collectionMetric('Total balance',number(current,0,c),t('toman'),icon('accounts')),collectionMetric('Opening balance',number(opening,0,c),t('toman'),icon('wallet')),collectionMetric('Accounts',localizedNumber(accounts.length),t('All accounts'),icon('accounts'))]);
-  const rows=accounts.map(a=>`<tr data-account-id="${a.id}">${cell('Account',`<div class="collection-name"><span class="asset-row-symbol">${icon('accounts')}</span><strong dir="auto">${dataText(c,a.data.name)}</strong></div>`)}${cell('Card number',`<bdi class="account-card-number" dir="ltr">${formatCardNumber(a.data.cardNumber)||'—'}</bdi>`)}${cell('Opening balance',number(a.data.openingBalance,0,c))}${cell('Balance',number(balance(a,transactions),0,c),'class="account-card-balance"')}${cell('Actions',`<div class="collection-actions">${collectionActions(a.id)}${actionButton('transfer','Transfer','','text-button')}</div>`)}</tr>`).join('');
-  return pageHeading(c,'Accounts','account')+stats+collectionTable('Accounts',['Account','Card number','Opening balance','Balance','Actions'],rows,{count:accounts.length,empty:'Add an account to start.'})+`${contextHelp(t('Transfers do not count as spending.'))}`;
+  const accounts=kind(c,'account'),transactions=txs(c),current=accounts.reduce((sum,account)=>sum+balance(account,transactions),0);
+  const value=amount=>`<strong class="account-summary-value" style="--account-amount-length:${localizedNumber(amount).length}">${number(amount,0,c)}<small>${t('toman')}</small></strong>`;
+  const summary=`<article class="asset-metric account-summary-card account-total-card"><div><span>${t('Total balance')}</span>${icon('accounts')}</div>${value(current)}<footer><span class="account-count">${countText(accounts.length,'Accounts')}</span>${contextHelp(t('Transfers do not count as spending.'))}</footer></article>`;
+  const cards=accounts.map(account=>`<article class="asset-metric account-summary-card account-individual-card" data-account-id="${esc(account.id)}"><header><h2 dir="auto">${dataText(c,account.data.name)}</h2>${collectionActions(account.id)}</header>${value(balance(account,transactions))}<footer><button type="button" class="account-transfer" data-action="transfer" data-account-id="${esc(account.id)}">${icon('transactions')}${t('Transfer')}</button></footer></article>`).join('');
+  return pageHeading(c,'Accounts','account')+`<div class="account-summary-grid">${summary}${cards}</div>`+(accounts.length?'':`<p class="small-note">${t('Add an account to start.')}</p>`);
 }
 function budgets(c) {
   const list=visibleBudgets(c.records,c.month),limit=list.reduce((n,b)=>n+b.data.limit,0),spent=list.reduce((n,b)=>n+spentForBudget(c.records,b),0);
@@ -636,38 +636,8 @@ export function editorFields(
   );
   if (extra !== null) return extra;
   if (kindName === "account")
-    return (
-      field(
-        "Account name",
-        "name",
-        d.name || "",
-        "text",
-        'required maxlength="50"',
-      ) +
-      field(
-        "Card number (optional)",
-        "cardNumber",
-        formatCardNumber(d.cardNumber),
-        "tel",
-        'inputmode="numeric" dir="ltr" maxlength="23" autocomplete="off" placeholder="0000 0000 0000 0000"',
-      ) +
-      moneyField(
-        "Opening balance (toman)",
-        "openingBalance",
-        d.openingBalance ?? 0,
-      ) +
-      selectField(
-        "Account color",
-        "color",
-        [
-          ["teal", "Sage"],
-          ["blue", "Blue"],
-          ["purple", "Lavender"],
-          ["orange", "Sand"],
-        ],
-        d.color || "teal",
-      )
-    );
+    return field('Bank / account name','name',d.name || '', 'text','required maxlength="50"') +
+      moneyField('Opening balance (toman)','openingBalance',d.openingBalance ?? 0);
   if (kindName === "transaction")
     return (
       `<div class="type-switch">${[

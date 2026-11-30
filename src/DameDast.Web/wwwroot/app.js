@@ -147,7 +147,7 @@ import { createPageViewTracker } from "./page-views.js";
 const trackPageView = createPageViewTracker();
 migrateLegacyPreferences();
 const $ = (selector) => document.querySelector(selector);
-installContextHelp(document, (label, content) => notify(label, content));
+installContextHelp(document);
 const profileMenu = new ProfileMenu($("#profile-button"), $("#profile-menu"));
 let connectedFilter = "all";
 const financeFilters = { installments:"all", assets:"all" };
@@ -901,6 +901,7 @@ async function submitEditor(event) {
   button.disabled = true;
   try {
     let data = Object.fromEntries(new FormData(event.target));
+    if(editorKind==='account')data={...editing?.data,...data,color:editing?.data.color || 'blue'};
     for (const name of [
       "amount",
       "openingBalance",
@@ -2195,7 +2196,7 @@ async function onAction(event) {
       },
     ]);
   }
-  if (action === "transfer") openEditor("transaction", null, "transfer");
+  if (action === "transfer") openEditor("transaction", null, "transfer", element.dataset.accountId ? {accountId:element.dataset.accountId} : null);
   if (action === "paid") { await installmentPayment(id); return; }
   if (action === "release") {
     openEditor('locked',id);
