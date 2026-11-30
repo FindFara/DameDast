@@ -96,3 +96,8 @@
 #view .account-summary-card :is(.icon-button,.account-transfer):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:699px){.account-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#view .account-summary-card{padding:14px;border-radius:16px;min-height:164px}.account-summary-card header{flex-wrap:wrap}.account-summary-card h2{flex:1 0 100%;font-size:12px}.account-summary-card .row-actions{margin-inline-start:auto}}
 @media(pointer:coarse){#view .account-summary-card .icon-button{width:36px;height:36px;padding:10px}.account-transfer{min-height:44px}}
+
+/* Give the combined balance a larger footprint than an individual account. */
+.account-total-card{grid-column:span 2}
+#view .account-total-card>div{font-size:15px}
+#view .account-total-card .account-summary-value .number{font-size:clamp(24px,calc(220cqi / var(--account-amount-length,12)),38px)}
