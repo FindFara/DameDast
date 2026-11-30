@@ -196,7 +196,7 @@ const extraIcons = {
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
 };
 export const icon = (name, className = "") =>
-  `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true">${sections[name]?.[1] || extraIcons[name] || extraIcons.wallet}</svg>`;
+  `<svg class="${name === "close" ? `close-icon ${className}` : className}" viewBox="0 0 24 24" aria-hidden="true">${sections[name]?.[1] || extraIcons[name] || extraIcons.wallet}</svg>`;
 const categoryGlyph = {
   "Food & drinks": "food",
   Shopping: "shopping",
@@ -240,18 +240,12 @@ const addNames = {
 export const addLabel = (kind) => t(addNames[kind] || "Add");
 export const monthText = monthLabel;
 const monthPicker = (month) => monthControl(month, "month", true);
-function dashboardMonthPicker(c, date) {
-  const current = c.month === monthOf(date);
-  const caption = current ? solarText(date, false) : monthText(c.month).replace(/\s+\S+$/, "");
-  const trigger = `<button type="button" class="dashboard-date" data-select-trigger title="${t("Month")}: ${monthText(c.month)}">${icon("calendar")}${current ? `<time datetime="${date}">${caption}</time>` : `<span>${caption}</span>`}</button>`;
-  return monthControl(c.month, "month", true, Number(monthOf(date).slice(0, 4)), trigger);
-}
 const empty = (text, kind) =>
   `<div class="empty"><span class="empty-mark">${icon(kind === "installment" ? "installments" : kind === "locked" ? "locked" : "wallet")}</span><p>${t(text)}</p>${kind ? actionButton("add", addNames[kind], `data-kind="${kind}"`) : ""}</div>`;
 function pageHeading(c, title, kind = null, createLabel = null) {
-  const overview = c.page === "overview", date = overview ? tehranParts(c.now).date : null;
+  const overview = c.page === "overview";
   const controls = overview
-    ? `<div class="dashboard-controls"><button type="button" class="icon-button amounts-toggle" data-action="dashboard-privacy" aria-label="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}" aria-pressed="${c.amountsVisible === true}" title="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button>${dashboardMonthPicker(c, date)}<button type="button" class="text-button" data-action="dashboard-customize">${t("Dashboard layout")}</button></div>`
+    ? `<div class="dashboard-controls"><button type="button" class="text-button" data-action="dashboard-customize">${t("Dashboard layout")}</button></div>`
     : ["budgets", "reports", "installments"].includes(c.page) ? monthPicker(c.month) : "";
   return `<div class="page-heading${overview ? " overview-heading" : ""}"><h1>${t(title)}</h1><div class="heading-actions">${controls}${kind ? `<button class="primary desktop-add" data-action="add" data-kind="${kind}">${icon("plus")}${createLabel ? t(createLabel) : addLabel(kind)}</button>` : ""}</div></div>`;
 }
@@ -259,7 +253,12 @@ function panel(title, content, link = "") {
   return `<section class="panel"><div class="panel-head"><h2>${t(title)}</h2>${link}</div>${content}</section>`;
 }
 function amountCard(label, value, style = "", foot = "", context) {
-  return `<article class="stat-card ${style}"><div class="stat-top"><span>${t(label)}</span><span class="stat-icon">${icon(label === "Income" ? "income" : label === "Spending" ? "expense" : "wallet")}</span></div><div class="amount">${number(value, 0, context)}${unit()}</div>${foot ? `<div class="stat-foot">${foot}</div>` : ""}</article>`;
+  const c = context;
+  const control = label === "Total balance" && c?.page === "overview"
+    ? `<button type="button" class="icon-button amounts-toggle" data-action="dashboard-privacy" aria-label="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}" aria-pressed="${c.amountsVisible === true}" title="${t(c.amountsVisible ? "Hide amounts" : "Show amounts")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button>`
+    : `<span class="stat-icon">${icon(label === "Income" ? "income" : label === "Spending" ? "expense" : "wallet")}</span>`;
+  const amountLength = c?.page === "overview" && c.amountsVisible !== true ? 4 : localizedNumber(value).length;
+  return `<article class="stat-card ${style}"><div class="stat-top"><span>${t(label)}</span>${control}</div><div class="amount" style="--amount-length:${amountLength}">${number(value, 0, context)}${unit()}</div>${foot ? `<div class="stat-foot">${foot}</div>` : ""}</article>`;
 }
 export function renderPage(c) {
   const views = {
@@ -388,6 +387,7 @@ function progress(c, b) {
   return `<div class="budget-progress"><div class="progress-heading"><strong>${esc(categoryTitle(c, b.data.category))}</strong>${pct(percent)}</div><div class="progress-track"><div class="progress-fill ${percent > 100 ? "over" : ""}" style="width:${Math.min(percent, 100)}%"></div></div><div class="progress-detail"><span>${number(spent, 0, c)}</span><span>${number(b.data.limit, 0, c)} ${t("toman")}</span></div></div>`;
 }
 function overview(c) {
+  c = { ...c, month: monthOf(tehranParts(c.now).date) };
   const total = totals(monthly(c)),
     balanceTotal = kind(c, "account").reduce(
       (s, a) => s + balance(a, txs(c)),
@@ -519,7 +519,7 @@ function market(c) {
         .includes(query),
   );
   const count = (c.marketData?.quotes || []).length;
-  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div><button class="secondary" data-action="market-refresh">${icon("refresh")}${t("Refresh")}</button></div>${collectionMetrics([collectionMetric("Quoted instruments",localizedNumber(count)),collectionMetric("Advancing instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent>0).length)),collectionMetric("Declining instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent<0).length))])}<div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
+  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div><button class="secondary" data-action="market-refresh">${icon("refresh")}${t("Refresh")}</button></div>${collectionMetrics([collectionMetric("Quoted instruments",localizedNumber(count)),collectionMetric("Advancing instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent>0).length)),collectionMetric("Declining instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent<0).length))])}<div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><div class="market-request-row"><button type="button" class="secondary" data-action="market-request">${icon("plus")}${t("Request an instrument")}</button></div><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
     [1, "Daily"],
     [7, "Weekly"],
     [30, "Monthly"],
@@ -531,10 +531,10 @@ function market(c) {
     .join(
       "",
     )}</div></div>${priceChart(c)}<div class="market-meta"><span>${t(selected.priceKind === "nav" ? "Redemption NAV" : selected.priceKind === "close" ? "Closing price" : "Price history")}</span><a href="${esc(selected.sourceUrl)}" target="_blank" rel="noopener" class="text-link">${t("Source")} ↗</a></div></section>${
-    collectionTable('Market',['Instrument','Symbol','Price','Unit','Change','Updated','Source'],filtered.map(i=>{
-      const q=c.marketData?.quotes?.find(q=>q.symbol===i.symbol),change=q?.changePercent,delayed=q&&(Date.now()-Date.parse(q.asOf)>7200000||c.marketData?.issues?.[i.symbol]);
-      return `<tr data-market-symbol="${i.symbol}" class="${c.marketSymbol===i.symbol?'is-selected':''}">${cell('Instrument',`<div class="collection-name"><span class="asset-row-symbol">${esc(i.glyph)}</span><button type="button" class="collection-link" data-action="market-symbol" data-symbol="${i.symbol}" aria-pressed="${c.marketSymbol===i.symbol}">${esc(marketName(i))}</button></div>`)}${cell('Symbol',`<bdi dir="ltr">${esc(i.symbol)}</bdi>`)}${cell('Price',q?number(q.price,i.unit.startsWith('USD')?(q.price<1?6:2):i.priceKind==='nav'?1:0):'—')}${cell('Unit',t(i.unit))}${cell('Change',change!=null&&i.priceKind!=='nav'?`<bdi dir="ltr">${change>0?'+':''}${localizedNumber(change,2)}%</bdi>`:'—',`class="${change<0?'negative':change>0?'positive':''}"`)}${cell('Updated',q?`<time datetime="${q.asOf}">${quoteTime(q.asOf)}</time>`:'—')}${cell('Source',q?`${esc(q.source)}${delayed?`<small class="delayed">${t('Delayed')}</small>`:''}`:t('Unavailable'))}</tr>`;
-    }).join(''),{caption:'',count:filtered.length,empty:'No matching instruments.'})
+    `<div class="market-groups">${marketGroups.map(([category,label]) => {
+      const items = filtered.filter(i => i.category === category);
+      return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${quoteCards(c,false,items)}</section>` : '';
+    }).join('') || `<div class="panel empty">${t('No matching instruments.')}</div>`}</div>`
   }<p class="small-note">${t("Each instrument shows its own source, unit and update time. Unavailable prices are never estimated.")}</p>`;
 }
 function priceChart(c) {
@@ -781,7 +781,7 @@ export function editorFields(
         "date",
         dateAttrs,
       ) +
-      note()
+      note() + (editing && !d.released ? `<div class="locked-release-editor"><label class="locked-release-choice"><input type="checkbox" name="releaseNow" data-locked-release-toggle ${accountsList.length?'':'disabled'}><span>${t('Release to an account')}</span></label>${accountsList.length?`<fieldset data-locked-release-fields disabled hidden><label class="field">${t('Receiving account')}<select name="releaseAccountId" required><option value="">${t('Choose account')}</option>${accountsList.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('')}</select></label><p class="small-note">${t('Saving releases the full amount into this account as a transfer.')}</p></fieldset>`:`<p class="small-note">${t('Create an account before releasing this asset.')}</p>`}</div>` : '')
     );
   return "";
 }

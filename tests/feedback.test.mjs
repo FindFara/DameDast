@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseHTML} from 'linkedom';
+import {showFeedback,dismissFeedback} from '../src/DameDast.Web/wwwroot/feedback.js';
+
+test('feedback uses one surface, escapes message text, replaces previous timers and dismisses cleanly', context => {
+  const {document} = parseHTML('<html><body><div id="toast"></div><dialog open></dialog></body></html>');
+  const previous=globalThis.document;globalThis.document=document;
+  context.mock.timers.enable({apis:['setTimeout']});
+  context.after(()=>{globalThis.document=previous;});
+  showFeedback('Saved');
+  const toast=document.querySelector('#toast');
+  assert.equal(toast.classList.contains('visible'),false);
+  assert.equal(toast.childNodes.length,0);
+  context.mock.timers.tick(3000);
+  showFeedback('<img src=x onerror=alert(1)>',{type:'error'});
+  assert.equal(document.querySelectorAll('#toast').length,1);
+  assert.equal(toast.querySelector('.feedback-message').textContent,'<img src=x onerror=alert(1)>');
+  assert.equal(toast.querySelector('img'),null);
+  assert.equal(toast.getAttribute('role'),'alert');
+  assert.equal(toast.parentElement,document.querySelector('dialog[open]'));
+  showFeedback('Saved');
+  showFeedback('Updated',{type:'info'});
+  assert.equal(toast.querySelector('.feedback-message').textContent,'<img src=x onerror=alert(1)>');
+  assert.equal(toast.querySelectorAll('.feedback-progress').length,1);
+  context.mock.timers.tick(1000);
+  assert.equal(toast.classList.contains('visible'),true);
+  context.mock.timers.tick(4000);
+  assert.equal(toast.classList.contains('visible'),false);
+  showFeedback('Latest',{type:'error'});
+  context.mock.timers.tick(220);
+  assert.equal(toast.querySelector('.feedback-message').textContent,'Latest');
+  dismissFeedback();context.mock.timers.tick(220);
+  assert.equal(toast.childNodes.length,0);
+});

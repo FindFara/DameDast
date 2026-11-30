@@ -1,4 +1,11 @@
 @font-face {
+  font-family: IRANSansX;
+  src: url("/fonts/iransansx-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: Vazir;
   src: url("/fonts/vazir.woff2") format("woff2");
   font-style: normal;
@@ -48,8 +55,8 @@
   --shadow: 0 5px 24px #243e2c04;
   --radius: 18px;
   --sidebar-width: 244px;
-  --font-body: Manrope, Vazir, Arial, sans-serif;
-  --font-number: Manrope, Vazir, Arial, sans-serif;
+  --font-body: Manrope, IRANSansX, Vazir, Arial, sans-serif;
+  --font-number: Manrope, IRANSansX, Vazir, Arial, sans-serif;
 }
 :root[data-theme="dark"] {
   --bg: #10171d;
@@ -73,8 +80,8 @@
   --shadow: 0 5px 24px #0000000a;
 }
 html[lang="fa"] {
-  --font-body: Vazir, Manrope, Tahoma, sans-serif;
-  --font-number: Vazir, Manrope, sans-serif;
+  --font-body: IRANSansX, Vazir, Manrope, Tahoma, sans-serif;
+  --font-number: IRANSansX, Vazir, Manrope, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -481,7 +488,7 @@ main {
   min-height: 31px;
   padding: 4px 9px;
   border-radius: 7px;
-  font-family: Vazir, Manrope, sans-serif;
+  font-family: IRANSansX, Vazir, Manrope, sans-serif;
   font-size: 13px;
   color: var(--muted);
   background: transparent;
@@ -1779,28 +1786,56 @@ dialog::backdrop {
   margin-bottom: 0;
 }
 #toast {
+  --feedback-accent: #83d6a8;
   position: fixed;
-  inset-block-end: 28px;
-  inset-inline-end: 30px;
-  max-width: min(480px, calc(100vw - 36px));
-  background: var(--ink);
-  color: var(--surface);
-  padding: 14px 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  z-index: 100;
-  box-shadow: 0 6px 25px #00000020;
-  font-size: 14px;
+  inset: auto;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  margin: 0;
+  width: max-content;
+  max-width: min(460px, calc(100vw - 24px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  background: #192923;
+  color: #f3faf6;
+  border: 1px solid color-mix(in srgb, var(--feedback-accent) 45%, #192923);
+  border-radius: 18px;
+  z-index: 2147483647;
+  box-shadow: 0 10px 36px #0004;
+  font: 0.9375rem/1.7 var(--font-body);
+  text-align: start;
   opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 0.18s,
-    transform 0.18s;
+  visibility: hidden;
+  transform: translate(-50%, -18px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
   pointer-events: none;
 }
 #toast.visible {
   opacity: 1;
-  transform: none;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+#toast[data-type="error"] { --feedback-accent: #ff9e98; background: #352120; }
+#toast[data-type="info"] { --feedback-accent: #a4caff; background: #202d3d; }
+#toast::backdrop { background: transparent; pointer-events: none; }
+.feedback-message { min-width: 0; overflow-wrap: anywhere; }
+.feedback-timer { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; color: var(--feedback-accent); }
+.feedback-timer > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 2.5; }
+.feedback-track { stroke: currentColor; opacity: 0.2; }
+.feedback-progress { stroke: currentColor; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: feedback-fill var(--feedback-duration, 3500ms) linear forwards; }
+.feedback-timer > span { font: 600 1rem/1 var(--font-body); }
+#toast .feedback-close { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; min-width: 44px; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+#toast .feedback-close:hover { background: #ffffff14; }
+.feedback-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.feedback-close:focus-visible { outline: 2px solid var(--feedback-accent); outline-offset: -3px; }
+@keyframes feedback-fill { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #toast { transition: none; }
+  .feedback-progress { animation: none; stroke-dashoffset: 0; }
 }
 .mobile-navigation,
 .mobile-add {
@@ -2128,10 +2163,6 @@ dialog::backdrop {
   }
   [data-theme="dark"] .mobile-add {
     color: #15281c;
-  }
-  #toast {
-    inset-block-end: 158px;
-    inset-inline-end: 18px;
   }
   .page-heading {
     margin-top: 26px;

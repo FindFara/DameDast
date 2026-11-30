@@ -14,6 +14,7 @@
       <button type="button" data-tab="analytics" aria-current="page">آمار بازدید</button>
       <button type="button" data-tab="users">کاربران</button>
       <button type="button" data-tab="roles">نقش‌ها</button>
+      <button type="button" data-tab="market-requests">درخواست نماد</button>
     </nav>
     <a class="back" href="/">بازگشت به برنامه ←</a>
   </aside>
@@ -38,6 +39,10 @@
       <div class="pagination"><button id="prev" type="button">قبلی</button><span id="pagination"></span><button id="next" type="button">بعدی</button></div>
     </section>
     <section id="roles" aria-label="نقش‌ها" hidden><div class="section-head"><p>نقش Admin اجازهٔ ورود به این پنل را می‌دهد.</p><button id="new-role" class="primary" type="button">افزودن نقش</button></div><article class="panel table-scroll"><table><thead><tr><th>نقش</th><th>تعداد کاربران</th><th>عملیات</th></tr></thead><tbody id="role-rows"></tbody></table></article></section>
+    <section id="market-requests" aria-label="درخواست افزودن نماد" hidden>
+      <article class="panel table-scroll"><table><thead><tr><th>نام یا نماد</th><th>گروه</th><th>توضیحات</th><th>کاربر</th><th>زمان ثبت</th></tr></thead><tbody id="market-request-rows"></tbody></table></article>
+      <div class="pagination"><button id="request-prev" type="button">قبلی</button><span id="request-pagination"></span><button id="request-next" type="button">بعدی</button></div>
+    </section>
   </main>
   <dialog id="user-dialog"><form id="user-form"><h2 id="user-title">کاربر</h2><p class="muted">شناسه باید همان شناسهٔ Google حساب باشد؛ ورود با گوگل انجام می‌شود.</p><label>شناسهٔ Google<input name="id" dir="ltr" maxlength="256" required></label><label>نام<input name="name" maxlength="200" required></label><label>ایمیل<input name="email" type="email" dir="ltr" maxlength="320"></label><label class="check"><input name="isActive" type="checkbox">حساب فعال است</label><fieldset><legend>نقش‌ها</legend><div id="user-role-options"></div></fieldset><p class="form-error" role="alert"></p><footer><button type="button" data-close>انصراف</button><button class="primary" type="submit">ذخیره</button></footer></form></dialog>
   <dialog id="role-dialog"><form id="role-form"><h2>نقش</h2><label>نام نقش<input name="name" maxlength="64" required></label><p class="form-error" role="alert"></p><footer><button type="button" data-close>انصراف</button><button class="primary" type="submit">ذخیره</button></footer></form></dialog>

@@ -1,5 +1,6 @@
+import { showFeedback } from "./feedback.js";
 import { closeIcon } from "./ui-icons.js";
-import { workbenchRecord, defaultWorkbench, standardWorkbench, standardSize, resizeWorkbenchWidget, moveWorkbenchWidget, addWorkbenchWidget, validateWorkbench, deviceWorkbench, DESK_COLUMNS, MAX_DESK_ROWS } from "./workbench.js";
+import { workbenchRecord, changeWorkbenchAppearance, defaultWorkbench, standardWorkbench, standardSize, changeDeviceWorkbenchWidget, removeWorkbenchWidget, addWorkbenchWidget, validateWorkbench, deviceWorkbench, MAX_DESK_ROWS } from "./workbench.js";
 import { addWidgetFields, widgetSettings } from "./workbench-ui.js";
 import { t } from "./i18n.js";
 import { preferences, savePreferences } from "./preferences.js";
@@ -31,6 +32,8 @@ export class WorkbenchController {
     return { context, record, space: context.space, layout: standardWorkbench(record?.data || defaultWorkbench()) };
   }
   async save(layout, base) {
+    if (this.callbacks.context().space !== base.space)
+      throw Error("This record changed. Reopen the form.");
     validateWorkbench(layout); this.saving = true;
     try { await this.callbacks.save(layout, base); }
     finally { this.saving = false; this.callbacks.refresh(); }
@@ -41,9 +44,9 @@ export class WorkbenchController {
     if(edge && !this.editing)return;
     if(!edge && !handle && event.target.closest("input,textarea,select,[contenteditable=true],[data-desk-action]"))return;
     const touch=event.pointerType==='touch';
-    const base=this.current(),widget=base.layout.widgets.find(w=>w.id===card.dataset.deskId), view=deviceWorkbench(base.layout,this.board.dataset.device), shown=view.widgets.find(w=>w.id===widget.id);
+    const base=this.current(),widget=base.layout.widgets.find(w=>w.id===card.dataset.deskId), device=this.board.dataset.device, view=deviceWorkbench(base.layout,device), shown=view.widgets.find(w=>w.id===widget.id);
     const css=getComputedStyle(this.board),gap=parseFloat(css.columnGap), row=parseFloat(css.gridTemplateRows);
-    this.gesture={base,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,edge:edge?.dataset.deskResize,columns:view.columns,viewRows:view.rows,gap,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,active:false,moved:false,touch};
+    this.gesture={base,device,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,edge:edge?.dataset.deskResize,columns:view.columns,viewRows:view.rows,gap,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,active:false,moved:false,touch};
     if(touch&&!edge&&!handle){this.gesture.timer=setTimeout(()=>this.activatePointer(),450);}
     else if(edge||handle){event.preventDefault();this.activatePointer();}
   }
@@ -69,21 +72,20 @@ export class WorkbenchController {
     if(Math.hypot(g.x-g.startX,g.y-g.startY)>5)g.moved=true;
     if(g.edge){
       const dx=Math.round((g.x-g.startX)/g.cellX)*(g.edge==='left'?-1:1),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
-      let width=g.edge==='bottom'||dx===0?g.widget.width:Math.max(g.widget.type==='shortcut'?2:1,Math.min(DESK_COLUMNS,g.widget.width+dx));
-      let height=['bottom','corner'].includes(g.edge)?Math.max(g.widget.type==='shortcut'?2:1,Math.min(12,g.widget.height+dy)):g.widget.height;
+      let width=g.edge==='bottom'||dx===0?g.shown.width:Math.max(g.widget.type==='shortcut'?2:1,Math.min(g.columns,g.shown.width+dx));
+      let height=['bottom','corner'].includes(g.edge)?Math.max(g.widget.type==='shortcut'?2:1,Math.min(12,g.shown.height+dy)):g.shown.height;
       if(g.widget.type==='shortcut'){const change=g.edge==='bottom'?dy:g.edge==='corner'?(Math.abs(dx)>Math.abs(dy)?dx:dy):dx;width=Math.max(2,Math.min(g.columns,12,g.shown.width+change));height=width;}
-      if(width===g.widget.width&&height===g.widget.height){g.next=null;g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.base.layout);return;}
-      try{g.next=resizeWorkbenchWidget(g.base.layout,g.id,width,height,g.edge==='left'?g.widget.x+g.widget.width-width:g.widget.x);g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.next);}
+      if(width===g.shown.width&&height===g.shown.height){g.next=null;g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.base.layout);return;}
+      try{g.next=changeDeviceWorkbenchWidget(g.base.layout,g.device,g.id,{width,height,x:g.edge==='left'?g.shown.x+g.shown.width-width:g.shown.x,y:g.shown.y});g.invalid=false;g.card.classList.remove('desk-invalid');this.preview(g.next);}
       catch{g.next=null;g.invalid=true;g.card.classList.add('desk-invalid');}
     }else this.updateMove(g);
   }
   updateMove(g) {
     g.card.style.transform=`translate(${g.x-g.startX}px,${g.y-g.startY+window.scrollY-g.scrollY}px)`;
     const dx=Math.round((g.x-g.startX)/g.cellX),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
-    const x=Math.max(0,Math.min(g.columns-g.shown.width,g.shown.x+dx)),y=Math.max(0,Math.min(MAX_DESK_ROWS-g.widget.height,g.shown.y+dy));
-    const storedX=dx===0?g.widget.x:Math.max(0,Math.min(DESK_COLUMNS-g.widget.width,Math.round(x*DESK_COLUMNS/g.columns)));
+    const x=Math.max(0,Math.min(g.columns-g.shown.width,g.shown.x+dx)),y=Math.max(0,Math.min(MAX_DESK_ROWS*(g.device==='desktop'?1:3)-g.shown.height,g.shown.y+dy));
     g.next=null;g.invalid=false;
-    try{if(dx||dy)g.next=moveWorkbenchWidget(g.base.layout,g.id,storedX,y);}
+    try{if(dx||dy)g.next=changeDeviceWorkbenchWidget(g.base.layout,g.device,g.id,{x,y});}
     catch{g.invalid=true;}
     g.card.classList.toggle('desk-invalid',g.invalid);
     let target={...g.shown,x,y};
@@ -116,15 +118,15 @@ export class WorkbenchController {
     if(event.key==="Escape"&&this.gesture){event.preventDefault();this.cancelPointer();return;}
     const edge=event.target.closest?.('[data-desk-resize]');
     if(this.editing&&edge&&this.board?.contains(edge)&&!this.isInteracting&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
-      event.preventDefault();const base=this.current(),id=edge.closest('.desk-card').dataset.deskId,w=base.layout.widgets.find(w=>w.id===id);
+      event.preventDefault();const base=this.current(),id=edge.closest('.desk-card').dataset.deskId,device=this.board.dataset.device,view=deviceWorkbench(base.layout,device),w=view.widgets.find(w=>w.id===id);
       const dx=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,dy=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
-      try{await this.save(resizeWorkbenchWidget(base.layout,id,Math.max(w.type==='shortcut'?2:1,Math.min(24,w.width+dx)),Math.max(w.type==='shortcut'?2:1,Math.min(12,w.height+dy))),base);this.board.querySelector(`[data-desk-id="${id}"] [data-desk-resize="${edge.dataset.deskResize}"]`)?.focus({preventScroll:true});}catch(error){this.callbacks.error(error);}return;
+      try{await this.save(changeDeviceWorkbenchWidget(base.layout,device,id,{width:Math.max(w.type==='shortcut'?2:1,Math.min(view.columns,w.width+dx)),height:Math.max(w.type==='shortcut'?2:1,Math.min(12,w.height+dy))}),base);this.board.querySelector(`[data-desk-id="${id}"] [data-desk-resize="${edge.dataset.deskResize}"]`)?.focus({preventScroll:true});}catch(error){this.callbacks.error(error);}return;
     }
     const handle=event.target.closest?.("[data-desk-drag]");
     if(!this.editing||this.isInteracting||!this.board?.contains(handle)||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key))return;
-    event.preventDefault();const base=this.current(),id=handle.dataset.deskDrag,w=base.layout.widgets.find(widget=>widget.id===id);
+    event.preventDefault();const base=this.current(),id=handle.dataset.deskDrag,device=this.board.dataset.device,w=deviceWorkbench(base.layout,device).widgets.find(widget=>widget.id===id);
     const dx=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,dy=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
-    try{await this.save(moveWorkbenchWidget(base.layout,id,w.x+dx,w.y+dy),base);this.board?.querySelector(`[data-desk-drag="${id}"]`)?.focus({preventScroll:true});}catch(error){this.callbacks.error(error);}
+    try{await this.save(changeDeviceWorkbenchWidget(base.layout,device,id,{x:w.x+dx,y:w.y+dy}),base);this.board?.querySelector(`[data-desk-drag="${id}"]`)?.focus({preventScroll:true});}catch(error){this.callbacks.error(error);}
   }
   async click(event) {
     const shortcut=event.target.closest?.(".desk-widget-shortcut .desk-shortcut");
@@ -156,7 +158,7 @@ export class WorkbenchController {
         const file=event.target.files[0],current=++generation;if(!file)return;
         form.querySelector('[type="submit"]').disabled=true;
         imagePromise=prepareDeskImage(file).then(data=>{if(current!==generation)return;imageData=data;let preview=form.querySelector(".desk-image-draft");if(!preview){preview=document.createElement("img");preview.className="desk-image-draft";preview.alt="";event.target.after(preview);}preview.src=data;form.querySelector("#desk-form-error").textContent="";})
-          .catch(error=>{form.querySelector("#desk-form-error").textContent=t(error.message);}).finally(()=>{form.querySelector('[type="submit"]').disabled=false;});
+          .catch(error=>{showFeedback(t(error.message), {type:"error"});}).finally(()=>{form.querySelector('[type="submit"]').disabled=false;});
       }
     });
     form.querySelectorAll("[data-desk-dialog-close]").forEach(button=>button.onclick=()=>dialog.close());
@@ -164,16 +166,17 @@ export class WorkbenchController {
       const error=form.querySelector("#desk-form-error");error.textContent="";
       try{
         await imagePromise;const values=Object.fromEntries(new FormData(form));let next=structuredClone(base.layout);
-        if(remove)next.widgets=next.widgets.filter(widget=>widget.id!==id);
+        if(remove)next=removeWorkbenchWidget(next,id);
         else if(mode==="add"){
           if(next.widgets.length>=72)throw Error("You can add up to 72 components.");
           if(values.widgetType==="image"&&next.widgets.filter(widget=>widget.type==="image").length>=MAX_DESK_IMAGES)throw Error("You can add up to 4 photos to your workbench.");
           if(values.widgetType==="image"&&!imageData)throw Error("Choose a photo in card settings.");
-          next=addWorkbenchWidget(next,{id:crypto.randomUUID(),type:values.widgetType,x:0,y:0,...standardSize(values.widgetType),background:null,title:null,referenceId:null,options:optionsFromForm(values.widgetType,values,{},imageData)});
-        }else next.widgets=next.widgets.map(previous=>previous.id===id?{...previous,referenceId:values.referenceId||null,background:null,devices:null,options:optionsFromForm(previous.type,values,previous.options||{},imageData)}:previous);
-        // Direct edge gestures save dimensions; settings only change content.
+          next=addWorkbenchWidget(next,{id:crypto.randomUUID(),type:values.widgetType,x:0,y:0,...standardSize(values.widgetType),background:null,backgroundArtwork:values.backgroundArtwork||null,title:null,referenceId:null,options:optionsFromForm(values.widgetType,values,{},imageData)});
+        }else next.widgets=next.widgets.map(previous=>previous.id===id?{...previous,referenceId:values.referenceId||null,options:optionsFromForm(previous.type,values,previous.options||{},imageData)}:previous);
+        if (!remove && mode !== "add") next=changeWorkbenchAppearance(next,id,values.backgroundArtwork||null);
+        // Appearance and content edits preserve saved dimensions and device positions.
         form.querySelectorAll("button").forEach(button=>button.disabled=true);await this.save(standardWorkbench(next),base);dialog.close();
-      }catch(failure){error.textContent=t(failure.message);form.querySelectorAll("button").forEach(button=>button.disabled=false);}
+      }catch(failure){showFeedback(t(failure.message), {type:"error"});form.querySelectorAll("button").forEach(button=>button.disabled=false);}
     };
     form.onsubmit=event=>{event.preventDefault();void submit(false);};const remove=form.querySelector("[data-desk-remove]");if(remove)remove.onclick=()=>void submit(true);
     dialog.showModal();

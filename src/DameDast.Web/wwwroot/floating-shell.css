@@ -317,3 +317,7 @@ html[dir="rtl"] select {
 @media(prefers-reduced-motion:reduce) {
  .page-toolbar-panel,.page-toolbar-toggle svg { transition: none; }
 }
+
+/* Keep the rounded menu edge clear while retaining touch, wheel and keyboard scrolling. */
+#app-sidebar { scrollbar-width:none; overscroll-behavior-y:contain; }
+#app-sidebar::-webkit-scrollbar { display:none; width:0; height:0; }

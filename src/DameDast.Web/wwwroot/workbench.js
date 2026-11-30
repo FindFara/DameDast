@@ -68,6 +68,19 @@ export function standardSize(type) {
   const previous = legacyStandardSize(type);
   return { width: previous.width * 2, height: previous.height * 2 };
 }
+export const deskBackgrounds = [
+  { id: "gold", label: "Turquoise", image: "/investment-gold.webp" },
+  { id: "portfo", label: "Purple", image: "/investment-portfo.webp" },
+  { id: "funds", label: "Dark blue", image: "/investment-funds.webp" },
+  { id: "smart", label: "Blue", image: "/investment-smart.webp" },
+  { id: "gray", label: "Gray", image: "/card-gray.webp" },
+];
+export const validDeskArtwork = value => value == null || deskBackgrounds.some(item => item.id === value);
+export function changeWorkbenchAppearance(layout, id, backgroundArtwork) {
+  if (!validDeskArtwork(backgroundArtwork) || !layout.widgets.some(widget => widget.id === id))
+    throw Error("Invalid workbench card.");
+  return validateWorkbench({ ...layout, widgets: layout.widgets.map(widget => widget.id === id ? { ...widget, backgroundArtwork } : widget) });
+}
 export const deskColors = ["#4338ca", "#ffdf00", "#d93d3d", "#f4f3ef", "#202124"];
 export const deskColorNames = ["Indigo blue", "Canary yellow", "Red", "Matte white", "Matte black"];
 export const shortcutColors = {
@@ -119,7 +132,7 @@ export function validateWorkbench(layout) {
       !validId(w.id) ||
       ids.has(w.id) ||
       (!widgetCatalog.some((c) => c.type === w.type) && w.type !== "canvas") ||
-      !validDeskColor(w.background) ||
+      !validDeskColor(w.background) || !validDeskArtwork(w.backgroundArtwork) ||
       (w.title != null &&
         (typeof w.title !== "string" ||
           w.title.length > 60 ||
@@ -139,6 +152,22 @@ export function validateWorkbench(layout) {
       throw Error("Invalid workbench card.");
     ids.add(w.id);
     validateToolOptions(w.type, w.options);
+  }
+  if (layout.deviceLayouts != null) {
+    if (layout.version !== 3 || typeof layout.deviceLayouts !== "object" || Array.isArray(layout.deviceLayouts))
+      throw Error("Invalid workbench layout.");
+    for (const [device, positions] of Object.entries(layout.deviceLayouts)) {
+      const columns = device === "phone" ? 8 : device === "tablet" ? 16 : 0;
+      if (!columns || !Array.isArray(positions) || positions.length > 72)
+        throw Error("Invalid workbench layout.");
+      const placed = new Set();
+      for (const position of positions) {
+        if (!position || !ids.has(position.id) || placed.has(position.id) || position.height > DESK_ROWS ||
+            !canPlace({ columns, rows: MAX_DESK_ROWS * 3, widgets: positions }, position, position.id))
+          throw Error("Invalid workbench card.");
+        placed.add(position.id);
+      }
+    }
   }
   return layout;
 }
@@ -194,6 +223,32 @@ export function moveWorkbenchWidget(layout,id,x,y) {
   const base=standardWorkbench(layout),widget=base.widgets.find(w=>w.id===id);
   if(!widget)throw Error('Invalid workbench card.');
   return placeWorkbenchWidget(base,{...widget,x,y});
+}
+// Touch gestures edit the same grid that is displayed, without mixing in desktop coordinates.
+export function changeDeviceWorkbenchWidget(layout, device, id, rectangle) {
+  const base = standardWorkbench(layout);
+  if (device === "desktop") {
+    const widget = base.widgets.find(widget => widget.id === id);
+    if (!widget) throw Error("Invalid workbench card.");
+    return placeWorkbenchWidget(base, { ...widget, ...rectangle });
+  }
+  const view = deviceWorkbench(base, device);
+  const widget = view.widgets.find(widget => widget.id === id);
+  if (!widget) throw Error("Invalid workbench card.");
+  const next = { ...widget, ...rectangle };
+  if (next.height > DESK_ROWS || !canPlace({ ...view, rows: MAX_DESK_ROWS * 3 }, next, id))
+    throw Error("That space is occupied. Choose another position or size.");
+  const positions = view.widgets.map(widget => {
+    const { id, x, y, width, height } = widget.id === next.id ? next : widget;
+    return { id, x, y, width, height };
+  });
+  return validateWorkbench({ ...base, deviceLayouts: { ...base.deviceLayouts, [device]: positions } });
+}
+export function removeWorkbenchWidget(layout, id) {
+  const next = { ...layout, widgets: layout.widgets.filter(widget => widget.id !== id) };
+  if (next.deviceLayouts) next.deviceLayouts = Object.fromEntries(Object.entries(next.deviceLayouts)
+    .map(([device, positions]) => [device, positions.filter(position => position.id !== id)]));
+  return standardWorkbench(next);
 }
 export function addWorkbenchWidget(layout,widget) {
   const base=standardWorkbench(layout),space=firstFreeSpace({...base,rows:MAX_DESK_ROWS},widget.width,widget.height);
@@ -268,15 +323,18 @@ export function deviceWorkbench(layout, device = "desktop") {
   );
   if (layout.version === 3) {
     if(device==='desktop')return {...layout,widgets:candidates.map(w=>({...w})),device};
-    const packed=[];
+    const positions = new Map((layout.deviceLayouts?.[device] || []).map(position => [position.id, position]));
+    const packed = candidates.filter(widget => positions.has(widget.id)).map(widget => ({ ...widget, ...positions.get(widget.id) }));
     for(const widget of candidates){
+      if (positions.has(widget.id)) continue;
       const width=Math.min(grid.columns,widget.width),preferred=Math.min(grid.columns-width,Math.round(widget.x*grid.columns/DESK_COLUMNS));let placed=false;
       for(let y=widget.y;!placed&&y<MAX_DESK_ROWS*3;y++)for(const x of [preferred,...Array.from({length:grid.columns-width+1},(_,i)=>i).filter(x=>x!==preferred)]){
         const rect={x,y,width,height:widget.height};if(!packed.some(other=>overlaps(other,rect))){packed.push({...widget,...rect});placed=true;break;}
       }
       if(!placed)throw Error('Not enough room for this component.');
     }
-    return { ...layout, columns:grid.columns, rows:Math.max(layout.rows,...packed.map(widget=>widget.y+widget.height)), widgets:packed, device };
+    const byId = new Map(packed.map(widget => [widget.id, widget]));
+    return { ...layout, columns:grid.columns, rows:Math.max(layout.rows,...packed.map(widget=>widget.y+widget.height)), widgets:candidates.map(widget => byId.get(widget.id)), device };
   }
   if (device === "desktop") return { ...layout, widgets: candidates, device };
   for (const w of candidates) {

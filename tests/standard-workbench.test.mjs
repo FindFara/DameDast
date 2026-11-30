@@ -18,7 +18,7 @@ test('default search and independent icon shortcuts live in the board with no de
   const fields=widgetSettings(layout.widgets.find(w=>w.type==='pet'),context),add=addWidgetFields(icon);
   assert.doesNotMatch(add,/name="(?:size|width|height|x|y|title)"/);
   assert.doesNotMatch(fields,/name="(?:width|height|x|y|title|device-phone|device-tablet|device-desktop)"/);assert.doesNotMatch(html,/data-desk-resize/);
-  assert.doesNotMatch(fields,/data-desk-swatch|name="background"/);assert.doesNotMatch(fields,/type="color"|desk-custom-colors/);
+  assert.match(fields,/name="backgroundArtwork"/);assert.equal((fields.match(/name="backgroundArtwork"/g)||[]).length,6);assert.doesNotMatch(fields,/type="color"|desk-custom-colors/);
   assert.equal(deskColors.length,5);assert.ok(new Set(Object.values(shortcutColors)).size>4);
 });
 test('legacy layouts are migrated without losing cards or metadata, including a full 72-card layout',()=>{

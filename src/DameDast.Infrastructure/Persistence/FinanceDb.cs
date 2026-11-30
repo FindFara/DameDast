@@ -15,6 +15,7 @@ public sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext(o
     public DbSet<DeviceSubscription> Subscriptions => Set<DeviceSubscription>();
     public DbSet<ReminderReceipt> ReminderReceipts => Set<ReminderReceipt>();
     public DbSet<MarketSample> MarketSamples => Set<MarketSample>();
+    public DbSet<MarketSymbolRequest> MarketSymbolRequests => Set<MarketSymbolRequest>();
 
     public DbSet<WhiteboardRow> Whiteboards => Set<WhiteboardRow>();
     public DbSet<WhiteboardOperation> WhiteboardOperations => Set<WhiteboardOperation>();

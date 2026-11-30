@@ -39,6 +39,15 @@ async function loadUsers() {
 function renderRoles() {
   $("#role-rows").innerHTML = roles.map((role, i) => `<tr><td><b dir="auto">${esc(role.name)}</b>${role.isSystem ? '<small>نقش پایه</small>' : ""}</td><td>${number(role.userCount)}</td><td>${role.isSystem ? "محافظت‌شده" : `<div class="actions"><button type="button" data-edit-role="${i}">تغییر نام</button><button type="button" data-delete-role="${i}">حذف</button></div>`}</td></tr>`).join("");
 }
+let requestPage=1;
+async function loadMarketRequests() {
+  const requests=await api(`/admin/api/market-requests?page=${requestPage}`);
+  const categories={crypto:'ارز دیجیتال',metals:'فلزات',fx:'ارزها',funds:'صندوق‌ها',stocks:'سهام',other:'سایر'};
+  $("#market-request-rows").innerHTML=requests.items.map(item=>`<tr><td dir="auto">${esc(item.symbol)}</td><td>${esc(categories[item.category] || item.category)}</td><td class="request-details" dir="auto">${esc(item.details) || '—'}</td><td dir="auto">${esc(item.userName)}</td><td>${esc(date(item.createdAt))}</td></tr>`).join('') || '<tr><td colspan="5">هنوز درخواستی ثبت نشده است.</td></tr>';
+  $("#request-pagination").textContent=`صفحهٔ ${number(requests.page)} · ${number(requests.total)} درخواست`;
+  $("#request-prev").disabled=requestPage<=1;
+  $("#request-next").disabled=requestPage*requests.pageSize>=requests.total;
+}
 let latestReport;
 function drawDailyChart(report) {
   const width = Math.max(300, $("#daily-chart").clientWidth), right = width - 40;
@@ -65,12 +74,12 @@ async function loadViews() {
 }
 async function selectTab(next) {
   tab = next;
-  for (const name of ["analytics", "users", "roles"]) {
+  for (const name of ["analytics", "users", "roles", "market-requests"]) {
     $(`#${name}`).hidden = name !== tab;
     const button = $(`[data-tab="${name}"]`); if (name === tab) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
   }
-  $("#title").textContent = {analytics:"آمار بازدید",users:"مدیریت کاربران",roles:"مدیریت نقش‌ها"}[tab];
-  if (tab === "analytics") await loadViews(); else { await loadRoles(); if (tab === "users") await loadUsers(); else renderRoles(); }
+  $("#title").textContent = {analytics:"آمار بازدید",users:"مدیریت کاربران",roles:"مدیریت نقش‌ها","market-requests":"درخواست افزودن نماد"}[tab];
+  if (tab === "analytics") await loadViews(); else if (tab === "market-requests") await loadMarketRequests(); else { await loadRoles(); if (tab === "users") await loadUsers(); else renderRoles(); }
 }
 async function editUser(user) {
   await loadRoles();
@@ -100,6 +109,8 @@ document.addEventListener("click", event => {
     await api(`/admin/api/roles/${encodeURIComponent(role.name)}`, "DELETE"); await loadRoles(); renderRoles();
   });
 });
+$("#request-prev").onclick=()=>void run(async()=>{requestPage--;await loadMarketRequests();});
+$("#request-next").onclick=()=>void run(async()=>{requestPage++;await loadMarketRequests();});
 $("#new-user").onclick = () => void run(() => editUser(null));
 $("#new-role").onclick = () => editRole(null);
 $("#prev").onclick = () => void run(async () => { userPage--; await loadUsers(); });

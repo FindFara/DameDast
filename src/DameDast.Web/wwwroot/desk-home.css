@@ -249,3 +249,25 @@ body.workbench-fullscreen .desk-home { position: relative; width: 100%; max-widt
 @container desk-services (height < 115px){.desk-google-services a>span:last-child{display:none}}
 @container desk-services (width < 220px){.desk-google-services a>span:last-child{display:none}}
 @container desk-calendar (height < 190px){.desk-calendar-caption small,.desk-calendar-today{display:none}}
+
+/* Background artwork is local to each component; controls retain readable surfaces. */
+.desk-home .desk-card.desk-artwork {
+  --ink:#fff; --muted:#ffffffd9; --accent:#fff; --accent-soft:#ffffff20;
+  --surface:#183b4d; --surface-soft:#ffffff14; --surface-raised:#153747;
+  --desk-card-bg:#17475b; --border:#ffffff40;
+  color:var(--ink); border-color:var(--border);
+  background:var(--desk-card-artwork) center / cover no-repeat var(--desk-card-bg);
+}
+.desk-home .desk-card.desk-artwork-gray {
+  --ink:#142536; --muted:#273c50; --accent:#142536; --accent-soft:#14253614;
+  --surface:#eef2f6; --surface-soft:#ffffff38; --surface-raised:#dce3ec;
+  --desk-card-bg:#c3cad4; --border:#14253640;
+}
+.desk-background-picker { border:0; padding:0; margin:20px 0 0; min-width:0; }
+.desk-background-picker legend { font-size:13px; margin-bottom:10px; }
+.desk-background-picker > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.desk-background-picker label { position:relative; display:grid; gap:6px; text-align:center; cursor:pointer; font-size:12px; min-width:0; }
+.desk-background-picker input { position:absolute; width:1px; height:1px; opacity:0; }
+.desk-background-swatch { height:54px; border-radius:12px; background:var(--surface-soft) center / cover; border:2px solid var(--border); }
+.desk-background-picker input:checked + .desk-background-swatch { outline:2px solid var(--accent); outline-offset:2px; }
+.desk-background-picker input:focus-visible + .desk-background-swatch { outline:3px solid var(--ink); outline-offset:3px; }

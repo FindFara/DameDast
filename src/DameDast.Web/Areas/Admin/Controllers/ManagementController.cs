@@ -1,4 +1,5 @@
 using DameDast.Application.Features.Administration;
+using DameDast.Application.Features.Market;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,9 @@ namespace DameDast.Web.Areas.Admin.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ManagementController(ISender sender, TimeProvider time) : ControllerBase
 {
+    [HttpGet("market-requests")]
+    public Task<SymbolRequestPage> MarketRequests([FromQuery] int page = 1, CancellationToken cancellationToken = default) =>
+        sender.Send(new GetMarketSymbolRequestsQuery(page), cancellationToken);
     [HttpGet("users")]
     public Task<UserPage> Users([FromQuery] string? search, [FromQuery] int page = 1, CancellationToken cancellationToken = default) => sender.Send(new GetUsersQuery(search, page), cancellationToken);
     [HttpPost("users")]

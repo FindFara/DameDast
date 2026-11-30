@@ -21,9 +21,26 @@ const defaults = {
 };
 export function preferences() {
   try {
+    const raw = JSON.parse(localStorage.getItem(scopedStorageKey(key)) || "{}");
+    const saved = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+    // A retired or damaged field must not reset the rest of the user's customization.
+    const valid = {
+      calendar: value => ["persian", "gregory"].includes(value),
+      weekStart: value => [0, 1, 6].includes(value),
+      weekend: value => ["friday", "thursday-friday", "saturday-sunday"].includes(value),
+      holidays: value => typeof value === "boolean",
+      workbenchEditing: value => typeof value === "boolean",
+      digits: value => ["auto", "fa", "en"].includes(value),
+    };
+    for (const [field, accepts] of Object.entries(valid))
+      if (field in saved && !accepts(saved[field])) delete saved[field];
+    if ("calendarItems" in saved) {
+      if (!Array.isArray(saved.calendarItems)) delete saved.calendarItems;
+      else saved.calendarItems = [...new Set(saved.calendarItems)].filter(kind => calendarVisibilityOptions.some(([allowed]) => allowed === kind));
+    }
     return validatePreferences({
       ...defaults,
-      ...JSON.parse(localStorage.getItem(scopedStorageKey(key)) || "{}"),
+      ...saved,
     });
   } catch {
     return { ...defaults, dashboardLayout: defaultDashboardLayout(), notificationKinds: defaultNotificationKinds() };

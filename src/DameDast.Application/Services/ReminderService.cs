@@ -38,14 +38,17 @@ public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptio
     {
         var now = clock.UtcNow();
         var alerts = personal.Notifications(records, now)
-            .Where(x => (x.Kind is "reminder" or "note") && !x.Read && now - x.DueAt < TimeSpan.FromDays(1)).Take(12);
+            .Where(x => !x.Read && ((x.Kind is "reminder" or "note") && now - x.DueAt < TimeSpan.FromDays(1)
+                || x.Kind == "locked" && clock.TehranNow().Hour is >= 9 and < 21)).Take(12);
         foreach (var alert in alerts)
         {
             var key = $"{device.Id}:personal:{alert.SourceId}:{alert.Occurrence}";
             if (await receipts.ExistsAsync(key, cancellationToken)) continue;
             var persian = device.Language == "fa";
+            var locked = alert.Kind == "locked";
             var message = new PushMessage(persian ? "دمِ دست · یادآوری" : "DameDast · Reminder",
-                persian ? "یک یادآور برای بررسی داری." : "You have a reminder to review.",
+                locked ? (persian ? "موعد آزادسازی یک دارایی بلوکه‌شده رسیده است." : "A locked asset is due for release.")
+                    : (persian ? "یک یادآور برای بررسی داری." : "You have a reminder to review."),
                 device.Language, persian ? "rtl" : "ltr", alert.Url, "damdast-personal-" + alert.SourceId);
             var result = await gateway.SendAsync(device, message, cancellationToken);
             if (result == PushDeliveryResult.Delivered) await receipts.RecordAsync(key, clock.UtcNow(), cancellationToken);

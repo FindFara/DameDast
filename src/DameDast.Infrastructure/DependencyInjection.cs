@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseHealth, PostgreSqlHealth>();
         services.AddScoped<IWhiteboardRepository, WhiteboardRepository>();
         services.AddSingleton<IMarketSampleRepository, MarketSampleRepository>();
+        services.AddScoped<IMarketSymbolRequestRepository, MarketSymbolRequestRepository>();
         services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
         services.AddScoped<IReminderReceiptRepository, ReminderReceiptRepository>();
         services.AddSingleton<IPushGateway, WebPushGateway>();

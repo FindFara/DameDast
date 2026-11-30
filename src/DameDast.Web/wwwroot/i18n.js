@@ -6,11 +6,11 @@ const readPreference = (name, fallback) => {
     return fallback;
   }
 };
-let language = readPreference("damdast-language", "en");
+let language = readPreference("damdast-language", "fa");
 let digits = readPreference("damdast-digits", "auto");
 if(!["auto","fa","en"].includes(digits))digits="auto";
 let theme = readPreference("damdast-theme", "system");
-if (!["en", "fa"].includes(language)) language = "en";
+if (!["en", "fa"].includes(language)) language = "fa";
 theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
 
 export const getLanguage = () => language;
@@ -1509,3 +1509,35 @@ Object.assign(fa, {'Budget limit':'بودجهٔ تعیین‌شده','Historical
 Object.assign(fa, {'All accounts':'همهٔ حساب‌ها','Instrument':'نماد','Updated':'به‌روزرسانی','Progress':'پیشرفت','Return':'بازده','Change':'تغییر'});
 
 Object.assign(fa, {'Filtered transactions':'تراکنش‌های فیلترشده'});
+
+Object.assign(fa, {
+ "Request an instrument":"درخواست افزودن نماد", "Instrument name or symbol":"نام یا نماد", "Request details (optional)":"توضیحات (اختیاری)",
+ "Submit request":"ثبت درخواست", "Sign in to request an instrument.":"برای ثبت درخواست نماد وارد حساب شو.",
+ "Enter a symbol or name between 1 and 120 characters.":"نام یا نماد را بین ۱ تا ۱۲۰ نویسه وارد کن.",
+ "Choose a market category.":"گروه بازار را انتخاب کن.", "Keep the request details within 1000 characters.":"توضیحات درخواست باید حداکثر ۱۰۰۰ نویسه باشد.",
+ "This instrument is already in the market.":"این نماد از قبل در بازار موجود است.", "Could not submit the instrument request. Try again.":"درخواست نماد ثبت نشد؛ دوباره تلاش کن.",
+ "Too many requests. Try again later.":"تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کن.",
+});
+
+Object.assign(fa, {
+ 'Portfolio value trend':'روند ارزش کل سبد',
+ 'Record values for every asset at two or more times to see the portfolio trend.':'برای نمایش روند کل سبد، ارزش همهٔ دارایی‌ها در دست‌کم دو زمان لازم است.',
+ 'Add assets to see the portfolio trend.':'برای نمایش روند کل سبد، دارایی اضافه کن.',
+ 'Based on the latest recorded value of every portfolio asset.':'براساس آخرین ارزش ثبت‌شدهٔ هر دارایی در سبد.',
+});
+
+Object.assign(fa, {
+ 'Total value (toman)':'ارزش کل (تومان)', 'Release to an account':'آزادسازی به حساب', 'Receiving account':'حساب مقصد',
+ 'Saving releases the full amount into this account as a transfer.':'با ذخیره، کل مبلغ به این حساب منتقل و دارایی آزاد می‌شود.',
+ 'Create an account before releasing this asset.':'برای آزادسازی دارایی ابتدا یک حساب بساز.', 'Asset release':'آزادسازی دارایی',
+ 'Release overdue':'موعد آزادسازی گذشته', 'This locked asset is due for release.':'موعد آزادسازی این دارایی بلوکه‌شده رسیده است.',
+ 'Choose an account to release this asset.':'حساب مقصد آزادسازی را انتخاب کن.', 'Save the locked asset before releasing it.':'ابتدا دارایی بلوکه‌شده را ذخیره کن.',
+ 'Manage this transfer from its locked asset.':'این انتقال به آزادسازی دارایی بلوکه‌شده متصل است.',
+ 'This release transaction is already in use.':'تراکنش آزادسازی قبلاً استفاده شده است.',
+ 'Reverse the release before deleting or changing the asset type.':'پیش از حذف یا تغییر نوع دارایی، آزادسازی را برگردان.',
+ 'Reverse the release before replacing its transfer.':'پیش از جایگزینی انتقال، آزادسازی را برگردان.',
+});
+
+Object.assign(fa, {'Creating an asset does not change account balances; releasing it transfers the amount to your account.':'ثبت دارایی موجودی حساب‌ها را تغییر نمی‌دهد؛ آزادسازی، مبلغ را به حساب انتخابی منتقل می‌کند.'});
+
+Object.assign(fa, { Turquoise: "فیروزه‌ای", Purple: "بنفش", "Dark blue": "آبی تیره", Blue: "آبی", Gray: "خاکستری", Default: "پیش‌فرض" });

@@ -202,6 +202,21 @@ namespace DameDast.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DameDast.Infrastructure.MarketSymbolRequest", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid");
+                    b.Property<string>("UserId").IsRequired().HasMaxLength(256).HasColumnType("character varying(256)");
+                    b.Property<string>("Symbol").IsRequired().HasMaxLength(120).HasColumnType("character varying(120)");
+                    b.Property<string>("NormalizedSymbol").IsRequired().HasMaxLength(120).HasColumnType("character varying(120)");
+                    b.Property<string>("Category").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)");
+                    b.Property<string>("Details").IsRequired().HasMaxLength(1000).HasColumnType("character varying(1000)");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("Id");
+                    b.HasIndex("UserId", "NormalizedSymbol").IsUnique();
+                    b.HasIndex("CreatedAt", "Id");
+                    b.ToTable("MarketSymbolRequests", (string)null);
+                });
+
             modelBuilder.Entity("DameDast.Infrastructure.MarketSample", b =>
                 {
                     b.Property<string>("Symbol")
@@ -407,6 +422,13 @@ namespace DameDast.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DameDast.Infrastructure.MarketSymbolRequest", b =>
+                {
+                    b.HasOne("DameDast.Infrastructure.AppUser", null)
+                        .WithMany().HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 
             modelBuilder.Entity("DameDast.Infrastructure.Receipt", b =>

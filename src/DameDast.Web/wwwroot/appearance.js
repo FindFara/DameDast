@@ -5,7 +5,7 @@ try {
   if (requested === "fa" || requested === "en")
     localStorage.setItem("damdast-language", requested);
   const language =
-    localStorage.getItem("damdast-language") === "fa" ? "fa" : "en";
+    localStorage.getItem("damdast-language") === "en" ? "en" : "fa";
   const saved = localStorage.getItem("damdast-theme");
   const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
   const alias = saved === "light" ? "white-green" : ["dark", "dark-brown"].includes(saved) ? "dark-green" : saved;

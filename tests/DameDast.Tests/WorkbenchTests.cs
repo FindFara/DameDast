@@ -5,12 +5,36 @@ using DameDast.Application.Features.FinanceRecords.Models;
 using DameDast.Application.Features.Workbench.Queries;
 using DameDast.Application.Features.Workbench.Models;
 using DameDast.Domain;
+using Microsoft.EntityFrameworkCore;
+using DameDast.Infrastructure.Persistence.Repositories;
 using Xunit;
 
 namespace DameDast.Tests;
 
 public sealed class WorkbenchTests
 {
+    [Fact]
+    public void PhonePlacementRoundTripsWithoutChangingDesktopAndRejectsInvalidCells()
+    {
+        var card = Card() with { Width = 16, Height = 3 };
+        var position = new WorkbenchPosition(card.Id, 0, 20, 8, 3);
+        var layout = new WorkbenchLayout(3, 24, 12, null, [card],
+            new Dictionary<string, IReadOnlyList<WorkbenchPosition>> { ["phone"] = [position] });
+        var saved = FinanceRules.Apply([], Change("workbench", layout));
+        var restored = FinanceRules.Read<WorkbenchLayout>(saved.Data);
+        Assert.Equal(card, restored.Widgets[0]);
+        Assert.Equal(position, restored.DeviceLayouts!["phone"][0]);
+        foreach (var invalid in new[] { position with { X = -1 }, position with { X = 1 },
+            position with { Width = 9 }, position with { Height = 13 }, position with { Y = 2592 },
+            position with { Id = Guid.NewGuid() } })
+            Assert.Throws<FinanceException>(() => WorkbenchRules.Validate(layout with {
+                DeviceLayouts = new Dictionary<string, IReadOnlyList<WorkbenchPosition>> { ["phone"] = [invalid] }
+            }));
+        Assert.Throws<FinanceException>(() => WorkbenchRules.Validate(layout with {
+            DeviceLayouts = new Dictionary<string, IReadOnlyList<WorkbenchPosition>> { ["phone"] = [position, position] }
+        }));
+    }
+
     [Fact]
     public void GridBoundsColorsAndNonOverlappingCellsAreEnforced()
     {
@@ -149,6 +173,44 @@ public sealed class WorkbenchTests
             Assert.Throws<FinanceException>(()=>WorkbenchRules.Validate(layout with {Widgets=[invalid]}));
         Assert.Throws<FinanceException>(()=>WorkbenchRules.Validate(layout with {Columns=12}));
         Assert.Throws<FinanceException>(()=>WorkbenchRules.Validate(layout with {Rows=865}));
+    }
+
+    [Fact]
+    public void ComponentArtworkRoundTripsAndOnlyLocalPresetsAreAccepted()
+    {
+        foreach (var preset in new string?[] { null, "gold", "portfo", "funds", "smart", "gray" })
+        {
+            var layout = Layout(Card() with { BackgroundArtwork = preset });
+            var saved = FinanceRules.Apply([], Change("workbench", layout));
+            Assert.Equal(preset, FinanceRules.Read<WorkbenchLayout>(saved.Data).Widgets[0].BackgroundArtwork);
+        }
+        foreach (var invalid in new[] { "https://bad.test/image.webp", "url(x)", "../card-gray.webp", "GRAY", "" })
+            Assert.Throws<FinanceException>(() => WorkbenchRules.Validate(Layout(Card() with { BackgroundArtwork = invalid })));
+    }
+
+    [Fact]
+    public async Task SameWorkbenchIdKeepsEachUsersPlacementAndArtworkIndependent()
+    {
+        await using var database = new PostgreSqlTestDatabase();
+        await using (var db = database.CreateDbContext())
+            await db.Database.MigrateAsync(CancellationToken.None);
+        var store = new FinanceRepository(database, TimeProvider.System);
+        var id = Guid.NewGuid();
+        var card = Card() with { Width = 8, Height = 4, BackgroundArtwork = "portfo" };
+        var alice = new WorkbenchLayout(3, 24, 12, null, [card],
+            new Dictionary<string, IReadOnlyList<WorkbenchPosition>> { ["phone"] = [new(card.Id, 0, 100, 7, 3)] });
+        var bob = alice with { Widgets = [card with { X = 10, BackgroundArtwork = "gray" }],
+            DeviceLayouts = new Dictionary<string, IReadOnlyList<WorkbenchPosition>> { ["phone"] = [new(card.Id, 0, 120, 6, 2)] } };
+        foreach (var (user, layout) in new[] { ("alice", alice), ("bob", bob) })
+            await store.ApplyAsync(user, [Change("workbench", layout) with { Id = id }], CancellationToken.None);
+        foreach (var (user, expected) in new[] { ("alice", alice), ("bob", bob) })
+        {
+            var saved = await store.ReadAsync(user, CancellationToken.None);
+            var actual = FinanceRules.Read<WorkbenchLayout>(Assert.Single(saved.Records).Data);
+            Assert.Equal(expected.Widgets[0], actual.Widgets[0]);
+            Assert.Equal(expected.DeviceLayouts!["phone"][0], actual.DeviceLayouts!["phone"][0]);
+        }
+        Assert.Empty((await store.ReadAsync("charlie", CancellationToken.None)).Records);
     }
 
     private static WorkbenchWidget Card() => new(Guid.NewGuid(), "notes", 0, 0, 4, 2);

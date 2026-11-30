@@ -1,3 +1,4 @@
+import { showFeedback } from "./feedback.js";
 import { escapeHtml as e } from "./finance.js";
 import { getLanguage } from "./i18n.js";
 import { readNoteSettings } from "./keep-preferences.js";
@@ -478,20 +479,10 @@ export class NotePageController {
     if (this.active?.id !== d.id) return;
     const el = this.editorEl?.querySelector(".keep-save-state");
     if (!el) return;
-    const states = {
-      saving: tr("Saving…", "در حال ذخیره…"),
-      saved: tr("Saved on this device", "ذخیره شد روی این دستگاه"),
-      pending: tr("Unsaved changes", "در انتظار ذخیره"),
-      error: tr(
-        "Could not save. Your draft is kept.",
-        "ذخیره ناموفق؛ پیش‌نویس شما حفظ شده است.",
-      ),
-    };
-    el.innerHTML =
-      e(states[d.state] || "") +
-      (d.state === "error"
-        ? ` <button type="button" data-k="retry">${tr("Retry", "تلاش مجدد")}</button><button type="button" data-k="save-copy">${tr("Save as a new note", "ذخیره به‌عنوان یادداشت جدید")}</button><small>${e(d.error || "")}</small>`
-        : "");
+    el.innerHTML = d.state === "error"
+      ? `<button type="button" data-k="retry">${tr("Retry", "تلاش مجدد")}</button><button type="button" data-k="save-copy">${tr("Save as a new note", "ذخیره به‌عنوان یادداشت جدید")}</button>`
+      : "";
+
   }
   async flush(d) {
     clearTimeout(d.timer);
@@ -505,6 +496,7 @@ export class NotePageController {
       );
       this.persist();
       this.status(d);
+      showFeedback(d.error, {type:"error"});
       return;
     }
     d.saving = (async () => {
@@ -532,11 +524,13 @@ export class NotePageController {
           d.error = "";
           this.persist();
           this.status(d);
+          if (!d.dirty) showFeedback(tr("Saved on this device", "ذخیره شد روی این دستگاه"));
         } catch (err) {
           d.state = "error";
           d.error = err.message;
           if (d.scope === undefined || d.scope === this.scope) this.persist();
           this.status(d);
+          showFeedback(tr("Could not save. Your draft is kept.", "ذخیره ناموفق؛ پیش‌نویس شما حفظ شده است.") + " " + (d.error || ""), {type:"error"});
           break;
         }
       }
@@ -656,11 +650,7 @@ export class NotePageController {
     try {
       await fn();
     } catch (err) {
-      const status =
-        this.pop?.querySelector("[role=status]") ||
-        this.dialogs?.querySelector("[role=status]");
-      if (status) status.textContent = err.message;
-      else this.message(err.message);
+      showFeedback(err.message, {type:"error"});
     }
   }
   target(ev) {
@@ -1289,7 +1279,7 @@ export class NotePageController {
       try {
         await fn();
       } catch (err) {
-        dlg.querySelector('[role="status"]').textContent = err.message;
+        showFeedback(err.message, {type:"error"});
       }
     };
     dlg.querySelector("[data-create]").onsubmit = (ev) => {
@@ -1396,7 +1386,7 @@ export class NotePageController {
           dlg.close();
           dlg.remove();
         } catch (err) {
-          dlg.querySelector('[role="status"]').textContent = err.message;
+          showFeedback(err.message, {type:"error"});
         }
       });
     };
@@ -1411,6 +1401,7 @@ export class NotePageController {
   }
   message(text, undo = null) {
     if (!this.root?.isConnected) return;
+    if (!undo) { showFeedback(text, {type:"info"}); return; }
     const el = this.root.querySelector(".keep-snackbar");
     clearTimeout(this.snackTimer);
     this.undoSnack = undo;

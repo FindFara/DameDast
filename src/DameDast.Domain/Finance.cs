@@ -16,7 +16,7 @@ public static class FinanceRules
     public static readonly string[] Categories = ["Food & drinks", "Shopping", "Transport", "Home", "Health", "Leisure", "Learning", "Salary", "Other income", "Other"];
     public static IReadOnlyList<FinanceRecord> ApplyWithEffects(IReadOnlyList<FinanceRecord> records, Mutation change)
     {
-        var updated = InstallmentPaymentRules.Apply(records, change).ToList();
+        var updated = (change.Kind == "locked" ? LockedAssetReleaseRules.Apply(records, change) : InstallmentPaymentRules.Apply(records, change)).ToList();
         if (change.Kind == "habit" && change.Delete)
             foreach (var log in records.Where(r => !r.Deleted && r.Kind == "habitLog" && Read<HabitLog>(r.Data).HabitId == change.Id))
                 updated.Add(Apply(records, new Mutation(change.OperationId, log.Id, log.Kind, log.Version, true, default)));
@@ -39,7 +39,11 @@ public static class FinanceRules
             throw new ConflictException(change.Id);
         if (current is not null && current.Kind != change.Kind && (change.Delete || !AssetTypeRules.IsAsset(current.Kind) || !AssetTypeRules.IsAsset(change.Kind)))
             throw new FinanceException("A record cannot change its type.");
-        if (!paymentEffect) InstallmentPaymentRules.CheckChange(records, change);
+        if (!paymentEffect)
+        {
+            InstallmentPaymentRules.CheckChange(records, change);
+            LockedAssetReleaseRules.CheckChange(records, change);
+        }
         if (change.Delete)
         {
             if (current is null || current.Deleted)
@@ -137,7 +141,13 @@ public static class FinanceRules
                 RequireAccount(records, movement.AccountId);
                 if (movement.Type is not ("income" or "expense" or "transfer"))
                     throw new FinanceException("Invalid transaction type.");
-                if (movement.Type == "transfer")
+                if (movement.LockedAssetId is { } lockedAssetId)
+                {
+                    if (movement.Type != "transfer" || movement.DestinationId is not null || movement.InstallmentId is not null
+                        || movement.RecurringExpenseId is not null || !records.Any(r => r.Id == lockedAssetId && r.Kind == "locked" && !r.Deleted))
+                        throw new FinanceException("Invalid locked asset transfer.");
+                }
+                else if (movement.Type == "transfer")
                 {
                     if (!movement.DestinationId.HasValue || movement.DestinationId == movement.AccountId)
                         throw new FinanceException("Choose different source and destination accounts.");
@@ -193,6 +203,7 @@ public static class FinanceRules
                 break;
             case "locked":
                 var locked = Read<LockedAsset>(change.Data);
+                LockedAssetReleaseRules.Validate(records, locked, change.Id);
                 Text(locked.Name, 80, "Asset name");
                 Money(locked.Amount);
                 if (locked.ReleaseDate.HasValue)

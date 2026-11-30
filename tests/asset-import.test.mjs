@@ -71,7 +71,7 @@ test('manual edits accept Persian digits, retain identity, and survive repeat im
   assert.throws(()=>validatePosition({...edited.data,imported:{...imported,provider:'nobitex'}}));
   assert.doesNotMatch(assetEditorFields(edited.data),/data-lot-quantity/,'unknown purchases are not fabricated for an imported holding');
 });
-test('the main table has per-record deletion, one currency caption, signed profit colors, and inline extension selection',async()=>{
+test('the main table has per-record deletion, a value header with the currency unit, signed profit colors, and inline extension selection',async()=>{
   setLanguage('fa');
   try{
     const records=apply([],await importedAssetChanges([],[snapshot()]));
@@ -80,7 +80,8 @@ test('the main table has per-record deletion, one currency caption, signed profi
     const html=assetDashboardPage({records,assetSnapshots:[],connectedSnapshots:[],space:'guest',now:at,assetCurves:{}},{pageHeading:()=>'',icon:()=>'<svg></svg>'});
     const table=html.slice(html.indexOf('asset-holdings-panel'));
     assert.equal((table.match(/data-action="delete"/g)||[]).length,2);
-    assert.equal((table.match(/تومان/g)||[]).length,1);
+    assert.equal((table.match(/<th[^>]*>ارزش کل \(تومان\)<\/th>/g)||[]).length,1);
+    assert.doesNotMatch(table,/مبالغ به تومان/);
     assert.match(table,/class="positive"/);assert.match(table,/class="negative"/);assert.doesNotMatch(html,/محقق‌نشده|data-assets-view|connected-toolbar/);
     assert.doesNotMatch(html,/href="\/downloads\/damdast-extension.zip"/);
     assert.match(createLauncher('assets'),/data-quick-create="connected-read"/);

@@ -1,3 +1,4 @@
+import { showFeedback } from "./feedback.js";
 import { closeIcon } from "./ui-icons.js";
 import { escapeHtml as esc, today } from "./finance.js";
 import { t } from "./i18n.js";
@@ -71,7 +72,7 @@ export class NotePageController {
     return `<section class="note-page" data-note-pane="${route}"><header class="note-page-heading"><span>${t("Note")}</span><button type="button" class="text-button" data-note-preview="${route}">${t(preview ? "Write" : "Preview")}</button><button type="submit" form="note-${slot}-form" class="primary" ${this.busy.has(route) ? "disabled" : ""}>${t("Save")}</button></header><form id="note-${slot}-form" data-note-form data-route="${route}" data-scope="${esc(this.scope)}"><label class="sr-only" for="note-${slot}-title">${t("Title")}</label><input id="note-${slot}-title" name="title" class="note-page-title" placeholder="${t("Title")}" value="${esc(d.title)}" maxlength="80" required dir="auto">${projectField(this.c.records, d.projectId)}<label class="sr-only" for="note-${slot}-body">${t("Content")}</label><textarea id="note-${slot}-body" name="body" class="note-page-body" rows="14" maxlength="4000" placeholder="${t("Type / to add a block")}" dir="auto" ${preview ? "hidden" : ""}>${esc(d.body)}</textarea><div class="note-slash-menu" role="menu" hidden></div>${preview ? `<div class="note-rendered" dir="auto">${renderNoteBlocks(d.body)}</div>` : ""}<output role="status"></output><p class="note-page-error" role="alert"></p></form></section>`;
   }
   attach() {}
-  error(error, form) { const target = form?.querySelector(".note-page-error"); if (target?.isConnected) target.textContent = t(error.message); else this.callbacks.error(error); }
+  error(error) { this.callbacks.error(error); }
   async save(form) {
     const route = form.dataset.route; if (this.busy.has(route)) return;
     this.capture(); if (!form.reportValidity()) return;
@@ -90,7 +91,7 @@ export class NotePageController {
         history.replaceState(null, "", `#note/${draft.id}`);
       }
       this.persistTabs(); this.callbacks.refresh();
-      document.querySelector(`[data-note-form][data-route="${draft.id}"] output`)?.append(t("Saved."));
+      showFeedback(t("Saved."));
     } finally { this.busy.delete(route); document.querySelector(`[data-note-pane="${draft.id}"] button[type="submit"]`)?.removeAttribute("disabled"); }
   }
   click(e) {

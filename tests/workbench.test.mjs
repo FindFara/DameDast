@@ -14,6 +14,7 @@ import { workbenchPage } from "../src/DameDast.Web/wwwroot/workbench-ui.js";
 import { setLanguage } from "../src/DameDast.Web/wwwroot/i18n.js";
 import { icon, renderPage } from "../src/DameDast.Web/wwwroot/ui.js";
 import { makeDemo, materialize } from "../src/DameDast.Web/wwwroot/finance.js";
+setLanguage("en");
 const id = () => crypto.randomUUID();
 const widget = (extra = {}) => ({
   id: id(),

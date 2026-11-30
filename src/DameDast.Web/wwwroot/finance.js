@@ -1,5 +1,6 @@
 import { locale } from "./i18n.js";
 import { paymentEffect } from "./installment-payment.js";
+import { lockedReleaseEffect } from "./locked-assets.js";
 import { shiftDay, weekday } from "./planner.js";
 import {
   addSolarMonths,
@@ -81,7 +82,7 @@ export function materialize(state) {
   for (const change of state.pending) {
     if (change.kind === "habit" && change.delete) for (const r of records.values())
       if (!r.deleted && r.kind === "habitLog" && r.data.habitId === change.id) records.set(r.id, { ...r, version: r.version + 1, deleted: true });
-    const effect = paymentEffect([...records.values()], change);
+    const effect = paymentEffect([...records.values()], change) || lockedReleaseEffect([...records.values()], change);
     if (effect) records.set(effect.id, effect);
     const current = records.get(change.id);
     records.set(change.id, {
@@ -99,7 +100,7 @@ export function balance(account, transactions) {
     (sum, t) =>
       sum +
       (t.data.accountId === account.id
-        ? t.data.type === "income"
+        ? t.data.type === "income" || t.data.lockedAssetId
           ? t.data.amount
           : -t.data.amount
         : 0) +

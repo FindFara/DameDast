@@ -1,3 +1,4 @@
+import { showFeedback } from "./feedback.js";
 import { closeIcon } from "./ui-icons.js";
 import { projectField } from "./productivity-ui.js";
 import { calendarEditorFields } from "./calendar-editor-ui.js";
@@ -248,7 +249,7 @@ export class PlannerController {
         dialog.close();
         this.callbacks.refresh();
       } catch (error) {
-        form.querySelector(".form-error").textContent = t(error.message);
+        showFeedback(t(error.message), {type:"error"});
         form.querySelectorAll("button").forEach((b) => (b.disabled = false));
       }
     };
@@ -259,7 +260,7 @@ export class PlannerController {
           await this.callbacks.remove(record);
           dialog.close();
         } catch (e) {
-          form.querySelector(".form-error").textContent = t(e.message);
+          showFeedback(t(e.message), {type:"error"});
         }
       };
     dialog.showModal();

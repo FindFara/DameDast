@@ -1,3 +1,4 @@
+import { showFeedback } from "./feedback.js";
 import { t, getLanguage } from "./i18n.js";
 import { dateControl } from "./calendar.js";
 import { dateText, escapeHtml as esc } from "./finance.js";
@@ -64,7 +65,7 @@ export class LearningWeekController {
     const target = this.opener?.getClientRects().length ? this.opener : document.querySelector('.page-toolbar-toggle');
     target?.focus({preventScroll:true});
   }
-  error(error) { this.dialog.querySelector('.form-error').textContent = t(error.message); }
+  error(error) { showFeedback(t(error.message), {type:"error"}); }
   async submit() {
     if (this.busy) return;
     this.capture(); this.busy = true;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { standardWorkbench, moveWorkbenchWidget, resizeWorkbenchWidget, addWorkbenchWidget, deviceWorkbench, overlaps, MAX_DESK_ROWS } from '../src/DameDast.Web/wwwroot/workbench.js';
+import { standardWorkbench, moveWorkbenchWidget, resizeWorkbenchWidget, addWorkbenchWidget, deviceWorkbench, changeDeviceWorkbenchWidget, removeWorkbenchWidget, validateWorkbench, overlaps, MAX_DESK_ROWS } from '../src/DameDast.Web/wwwroot/workbench.js';
 import { validateBackup } from '../src/DameDast.Web/wwwroot/backup.js';
 const card=(x,y)=>({id:crypto.randomUUID(),type:'clock',x,y,width:4,height:3,background:null});
 const fixture=()=>({version:3,columns:24,rows:24,background:null,widgets:[card(0,0),card(12,0),card(4,18)]});
@@ -43,4 +43,39 @@ test('narrow screens retain deliberate vertical space and every widget without o
     assert.equal(view.widgets[2].y,18);
     for(const a of view.widgets){assert.ok(a.x>=0&&a.x+a.width<=view.columns);for(const b of view.widgets)if(a!==b)assert.equal(overlaps(a,b),false);}
   }
+});
+
+test('phone moves and resizes persist exactly in the visible grid and preserve desktop cards',()=>{
+  const layout = fixture(), before = structuredClone(layout), id = layout.widgets[0].id;
+  const moved = changeDeviceWorkbenchWidget(layout, 'phone', id, {x:0, y:8});
+  const resized = changeDeviceWorkbenchWidget(moved, 'phone', id, {width:3, height:4, x:1});
+  assert.deepEqual(resized.widgets, before.widgets);
+  assert.deepEqual(layout, before);
+  const restored = standardWorkbench(JSON.parse(JSON.stringify(resized)));
+  const phone = deviceWorkbench(restored, 'phone');
+  assert.deepEqual(phone.widgets.find(w=>w.id===id), {...before.widgets[0], x:1, y:8, width:3, height:4});
+  assert.deepEqual(deviceWorkbench(restored, 'desktop').widgets, before.widgets);
+  assert.deepEqual(deviceWorkbench(restored, 'tablet').widgets, deviceWorkbench(before, 'tablet').widgets);
+  const backup={format:'damdast-v2',records:[{id:crypto.randomUUID(),kind:'workbench',data:restored}],canvases:[]};
+  assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(backup))).records[0].data.deviceLayouts, restored.deviceLayouts);
+});
+
+test('phone resizing starts from the clamped footprint; visible collisions and invalid overrides are rejected',()=>{
+  const layout = {version:3,columns:24,rows:12,background:null,widgets:[{...card(0,0),width:16},{...card(16,0),width:8}]};
+  const id = layout.widgets[0].id;
+  const phone = deviceWorkbench(layout, 'phone');
+  assert.equal(phone.widgets[0].width,8);
+  const next = changeDeviceWorkbenchWidget(layout,'phone',id,{width:7,height:2});
+  assert.equal(deviceWorkbench(next,'phone').widgets[0].width,7);
+  assert.equal(next.widgets[0].width,16);
+  const neighbor = phone.widgets[1];
+  assert.throws(()=>changeDeviceWorkbenchWidget(layout,'phone',id,{x:neighbor.x,y:neighbor.y}));
+  for(const position of [{x:-1},{x:1},{y:2592},{width:9},{height:13},{x:0.5}])
+    assert.throws(()=>changeDeviceWorkbenchWidget(layout,'phone',id,position));
+  assert.throws(()=>validateWorkbench({...layout,deviceLayouts:{phone:[{id:crypto.randomUUID(),x:0,y:0,width:1,height:1}]}}));
+  const removed = removeWorkbenchWidget(next,id);
+  assert.equal(removed.deviceLayouts.phone.some(p=>p.id===id),false);
+  const added = addWorkbenchWidget(next,card(0,0));
+  assert.equal(deviceWorkbench(added,'phone').widgets.length,3);
+  for(const a of deviceWorkbench(added,'phone').widgets)for(const b of deviceWorkbench(added,'phone').widgets)if(a.id!==b.id)assert.equal(overlaps(a,b),false);
 });

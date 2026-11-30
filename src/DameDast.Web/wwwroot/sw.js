@@ -1,5 +1,10 @@
-const CACHE = "damedast-shell-v129";
+const CACHE = "damedast-shell-v157";
 const SHELL = [
+  "/card-green.webp", "/card-red.webp", "/card-gray.webp",
+  "/fonts/iransansx-variable.woff2",
+  "/investment-gold.webp", "/investment-portfo.webp", "/investment-funds.webp", "/investment-smart.webp",
+  "/locked-assets.js",
+  "/market-request.js",
   "/collection-ui.js", "/collections.css",
   "/asset-import.js", "/asset-import-ui.js",
   "/notification-preferences.js", "/ui-icons.js",
@@ -52,6 +57,7 @@ const SHELL = [
   "/privacy.js",
   "/calendar-editor-ui.js",
   "/app.js",
+  "/feedback.js",
   "/account-scope.js",
   "/profile-menu.js", "/page-views.js",
   "/store.js",

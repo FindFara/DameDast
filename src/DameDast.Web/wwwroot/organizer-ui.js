@@ -129,7 +129,7 @@ function notificationCard(c, n) {
   const record = c.records.find(record => record.id === n.sourceId), when = notificationDate(n, record);
   let heading = title(c, n.title);
   const body = record?.kind === "reminder" ? record.data.body : record?.kind === "calendarEvent" ? record.data.description : null;
-  let description = body ? title(c, body) : t(n.kind === "task" ? "Overdue" : n.kind === "installment" ?
+  let description = body ? title(c, body) : t(n.kind === "locked" ? "This locked asset is due for release." : n.kind === "task" ? "Overdue" : n.kind === "installment" ?
     "A payment needs your attention." : n.kind === "goal" ? "Review your goal progress." : "A reminder for you.");
   if (n.checkType === "spending") {
     const category = categoryInfo(c.records, categories, n.category);

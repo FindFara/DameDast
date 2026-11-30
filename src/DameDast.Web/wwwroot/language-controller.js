@@ -1,3 +1,4 @@
+import { showFeedback } from "./feedback.js";
 import { closeIcon } from "./ui-icons.js";
 import { t } from "./i18n.js";
 import { today, escapeHtml as esc } from "./finance.js";
@@ -353,11 +354,8 @@ export class LanguageController {
     if (!this.dialog.open) this.dialog.showModal();
   }
   status(message, error = false) {
-    const el = this.dialog?.querySelector(".language-save-status");
-    if (el) {
-      el.textContent = message;
-      el.classList.toggle("negative", error);
-    }
+    if (message === tr("Saving…", "در حال ذخیره…")) return;
+    showFeedback(message, {type: error ? "error" : "success"});
   }
   error(error) {
     if (this.dialog?.open) this.status(t(error.message), true);

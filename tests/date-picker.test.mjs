@@ -1,3 +1,5 @@
+import { setLanguage } from "../src/DameDast.Web/wwwroot/i18n.js";
+setLanguage("en");
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clampDateParts, stepDatePart, installDatePicker } from '../src/DameDast.Web/wwwroot/date-picker.js';

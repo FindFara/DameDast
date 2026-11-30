@@ -19,8 +19,8 @@ export function portfolioAllocation(positions) {
   const sorted=[...groups.values()].sort((a,b)=>a.value>b.value?-1:a.value<b.value?1:0);
   return sorted.length>6?[...sorted.slice(0,5),{label:'Other assets',value:sorted.slice(5).reduce((sum,a)=>sum+a.value,0n)}]:sorted;
 }
-export function assetValueHistory(asset,quotes=[],fx=[],days=30,now=new Date()) {
-  const end=new Date(now).getTime(),since=end-days*86400000,points=new Map();
+function assetValueObservations(asset,quotes=[],fx=[],days=30,now=new Date(),includeEarlier=false) {
+  const end=new Date(now).getTime(),since=includeEarlier?-Infinity:end-days*86400000,points=new Map();
   const foreign=instruments.find(i=>i.symbol===asset.symbol)?.unit.startsWith('USD');
   const rates=[...fx].filter(p=>p.timestamp*1000<=end).sort((a,b)=>a.timestamp-b.timestamp);let rateIndex=-1;
   const observed=asset.source?.quantity,recorded=asset.position.lots.filter(l=>l.boughtOn<=tehranParts(now).date).reduce((s,l)=>s+decimalUnits(l.quantity),0n);
@@ -31,11 +31,38 @@ export function assetValueHistory(asset,quotes=[],fx=[],days=30,now=new Date()) 
     while(rateIndex+1<rates.length&&rates[rateIndex+1].timestamp<=quote.timestamp)rateIndex++;
     const rate=rates[rateIndex];if(foreign&&(!rate||tehranParts(rate.timestamp*1000).date!==date))continue;
     const quantity=lots.reduce((s,l)=>s+decimalUnits(l.quantity),0n),value=marketValueCents(decimalText(quantity),quote.price,foreign?rate.price:null);
-    if(value!==null)points.set(quote.timestamp,{date,timestamp:quote.timestamp,value:Number(value)/100});
+    if(value!==null)points.set(quote.timestamp,{date,timestamp:quote.timestamp,valueCents:value});
   }
-  for(const valuation of asset.position.valuations){const stamp=Date.parse(valuation.date+'T12:00:00+03:30');if(stamp>=since&&stamp<=end)points.set(stamp/1000,{date:valuation.date,timestamp:stamp/1000,value:Number(decimalUnits(valuation.valueToman,2))/100});}
-  if(asset.asOf&&asset.valueCents!==null){const stamp=Date.parse(asset.asOf);if(stamp>=since&&stamp<=end)points.set(stamp/1000,{date:tehranParts(asset.asOf).date,timestamp:stamp/1000,value:Number(asset.valueCents)/100});}
+  for(const valuation of asset.position.valuations){const stamp=Date.parse(valuation.date+'T12:00:00+03:30');if(stamp>=since&&stamp<=end)points.set(stamp/1000,{date:valuation.date,timestamp:stamp/1000,valueCents:decimalUnits(valuation.valueToman,2)});}
+  if(asset.asOf&&asset.valueCents!==null){const stamp=Date.parse(asset.asOf);if(stamp>=since&&stamp<=end)points.set(stamp/1000,{date:tehranParts(asset.asOf).date,timestamp:stamp/1000,valueCents:asset.valueCents});}
   return [...new Map([...points.values()].sort((a,b)=>a.timestamp-b.timestamp).map(p=>[days===1?p.timestamp:p.date,p])).values()];
+}
+export function assetValueHistory(asset,quotes=[],fx=[],days=30,now=new Date()) {
+  return assetValueObservations(asset,quotes,fx,days,now).map(({valueCents,...point})=>({...point,value:Number(valueCents)/100}));
+}
+export function portfolioValueHistory(positions,curves={},days=30,now=new Date()) {
+  if(!positions.length)return [];
+  const since=new Date(now).getTime()/1000-days*86400;
+  const histories=positions.map(asset=>assetValueObservations(asset,curves[asset.symbol]||[],curves.USD||[],days,now,true));
+  if(histories.some(history=>!history.length))return [];
+  const events=histories.flatMap((history,index)=>history.map(point=>({...point,index}))).sort((a,b)=>a.timestamp-b.timestamp);
+  const latest=new Array(positions.length),points=new Map();
+  for(let offset=0;offset<events.length;){
+    const timestamp=events[offset].timestamp;
+    while(offset<events.length&&events[offset].timestamp===timestamp){const point=events[offset++];latest[point.index]=point;}
+    if(timestamp<since)continue;
+    const date=tehranParts(timestamp*1000).date;
+    // A missing holding is unknown, and an old valuation cannot cover later purchases.
+    if(positions.some((asset,index)=>!latest[index]||asset.position.lots.some(lot=>lot.boughtOn>latest[index].date&&lot.boughtOn<=date)))continue;
+    const valueCents=latest.reduce((sum,point)=>sum+point.valueCents,0n);
+    points.set(days===1?timestamp:date,{date,timestamp,valueCents,value:Number(valueCents)/100});
+  }
+  return [...points.values()];
+}
+export function portfolioHistorySymbols(positions) {
+  const symbols=[...new Set(positions.filter(a=>a.position.lots.length&&instruments.some(i=>i.symbol===a.symbol)).map(a=>a.symbol))];
+  if(symbols.some(symbol=>instruments.find(i=>i.symbol===symbol).unit.startsWith('USD'))&&!symbols.includes('USD'))symbols.push('USD');
+  return symbols;
 }
 export function recoveryProgress(records) {
   const claims=records.filter(r=>!r.deleted&&r.kind==='receivable'),blocked=records.filter(r=>!r.deleted&&r.kind==='locked');

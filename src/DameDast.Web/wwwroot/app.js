@@ -1,3 +1,7 @@
+import {validateLockedRelease,checkLockedReleaseChange} from "./locked-assets.js";
+import { portfolioHistorySymbols } from "./asset-dashboard.js";
+import { openMarketRequest } from "./market-request.js";
+import { showFeedback } from "./feedback.js";
 import { normalizeFixedExpense } from "./fixed-expense-schedule.js";
 import { emptyPaymentFilters, normalizePaymentFilters } from "./payment-filters.js";
 import { assetKinds, preserveAssetTypes, assetTypePreset, assetValueText } from "./asset-types.js";
@@ -46,7 +50,6 @@ import {
 } from "./backup.js";
 import { WorkbenchController } from "./workbench-controller.js";
 import { CreateMenuController, createLauncher } from "./create-menu.js";
-import { deskFloatingActions } from "./desk-home-ui.js";
 import { WORKBENCH_ID, validateWorkbench, shortcutColors } from "./workbench.js";
 import { validateDrawing } from "./drawing.js";
 import {
@@ -338,8 +341,8 @@ async function saveWorkbenchLayout(layout, base) {
     base.record?.id || WORKBENCH_ID,
     false,
     base.record?.version || 0,
+    base.space,
   );
-  toast("Saved.");
 }
 
 const network = async (url, options = {}) => {
@@ -352,14 +355,11 @@ const network = async (url, options = {}) => {
   return response;
 };
 
-function toast(key) {
-  $("#toast").textContent = t(key);
-  $("#toast").classList.add("visible");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => $("#toast").classList.remove("visible"), 3500);
+function toast(key, type = "success") {
+  showFeedback(t(key), { type });
 }
 function showError(error) {
-  toast(message(error?.message || "Something went wrong."));
+  toast(message(error?.message || "Something went wrong."), "error");
 }
 function notify(title, text, actions = []) {
   $("#notice-content").innerHTML =
@@ -436,7 +436,7 @@ function renderChrome() {
   applyPreferences();
   $(".shell-tools").setAttribute("aria-label", t("Quick actions"));
   const launcherKey=`${page}:${getLanguage()}:${page==='workbench'?preferences().workbenchEditing:''}`;
-  if($('#global-create').dataset.launcher!==launcherKey){resetPageToolbar();$('#global-create').innerHTML=page==='workbench'?deskFloatingActions(preferences().workbenchEditing,icon):createLauncher(page);$('#global-create').dataset.launcher=launcherKey;}
+  if($('#global-create').dataset.launcher!==launcherKey){resetPageToolbar();$('#global-create').innerHTML=createLauncher(page);$('#global-create').dataset.launcher=launcherKey;}
   $("#app-menu-button").setAttribute("aria-label", t("Menu"));
   $("#app-menu-button").innerHTML = icon("more");
   $("#app-menu-close").setAttribute("aria-label", t("Close"));
@@ -530,7 +530,6 @@ function render() {
   if (desk.gesture) desk.releasePointer();
   page = isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) ? hash : "overview";
   trackPageView(page, session.csrf);
-  if (page === "overview") selectedMonth = `${monthOf(today()).slice(0, 4)}-${selectedMonth.slice(5)}`;
   document.body.classList.toggle("workbench-fullscreen", page === "workbench");
   renderChrome();
   noteLayout.disconnect();
@@ -575,7 +574,7 @@ function openEditor(kind, id = null, type = null, preset = null) {
   fixedDateTouched = false;
   editorPreset = preset;
   if (kind === "transaction" && !ofKind("account").length) {
-    toast("Create an account first.");
+    toast("Create an account first.", "info");
     openEditor("account");
     return;
   }
@@ -612,6 +611,11 @@ function openEditor(kind, id = null, type = null, preset = null) {
   updatePlanTotal();
   applyMovementType();
   if (!$("#editor").open) $("#editor").showModal();
+}
+function toggleLockedRelease() {
+  const toggle=document.querySelector('[data-locked-release-toggle]'),fields=document.querySelector('[data-locked-release-fields]');
+  if(!toggle||!fields)return;
+  fields.hidden=!toggle.checked;fields.disabled=!toggle.checked;
 }
 function applyMovementType() {
   const destination = $("[name=destinationId]");
@@ -790,8 +794,10 @@ function validateData(kind, data, id) {
       !data.lentOn)
   )
     throw Error("Returned amount cannot exceed the loan.");
-  if (kind === "locked" && (!data.name.trim() || !positive(data.amount)))
-    throw Error("Enter a valid amount.");
+  if (kind === "locked") {
+    if (!data.name.trim() || !positive(data.amount)) throw Error("Enter a valid amount.");
+    validateLockedRelease(records(),data,id);
+  }
 }
 async function commit(
   kind,
@@ -811,6 +817,7 @@ async function commit(
       throw Error("This record changed. Reopen the form.");
     if (current?.deleted) throw Error("This record changed. Reopen the form.");
     const live = materialize(state).filter(r => !r.deleted);
+    checkLockedReleaseChange(materialize(state),{kind,id,delete:remove,data});
     if (kind === "transaction" && (current?.data.installmentId || data?.installmentId)) throw Error("Edit or reverse this payment from its installment.");
     if (remove && kind === "project" && live.some(r => r.data.projectId === id)) throw Error("Move records out of this project before deleting it.");
     if (remove && kind === "installment" && current?.data.payment) throw Error("Reverse this payment before deleting the installment.");
@@ -883,8 +890,7 @@ async function submitWeightLog(form) {
     await commit("weightEntry", data, crypto.randomUUID(), false, 0, scope);
     toast("Saved.");
   } catch (failure) {
-    if (form.isConnected) error.textContent = t(failure.message);
-    else showError(failure);
+    showError(failure);
   } finally { controls.forEach(control => control.disabled = false); }
 }
 async function submitEditor(event) {
@@ -996,7 +1002,17 @@ async function submitEditor(event) {
       data.pinned = !!editing?.data.pinned;
     }
     if (editorKind === "receivable") data.dueDate = data.dueDate || null;
-    if (editorKind === "locked") data.releaseDate = data.releaseDate || null;
+    if (editorKind === "locked") {
+      data.releaseDate = data.releaseDate || null;
+      data.released = editing?.data.released || false;
+      data.release = editing?.data.release || null;
+      if(data.releaseNow){
+        if(!editing)throw Error('Save the locked asset before releasing it.');
+        data.released=true;
+        data.release={transactionId:editing.data.release?.transactionId || crypto.randomUUID(),accountId:data.releaseAccountId,date:today()};
+      }
+      delete data.releaseNow;delete data.releaseAccountId;
+    }
     if (editorKind === "installment") {
       data.paid = editing?.data.paid || false;
       data.payment = editing?.data.payment || null;
@@ -1028,9 +1044,7 @@ async function submitEditor(event) {
     render();
     toast("Saved.");
   } catch (error) {
-    $("#form-error").textContent = message(
-      error.message || "Something went wrong.",
-    );
+    showError(error);
   } finally {
     button.disabled = false;
   }
@@ -1097,7 +1111,7 @@ async function sync() {
       return true;
     } catch {
       updateStatus("Pending changes");
-      if (navigator.onLine) toast("Sync failed. Changes are kept locally.");
+      if (navigator.onLine) toast("Sync failed. Changes are kept locally.", "error");
       return false;
     }
   }).finally(() => {
@@ -1404,7 +1418,7 @@ async function enablePush() {
     if (!(await pushRegistration(subscription)).ok) throw Error();
     toast("Reminders enabled.");
   } catch {
-    toast("Could not enable reminders.");
+    toast("Could not enable reminders.", "error");
   }
 }
 async function removeDevicePush() {
@@ -1466,7 +1480,7 @@ async function migrateGuest() {
               ),
               ...source.filter((r) => r.kind === "notificationRead"),
             ]) {
-              if (r.kind === "transaction" && r.data.installmentId) continue;
+              if (r.kind === "transaction" && (r.data.installmentId || r.data.lockedAssetId)) continue;
               const id = mapping[r.id];
               if (existing.has(id)) continue;
               if (
@@ -1482,6 +1496,7 @@ async function migrateGuest() {
               if (r.kind === "habitLog") data.habitId = mapping[data.habitId];
               if (r.kind === "languageEssay") data.vocabularyId = mapping[data.vocabularyId];
               if (r.kind === "developmentEntry" && data.resourceId) data.resourceId = mapping[data.resourceId];
+              if (r.kind === "locked" && data.release) data.release = {...data.release,transactionId:mapping[data.release.transactionId] || crypto.randomUUID(),accountId:mapping[data.release.accountId]};
               if (r.kind === "installment" && data.payment) data.payment = { ...data.payment, transactionId: mapping[data.payment.transactionId] || crypto.randomUUID(), accountId: mapping[data.payment.accountId], category: data.payment.category.startsWith("custom:") ? "custom:" + mapping[data.payment.category.slice(7)] : data.payment.category };
               if (r.kind === "workbench")
                 data.widgets = data.widgets.map((w) => ({
@@ -1850,7 +1865,7 @@ async function onAction(event) {
       navPins = togglePin(navPins, element.dataset.page);
       savePins(navPins);
       renderChrome();
-    } catch (error) { toast(error.message); }
+    } catch (error) { showError(error); }
     return;
   }
   if (action === "notes-view") {
@@ -1963,7 +1978,7 @@ async function onAction(event) {
           openEditor("budget", n.budgetId || null, null, { category: n.category, month: n.month, calendar: "persian" });
         } else if (record?.kind === "calendarEvent") {
           planner.dialog(record, { occurrence: n.date });
-        } else if (record && ["reminder", "goal", "installment", "monthlyExpense", "developmentEntry"].includes(record.kind)) {
+        } else if (record && ["reminder", "goal", "installment", "monthlyExpense", "developmentEntry", "locked"].includes(record.kind)) {
           openEditor(record.kind, record.id);
         }
       }
@@ -2181,19 +2196,10 @@ async function onAction(event) {
   if (action === "transfer") openEditor("transaction", null, "transfer");
   if (action === "paid") { await installmentPayment(id); return; }
   if (action === "release") {
-    const record = records().find((r) => r.id === id);
-    if (record)
-      notify(
-        "Release this asset?",
-        t("Released assets are removed from this list."),
-        [
-          {
-            label: "Mark released",
-            className: "primary",
-            run: () => commit("locked", null, id, true, record.version),
-          },
-        ],
-      );
+    openEditor('locked',id);
+    const toggle=document.querySelector('[data-locked-release-toggle]');
+    if(toggle&&!toggle.disabled){toggle.checked=true;toggleLockedRelease();}
+    return;
   }
   if (action === "push") await enablePush();
   if (action === "review-pending")
@@ -2237,6 +2243,14 @@ async function onAction(event) {
   if (action === "market-period") {
     marketPeriod = Number(element.dataset.days);
     void loadHistory();
+  }
+  if (action === "market-request") {
+    const owner = { ...session };
+    openMarketRequest({ session: owner, login: googleLogin, send: input => network("/api/market/requests", {
+      method: "POST", headers: { ...accountHeaders(owner), "Content-Type": "application/json", "X-CSRF-TOKEN": owner.csrf || "" },
+      body: JSON.stringify(input),
+    }) });
+    return;
   }
   if (action === "market-refresh") await loadMarket();
   if (action === "flow-period") {
@@ -2307,7 +2321,7 @@ document.addEventListener("submit", event => {
   try {
     transactionFilters = normalizeTransactionFilters({ ...Object.fromEntries(new FormData(event.target)), sort: transactionFilters.sort });
     render();
-  } catch (error) { event.target.querySelector(".transaction-filter-error").textContent = t(error.message); }
+  } catch (error) { showError(error); }
 });
 document.addEventListener("reset", event => {
   if (event.target.id !== "transaction-filters") return;
@@ -2373,6 +2387,7 @@ document.addEventListener("change", (event) => {
     document.querySelector('[data-import-count]').textContent=`${localizedNumber(count)} / ${localizedNumber(total)}`;all.checked=count===total;all.indeterminate=count>0&&count<total;document.querySelector('[data-action="asset-import-save"]').disabled=!count;return;
   }
 
+  if(event.target.matches('[data-locked-release-toggle]')){toggleLockedRelease();return;}
   if(event.target.matches("[data-asset-chart]")){assetKey=event.target.value;render();void loadAssetHistory();return;}
   if (editorKind === "monthlyExpense" && event.target.matches('#editor [name="dueDate"]')) fixedDateTouched = true;
   if (event.target.matches('[name="recurrence"]') && editorKind === 'monthlyExpense') {
@@ -2385,7 +2400,7 @@ document.addEventListener("change", (event) => {
       try {
         if (form) paymentFilters = normalizePaymentFilters(Object.fromEntries(new FormData(form)));
         financeFilters[page] = event.target.value; paymentPage = 1; render();
-      } catch (error) { form.querySelector('[data-payment-filter-error]').textContent = message(error.message); event.target.value = financeFilters[page]; }
+      } catch (error) { showError(error); event.target.value = financeFilters[page]; }
     }
     return;
   }
@@ -2416,7 +2431,7 @@ document.addEventListener("change", (event) => {
     editing = original;
     if (original) $("#dialog-title").textContent = `${t('Edit')} · ${t('Assets')}`;
     for (const [kind,values] of drafts) financeDrafts.set(kind,values);
-    } catch (error) { event.target.value = previous; $("#form-error").textContent = message(error.message); }
+    } catch (error) { event.target.value = previous; showError(error); }
     return;
   }
   if (event.target.matches("[data-dashboard-visible]")) {
@@ -2954,55 +2969,33 @@ function parseAssetValuations(text) {
     });
 }
 async function loadAssetHistory() {
-  const entries = assetEntries(
-    records(),
-    assetSnapshots(),
-    marketData,
-  );
-  const a =
-    entries.find((a) => a.key === assetKey) ||
-    entries.find((a) => a.position.lots.some((l) => l.costToman != null)) ||
-    entries[0];
-  if (!a?.symbol || !a.position.lots.length) {
-    assetHistoryLoading = false;
-    return;
-  }
-  assetKey = a.key;
-  const generation = ++assetGeneration;
-  assetHistoryLoading = true;
+  const generation=++assetGeneration,owner={...session},sourceSpace=space,period=assetPeriod;
+  const symbols=portfolioHistorySymbols(assetEntries(records(),assetSnapshots(),marketData));
+  assetCurves={};
+  assetHistoryLoading=symbols.length>0;
+  if(!symbols.length){if(page==='assets')render();return;}
   render();
+  const curves={};
   try {
-    const symbols = [
-      a.symbol,
-      ...(marketInstruments
-        .find((i) => i.symbol === a.symbol)
-        ?.unit.startsWith("USD")
-        ? ["USD"]
-        : []),
-    ];
-    const curves = await Promise.all(
-      symbols.map(async (symbol) => {
-        const response = await network(
-          "/api/market/history?symbol=" +
-            encodeURIComponent(symbol) +
-            "&days=" +
-            assetPeriod,
-        );
-        if (!response.ok) return [symbol, []];
-        const points = await response.json();
-        return [symbol, Array.isArray(points) ? points : []];
-      }),
-    );
-    if (generation === assetGeneration)
-      for (const [symbol, points] of curves) assetCurves[symbol] = points;
-  } catch {
-  } finally {
-    if (generation === assetGeneration) {
-      assetHistoryLoading = false;
-      if (page === "assets") render();
+    for(let offset=0;offset<symbols.length;offset+=4){
+      const batch=await Promise.all(symbols.slice(offset,offset+4).map(symbol=>loadAssetCurve(symbol,period,owner)));
+      if(generation!==assetGeneration||sourceSpace!==space)return;
+      Object.assign(curves,Object.fromEntries(batch));
     }
+    assetCurves=curves;
+  } finally {
+    if(generation===assetGeneration&&sourceSpace===space){assetHistoryLoading=false;if(page==='assets')render();}
   }
 }
+async function loadAssetCurve(symbol,period,owner) {
+  try {
+    const response=await network('/api/market/history?symbol='+encodeURIComponent(symbol)+'&days='+period,{headers:accountHeaders(owner)});
+    if(!response.ok)return [symbol,[]];
+    const points=await response.json();
+    return [symbol,Array.isArray(points)?points:[]];
+  } catch { return [symbol,[]]; }
+}
+
 installNumericFormatting();
 
 function updateAssetPreview() {
@@ -3176,7 +3169,7 @@ async function installmentPayment(id) {
     notify("Reverse payment?", t(record.data.payment ? "The linked expense will be removed and the account balance restored." : "This historical paid flag has no linked transaction."), [{ label: "Mark unpaid", className: "primary", run: () => commit("installment", { ...record.data, paid: false, payment: null }, id, false, record.version) }]);
     return;
   }
-  const accounts = ofKind("account"); if (!accounts.length) { toast("Create an account first."); openEditor("account"); return; }
+  const accounts = ofKind("account"); if (!accounts.length) { toast("Create an account first.", "info"); openEditor("account"); return; }
   const scope = space, dialog = $("#payment-dialog");
   dialog.innerHTML = `<form><div class="dialog-heading"><h2>${t("Record payment")}</h2><button type="button" class="icon-button" data-payment-close aria-label="${t("Close")}">${closeIcon}</button></div><p dir="auto">${esc(record.data.title)} · ${money(record.data.amount)} ${t("toman")}</p><label class="field">${t("Account")}<select name="accountId" required><option value="">${t("Choose account")}</option>${accounts.map(r => `<option value="${r.id}">${esc(r.data.name)}</option>`).join("")}</select></label><label class="field">${t("Category")}<select name="category">${categoryOptions().map(([value, label]) => `<option value="${esc(value)}" ${value === "Other" ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>${dateControl("Payment date", "paymentDate", today(), true)}<p class="small-note">${t("This settles the installment and records one account expense.")}</p><p class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" data-payment-close>${t("Cancel")}</button><button type="submit" class="primary">${t("Mark paid")}</button></div></form>`;
   dialog.querySelectorAll("[data-payment-close]").forEach(button => button.onclick = () => dialog.close());
@@ -3188,7 +3181,7 @@ async function installmentPayment(id) {
       const values = Object.fromEntries(new FormData(form));
       await commit("installment", { ...record.data, paid: true, payment: { transactionId, accountId: values.accountId, category: values.category, date: values.paymentDate } }, id, false, record.version);
       dialog.close(); toast("Saved.");
-    } catch (error) { form.querySelector(".form-error").textContent = t(error.message); button.disabled = false; }
+    } catch (error) { showError(error); button.disabled = false; }
   };
   dialog.showModal();
 }
@@ -3201,7 +3194,7 @@ document.addEventListener('submit', event => {
   try {
     paymentFilters = normalizePaymentFilters(Object.fromEntries(new FormData(event.target)));
     paymentPage = 1; render();
-  } catch (error) { event.target.querySelector('[data-payment-filter-error]').textContent = message(error.message); }
+  } catch (error) { showError(error); }
 });
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);

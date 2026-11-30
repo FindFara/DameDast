@@ -5,6 +5,9 @@ import { renderPage } from '../src/DameDast.Web/wwwroot/ui.js';
 import { today } from '../src/DameDast.Web/wwwroot/finance.js';
 import { monthOf } from '../src/DameDast.Web/wwwroot/calendar.js';
 import { setLanguage, localizedNumber } from '../src/DameDast.Web/wwwroot/i18n.js';
+import {parseHTML} from 'linkedom';
+import {tehranParts} from '../src/DameDast.Web/wwwroot/organizer.js';
+import {dateInMonth,shiftMonth} from '../src/DameDast.Web/wwwroot/calendar.js';
 
 setLanguage('en');
 const accountId = crypto.randomUUID();
@@ -24,6 +27,10 @@ test('dashboard defaults to masked figures, including chart tooltips, pinned goa
   for(const value of [987654321+87654321,87654321,123456789,456789123,345678])
     assert.equal(html.includes(localizedNumber(value)),false,`Leaked ${value}`);
   assert.match(html,/Show amounts/);
+  const {document}=parseHTML(html);
+  assert.equal(document.querySelectorAll('[data-action="dashboard-privacy"]').length,1);
+  assert.ok(document.querySelector('.stats-grid .featured .stat-top [data-action="dashboard-privacy"]'));
+  assert.equal(document.querySelector('.overview-heading [data-action="dashboard-privacy"]'),null);
   assert.match(html,/Income: \*\*\*\*/);
 });
 test('showing figures reveals the same balances and hiding them again restores masking',()=>{
@@ -38,4 +45,19 @@ test('dashboard masking does not conceal amounts on other pages or counts and da
   const html=renderPage(context);
   assert.ok(html.includes('Private account'));
   assert.match(html,/1 accounts?/i);
+});
+
+test('dashboard uses the current Tehran month without a date label or picker and preserves reporting month choices',()=>{
+  const now='2026-11-21T21:00:00Z',month=monthOf(tehranParts(now).date),oldMonth=shiftMonth(month,-1);
+  const transaction=(date,amount,note)=>({id:crypto.randomUUID(),kind:'transaction',data:{accountId,type:'income',amount,category:'Salary',date,note}});
+  const c={...context,now,month:oldMonth,amountsVisible:true,records:[context.records[0],transaction(dateInMonth(month,1),54321,'current month entry'),transaction(dateInMonth(oldMonth,1),98765,'previous month entry')]};
+  const original=structuredClone(c),{document}=parseHTML(renderPage(c));
+  assert.equal(document.querySelector('.dashboard-period'),null);
+  assert.equal(document.querySelector('#month-picker,.dashboard-date,[data-month-control]'),null);
+  assert.ok(document.querySelector('.stats-grid .stat-card:nth-child(2) .amount').textContent.includes(localizedNumber(54321)));
+  assert.ok(document.documentElement.textContent.includes('current month entry'));
+  assert.equal(document.documentElement.textContent.includes('previous month entry'),false);
+  assert.deepEqual(c,original);
+  const reports=parseHTML(renderPage({...c,page:'reports'})).document;
+  assert.equal(reports.querySelector('#month-picker').getAttribute('value'),oldMonth);
 });

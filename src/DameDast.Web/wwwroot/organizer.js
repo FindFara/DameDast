@@ -175,6 +175,8 @@ export function organizerReport(records, now = new Date()) {
         add(r, o.occurrence, d.title, "reminder", "/#reminders", o.dueAt);
     } else if(r.kind==="note" && d.status!=="trashed" && d.reminder){
       for(const o of reminderOccurrences(d.reminder,now)) add(r,o.occurrence,d.title||d.reminder.title,"note",`/#note/${r.id}`,o.dueAt);
+    } else if (r.kind === 'locked' && !d.released && d.releaseDate && d.releaseDate <= today) {
+      add(r,d.releaseDate+'T00:00',d.name,'locked','/#assets',new Date(tehranInstant(d.releaseDate,'00:00')).toISOString());
     } else if (
       r.kind === "installment" &&
       !d.paid &&

@@ -82,7 +82,8 @@ test('weekly drafts survive week switches and reopening; failed saves keep title
   ui.selectWeek('2026-11-27');assert.equal(ui.dialog.querySelector('[data-week-title="0"]').value,'DDD');
   ui.close(); ui=new LearningWeekController(options);ui.open('2026-11-27');
   assert.equal(ui.dialog.querySelector('[data-week-title="0"]').value,'DDD');
-  await ui.submit();assert.equal(ui.dialog.open,true);assert.match(ui.dialog.querySelector('.form-error').textContent,/Save failed/);
+  await ui.submit();assert.equal(ui.dialog.open,true);assert.match(document.querySelector('#toast .feedback-message').textContent,/Save failed/);
+  assert.equal(ui.dialog.querySelector('.form-error').textContent,'');
   fail=false;await Promise.all([ui.submit(),ui.submit()]);
   assert.equal(calls,2);assert.equal(records.length,1);assert.equal(ui.dialog.open,false);
   assert.equal(values.has(ui.key()),false);

@@ -48,7 +48,7 @@ public static class OrganizerRules
     }
 
     private static bool IsNotificationSource(string kind) => kind is
-        "reminder" or "installment" or "externalSnapshot" or "goal" or "note" or
+        "reminder" or "installment" or "externalSnapshot" or "goal" or "note" or "locked" or
         "transaction" or "calendarEvent" or "monthlyExpense" or "developmentEntry";
 
     private static bool IsCheckReceipt(string kind, string key) =>
