@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import {cell,tableMarkup,collectionTable,collectionMetric,collectionMetrics,collectionActions} from './collection-ui.js';
 import {assetDashboardPage} from "./asset-dashboard-ui.js";
 import { paymentsPage } from "./finance-collections.js";
@@ -421,7 +422,7 @@ function accounts(c) {
   const accounts=kind(c,'account'),transactions=txs(c),opening=accounts.reduce((n,a)=>n+a.data.openingBalance,0),current=accounts.reduce((n,a)=>n+balance(a,transactions),0);
   const stats=collectionMetrics([collectionMetric('Total balance',number(current,0,c),t('toman'),icon('accounts')),collectionMetric('Opening balance',number(opening,0,c),t('toman'),icon('wallet')),collectionMetric('Accounts',localizedNumber(accounts.length),t('All accounts'),icon('accounts'))]);
   const rows=accounts.map(a=>`<tr data-account-id="${a.id}">${cell('Account',`<div class="collection-name"><span class="asset-row-symbol">${icon('accounts')}</span><strong dir="auto">${dataText(c,a.data.name)}</strong></div>`)}${cell('Card number',`<bdi class="account-card-number" dir="ltr">${formatCardNumber(a.data.cardNumber)||'—'}</bdi>`)}${cell('Opening balance',number(a.data.openingBalance,0,c))}${cell('Balance',number(balance(a,transactions),0,c),'class="account-card-balance"')}${cell('Actions',`<div class="collection-actions">${collectionActions(a.id)}${actionButton('transfer','Transfer','','text-button')}</div>`)}</tr>`).join('');
-  return pageHeading(c,'Accounts','account')+stats+collectionTable('Accounts',['Account','Card number','Opening balance','Balance','Actions'],rows,{count:accounts.length,empty:'Add an account to start.'})+`<p class="small-note">${t('Transfers do not count as spending.')}</p>`;
+  return pageHeading(c,'Accounts','account')+stats+collectionTable('Accounts',['Account','Card number','Opening balance','Balance','Actions'],rows,{count:accounts.length,empty:'Add an account to start.'})+`${contextHelp(t('Transfers do not count as spending.'))}`;
 }
 function budgets(c) {
   const list=visibleBudgets(c.records,c.month),limit=list.reduce((n,b)=>n+b.data.limit,0),spent=list.reduce((n,b)=>n+spentForBudget(c.records,b),0);
@@ -452,7 +453,7 @@ function assets(c) {
   return assetDashboardPage(c,helpers);
 }
 function totalsHelp() {
-  return `<details class="help"><summary>${t("About totals")}</summary><p>${t("Trackers do not change account balances.")}</p></details>`;
+  return `${contextHelp(`<p>${t("Trackers do not change account balances.")}</p>`,{label:t("About totals"),html:true})}`;
 }
 function quoteTime(value) {
   const at = new Date(value),
@@ -535,7 +536,7 @@ function market(c) {
       const items = filtered.filter(i => i.category === category);
       return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${quoteCards(c,false,items)}</section>` : '';
     }).join('') || `<div class="panel empty">${t('No matching instruments.')}</div>`}</div>`
-  }<p class="small-note">${t("Each instrument shows its own source, unit and update time. Unavailable prices are never estimated.")}</p>`;
+  }${contextHelp(t("Each instrument shows its own source, unit and update time. Unavailable prices are never estimated."))}`;
 }
 function priceChart(c) {
   if (c.marketHistoryLoading) return empty("Loading");
@@ -691,7 +692,7 @@ export function editorFields(
   if (kindName === "budget")
     return (
       (d.month && d.calendar !== "persian"
-        ? `<p class="small-note">${t("Saving converts this budget to the selected Persian month.")}</p>`
+        ? `${contextHelp(t("Saving converts this budget to the selected Persian month."))}`
         : "") +
       selectField(
         "Category",
@@ -781,7 +782,7 @@ export function editorFields(
         "date",
         dateAttrs,
       ) +
-      note() + (editing && !d.released ? `<div class="locked-release-editor"><label class="locked-release-choice"><input type="checkbox" name="releaseNow" data-locked-release-toggle ${accountsList.length?'':'disabled'}><span>${t('Release to an account')}</span></label>${accountsList.length?`<fieldset data-locked-release-fields disabled hidden><label class="field">${t('Receiving account')}<select name="releaseAccountId" required><option value="">${t('Choose account')}</option>${accountsList.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('')}</select></label><p class="small-note">${t('Saving releases the full amount into this account as a transfer.')}</p></fieldset>`:`<p class="small-note">${t('Create an account before releasing this asset.')}</p>`}</div>` : '')
+      note() + (editing && !d.released ? `<div class="locked-release-editor"><label class="locked-release-choice"><input type="checkbox" name="releaseNow" data-locked-release-toggle ${accountsList.length?'':'disabled'}><span>${t('Release to an account')}</span></label>${accountsList.length?`<fieldset data-locked-release-fields disabled hidden><label class="field">${t('Receiving account')}<select name="releaseAccountId" required><option value="">${t('Choose account')}</option>${accountsList.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('')}</select></label>${contextHelp(t('Saving releases the full amount into this account as a transfer.'))}</fieldset>`:`${contextHelp(t('Create an account before releasing this asset.'))}`}</div>` : '')
     );
   return "";
 }

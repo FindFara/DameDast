@@ -1,3 +1,4 @@
+import {installContextHelp} from './context-help.js';
 import {validateLockedRelease,checkLockedReleaseChange} from "./locked-assets.js";
 import { portfolioHistorySymbols } from "./asset-dashboard.js";
 import { openMarketRequest } from "./market-request.js";
@@ -146,6 +147,7 @@ import { createPageViewTracker } from "./page-views.js";
 const trackPageView = createPageViewTracker();
 migrateLegacyPreferences();
 const $ = (selector) => document.querySelector(selector);
+installContextHelp(document, (label, content) => notify(label, content));
 const profileMenu = new ProfileMenu($("#profile-button"), $("#profile-menu"));
 let connectedFilter = "all";
 const financeFilters = { installments:"all", assets:"all" };

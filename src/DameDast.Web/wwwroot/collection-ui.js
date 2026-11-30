@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import { t, localizedNumber } from './i18n.js';
 import { escapeHtml as esc } from './finance.js';
 
@@ -9,7 +10,7 @@ export function collectionTable(title,headers,rows,{caption='Amounts in toman',c
   return `<section class="asset-dash-panel collection-table-panel ${className}"><div class="asset-panel-heading"><div><h2>${t(title)}</h2>${caption?`<small class="asset-table-unit">${t(caption)}</small>`:''}</div>${count!==null?`<small>${localizedNumber(count)} ${t('Rows')}</small>`:''}</div>${tableMarkup(headers,rows,{empty})}</section>`;
 }
 export function collectionMetric(label,value,caption='',symbol='') {
-  return `<article class="asset-metric"><div><span>${t(label)}</span>${symbol}</div><strong>${value}</strong>${caption?`<small>${caption}</small>`:''}</article>`;
+  return `<article class="asset-metric"><div><span>${t(label)}</span>${symbol}</div><strong>${value}</strong>${caption?(caption===t('toman')?`<small>${caption}</small>`:contextHelp(caption)):''}</article>`;
 }
 export const collectionMetrics=items=>`<div class="asset-metrics collection-metrics" style="--metric-count:${items.length}">${items.join('')}</div>`;
 const glyphs={edit:'<path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/>',trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v6m4-6v6"/>'};

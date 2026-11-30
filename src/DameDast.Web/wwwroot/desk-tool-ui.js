@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import { marketChoices, selectedMarketSymbols } from "./desk-markets.js";
 import { instruments } from "./market-catalog.js";
 import { t, getLanguage, localizedNumber, numberLocale } from "./i18n.js";
@@ -18,7 +19,7 @@ export function toolOptionFields(type, options = {}) {
     return `<fieldset class="desk-market-options"><legend>${t('Selected prices')}</legend><p>${t('Choose between 1 and 8 prices.')}</p>${marketChoices.map(symbol=>{const instrument=instruments.find(i=>i.symbol===symbol);return `<label><input type="checkbox" name="market-${symbol}" ${selected.includes(symbol)?'checked':''}><span>${esc(getLanguage()==='fa'?instrument.nameFa:instrument.name)}</span><small dir="ltr">${symbol}</small></label>`;}).join('')}</fieldset>`;
   }
   if (type === "shortcut") return select("shortcutPage", "Destination", Object.entries(shortcutPages), options.page || "notes");
-  if (type === "image") return `<label class="field">${t("Photo")}<input data-desk-image-input type="file" accept="image/png,image/jpeg,image/webp"></label><p class="small-note">${t("Up to 4 photos. Each file up to 5 MB; photos are resized before saving.")}</p>${options.imageData ? `<img class="desk-image-draft" src="${esc(options.imageData)}" alt="">` : ""}<label class="field">${t("Description")}<input name="toolDescription" maxlength="200" value="${esc(options.description || "")}" dir="auto"></label>`;
+  if (type === "image") return `<label class="field">${t("Photo")}<input data-desk-image-input type="file" accept="image/png,image/jpeg,image/webp"></label>${contextHelp(t("Up to 4 photos. Each file up to 5 MB; photos are resized before saving."))}${options.imageData ? `<img class="desk-image-draft" src="${esc(options.imageData)}" alt="">` : ""}<label class="field">${t("Description")}<input name="toolDescription" maxlength="200" value="${esc(options.description || "")}" dir="auto"></label>`;
   if (type === "link") return `<label class="field">${t("Website address")}<input name="toolUrl" type="url" placeholder="https://example.com" value="${esc(options.url || "")}" maxlength="2000" required dir="ltr"></label><label class="field">${t("Description")}<input name="toolDescription" maxlength="200" value="${esc(options.description || "")}" dir="auto"></label>`;
   if (type === "plainCalendar") return select("toolCalendar", "Calendar system", [["persian", "Solar Hijri"], ["gregory", "Gregorian"]], options.calendar || "persian");
   if (type === "clock") return select("toolClockStyle", "Clock style", [["digital", "Digital"], ["analog", "Analog"]], options.clockStyle || "digital") + select("toolTimeZone", "Time zone", [["local", "Device time"], ["Asia/Tehran", "Tehran"], ["UTC", "UTC"]], options.timeZone || "local");

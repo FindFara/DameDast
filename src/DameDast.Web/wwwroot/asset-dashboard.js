@@ -1,3 +1,4 @@
+import {balance} from './finance.js';
 import {instruments} from './market-catalog.js';
 import {decimalUnits,decimalText,marketValueCents} from './assets.js';
 import {tehranParts} from './organizer.js';
@@ -32,11 +33,20 @@ function allocationGroup(asset) {
   if(['stocks','funds'].includes(instrument?.category) || type==='equity')return 'stocks';
   return 'other';
 }
-export function portfolioAllocation(positions) {
+export function accountCashCents(records) {
+  const active=records.filter(record=>!record.deleted);
+  const transactions=active.filter(record=>record.kind==='transaction');
+  const total=active.filter(record=>record.kind==='account').reduce((sum,account)=>sum+BigInt(balance(account,transactions))*100n,0n);
+  return total>0n?total:0n;
+}
+export function portfolioAllocation(positions, cashCents) {
   const totals=new Map();
   for(const asset of positions)if(asset.valueCents>0n){
-    const group=allocationGroup(asset);totals.set(group,(totals.get(group)||0n)+asset.valueCents);
+    const group=allocationGroup(asset);
+    if(group==='cash' && cashCents!==undefined)continue;
+    totals.set(group,(totals.get(group)||0n)+asset.valueCents);
   }
+  if(cashCents>0n)totals.set('cash',cashCents);
   return allocationGroups.filter(([key])=>totals.has(key)).map(([key,label])=>({key,label,value:totals.get(key)}));
 }
 function assetValueObservations(asset,quotes=[],fx=[],days=30,now=new Date(),includeEarlier=false) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {unitValueCents,assetDashboardTotals,portfolioAllocation,assetValueHistory,portfolioValueHistory,portfolioHistorySymbols,recoveryProgress} from '../src/DameDast.Web/wwwroot/asset-dashboard.js';
+import {unitValueCents,assetDashboardTotals,portfolioAllocation,accountCashCents,assetValueHistory,portfolioValueHistory,portfolioHistorySymbols,recoveryProgress} from '../src/DameDast.Web/wwwroot/asset-dashboard.js';
 import {assetEntries} from '../src/DameDast.Web/wwwroot/assets.js';
 import {receivableEntries} from '../src/DameDast.Web/wwwroot/finance-collections.js';
 const a=(name,value,quantity='1',extra={})=>({name,quantity,valueCents:value,profitCents:null,costCents:0n,source:null,symbol:null,asOf:null,position:{lots:[],valuations:[]},...extra});
@@ -75,4 +75,21 @@ test('captured and persisted imports retain classification metadata through asse
  assert.deepEqual(portfolioAllocation(entries).map(g=>[g.key,g.value]),[['cash',5000n]]);
  const record={id:'saved',kind:'assetPosition',data:{name:'Renamed holding',sourceKey:'external',marketSymbol:null,lots:[],valuations:[],imported:{provider:'agah',assetType:'equity',symbol:'عیار',quantity:'1',valueToman:'75',lockedToman:null,observedAt:'2026-11-29T10:00:00Z',present:true}}};
  assert.deepEqual(portfolioAllocation(assetEntries([record],[],null,'2026-11-30T10:00:00Z')).map(g=>[g.key,g.value]),[['gold',7500n]]);
+});
+
+test('cash allocation uses current account balances once, after movements and internal transfers',()=>{
+ const account=(id,value)=>({id,kind:'account',data:{openingBalance:value}});
+ const transaction=(type,accountId,amount,extra={})=>({kind:'transaction',data:{type,accountId,amount,...extra}});
+ const records=[account('a',100),account('b',40),account('overdrawn',-20),{...account('deleted',999),deleted:true},
+   transaction('income','a',10),transaction('expense','a',5),transaction('transfer','a',20,{destinationId:'b'}),
+   {...transaction('income','a',999),deleted:true},transaction('income','missing-account',999)];
+ const original=structuredClone(records),cash=accountCashCents(records);
+ assert.equal(cash,12500n);assert.deepEqual(records,original);
+ const positions=[a('Captured cash',50000n,'1',{source:{assetType:'cash'}}),a('BTC',10000n,'1',{symbol:'BTC'})];
+ assert.deepEqual(portfolioAllocation(positions,cash).map(g=>[g.key,g.value]),[['crypto',10000n],['cash',12500n]]);
+ assert.deepEqual(portfolioAllocation(positions,0n).map(g=>g.key),['crypto']);
+ assert.equal(accountCashCents([account('debt',-10)]),0n);
+ assert.equal(accountCashCents([]),0n);
+ records.push(transaction('transfer','a',30,{lockedAssetId:'release'}));
+ assert.equal(accountCashCents(records),15500n);
 });

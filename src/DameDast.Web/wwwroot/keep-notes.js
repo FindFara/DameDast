@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import { showFeedback } from "./feedback.js";
 import { escapeHtml as e } from "./finance.js";
 import { getLanguage } from "./i18n.js";
@@ -1348,7 +1349,7 @@ export class NotePageController {
         )
         .join(
           "",
-        )}</select></label><label>${tr("Time zone", "منطقهٔ زمانی")}<input name="timeZone" required value="${e(tz)}" dir="ltr"/></label><p class="keep-reminder-hint">${this.context().session?.authenticated && this.context().session?.pushConfigured ? tr("Background notifications require notification permission in your account settings.", "اعلان پس‌زمینه به مجوز اعلان در تنظیمات حساب نیاز دارد.") : tr("In-app reminders are available. Background notifications require the connected server and notification permission.", "یادآور درون برنامه فعال است. اعلان پس‌زمینه به سرور متصل و مجوز اعلان نیاز دارد.")}</p><div class="keep-form-actions"><button type="submit">${tr("Save", "ذخیره")}</button><button type="button" data-remove-reminder>${tr("Remove reminder", "حذف یادآور")}</button></div><p role="status"></p></form>`,
+        )}</select></label><label>${tr("Time zone", "منطقهٔ زمانی")}<input name="timeZone" required value="${e(tz)}" dir="ltr"/></label>${contextHelp(this.context().session?.authenticated && this.context().session?.pushConfigured ? tr("Background notifications require notification permission in your account settings.", "اعلان پس‌زمینه به مجوز اعلان در تنظیمات حساب نیاز دارد.") : tr("In-app reminders are available. Background notifications require the connected server and notification permission.", "یادآور درون برنامه فعال است. اعلان پس‌زمینه به سرور متصل و مجوز اعلان نیاز دارد."))}<div class="keep-form-actions"><button type="submit">${tr("Save", "ذخیره")}</button><button type="button" data-remove-reminder>${tr("Remove reminder", "حذف یادآور")}</button></div><p role="status"></p></form>`,
       tr("Reminder", "یادآور"),
     );
     const f = dlg.querySelector("form");

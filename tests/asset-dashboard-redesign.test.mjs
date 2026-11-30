@@ -17,16 +17,20 @@ test('asset summaries combine restricted funds and show complete profit in the t
  assert.ok(metrics[0].querySelector('[data-action="dashboard-privacy"][aria-pressed="true"]'));
  assert.equal(document.querySelector('.asset-progress-panel,.asset-panel-note'),null);
  assert.doesNotMatch(document.querySelector('.assets-dashboard').textContent,/valued assets|Based on the latest recorded/);
- assert.equal(document.querySelector('[data-finance-filter]').getAttribute('aria-label'),'Asset type');
- assert.equal(document.querySelector('[data-finance-filter] option').textContent,'Asset type');
+ assert.equal(document.querySelector('[data-finance-filter]'),null);
+ assert.equal(document.querySelector('.asset-type-filter'),null);
+ assert.ok(metrics[0].querySelector('[data-context-help]'));
+ assert.ok(document.querySelector('.asset-holdings-title [data-context-help]'));
+ assert.equal(document.querySelector('.assets-dashboard > .small-note'),null);
  const incomplete=parseHTML(assetDashboardPage({...context,records:[position(0,false),position(1)]},helpers)).document;
  assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/—/);
- assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/Record purchase costs/);
+ assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('template').innerHTML,/Record purchase costs/);
 });
 
 test('allocation shows five translated asset classes in bordered cards and a thick blue ring',()=>{
  const symbols=['USD','GOLD','METHGHAL','FOOLAD','FEMELI','BTC','USDT',null];
  const holdings=symbols.map((symbol,i)=>{const r=position(i);r.data.marketSymbol=symbol;if(!symbol)r.data.name='وجه نقد';return r;});
+ holdings.push({id:'cash-account',kind:'account',data:{name:'Bank account',openingBalance:500}});
  setLanguage('fa');const {document}=parseHTML(assetDashboardPage({...context,records:holdings},helpers));
  const panel=document.querySelector('.asset-allocation-slot'),cards=[...panel.querySelectorAll('.asset-allocation-item')];
  assert.deepEqual(cards.map(e=>e.querySelector('span span').textContent),['دلار','طلا','بورس','ارزهای دیجیتال','نقد']);
@@ -44,4 +48,17 @@ test('the asset eye masks money in cards, tables, legends and SVG annotations',(
  for(const value of ['726','601','401','300.00','301.00'])assert.equal(document.querySelector('.assets-dashboard').textContent.includes(value),false,`Leaked monetary value ${value}`);
  for(const e of document.querySelectorAll('svg title'))assert.doesNotMatch(e.textContent,/toman/);
  assert.match(document.querySelector('.asset-value-chart').textContent,/Amount hidden/);
+});
+
+test('removing the type picker also ignores old filters and cash comes from every account',()=>{
+ setLanguage('en');
+ const account=(id,value)=>({id,kind:'account',data:{name:id,openingBalance:value}});
+ const full={...context,records:[...records,account('one',100),account('two',200)]};
+ const filtered=parseHTML(assetDashboardPage({...full,financeType:'locked'},helpers)).document;
+ assert.equal(filtered.querySelectorAll('tr[data-finance-type="assetPosition"]').length,2);
+ const cash=[...filtered.querySelectorAll('.asset-allocation-item')].find(e=>e.textContent.includes('Cash assets'));
+ assert.match(cash.textContent,/300/);
+ assert.equal(filtered.querySelector('[data-finance-filter]'),null);
+ const source=filtered.querySelector('.asset-holdings-title template').innerHTML;
+ assert.match(source,/releasing it transfers the amount/);
 });

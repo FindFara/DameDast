@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import { chevronIcon } from "./ui-icons.js";
 import { notificationOptions } from "./notification-preferences.js";
 import { dashboardSettings } from "./dashboard-settings-ui.js";
@@ -9,7 +10,7 @@ import { escapeHtml as esc } from "./finance.js";
 import { preferences, calendarVisibilityOptions } from "./preferences.js";
 import { holidayData } from "./holidays.js";
 export function info(label, text) {
-  return `<details class="setting-info"><summary aria-label="${esc(t("About") + " " + t(label))}" title="${esc(t("More info"))}">i</summary><p role="note">${esc(t(text))}</p></details>`;
+  return contextHelp(t(text), {label:t("About")+" "+t(label)});
 }
 const row = (label, help, control) =>
   `<div class="setting-row"><div class="setting-label"><label>${t(label)}</label>${info(label, help)}</div><div class="setting-control">${control}</div></div>`;

@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import { t, getLanguage, localizedNumber, numberLocale } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
 import { solarText, faMonths, enMonths, jalaliParts } from "./calendar.js";
@@ -136,5 +137,5 @@ export function plannerPage(c) {
          `<button class="planner-unscheduled" data-planner-action="schedule-task" data-id="${note.id}" data-task-id="${item.id}"><span dir="auto">${esc(item.text)}</span><small>${t("Schedule")}</small></button>`,
      )
      .join("") || `<p class="small-note">${t("All tasks have a date.")}</p>`
- }</section><p class="planner-source small-note">${t("Local holiday calendar")} · ${t("Available through")} ${new Intl.NumberFormat(numberLocale(),{useGrouping:false}).format(holidayData.years.at(-1))}${calendarParts(state.date,"persian").year>1405 ? `<small>${t("Future lunar holidays are estimates and may shift by one day.")}</small>` : ""}${range.days.some(d=>!holidayData.years.includes(jalaliParts(d).year)) ? `<strong>${t("Holiday data is unavailable outside the listed years.")}</strong>` : ""}</p></aside></div></section>`;
+ }</section><p class="planner-source small-note">${t("Local holiday calendar")} · ${t("Available through")} ${new Intl.NumberFormat(numberLocale(),{useGrouping:false}).format(holidayData.years.at(-1))}${calendarParts(state.date,"persian").year>1405 ? `${contextHelp(t("Future lunar holidays are estimates and may shift by one day."))}` : ""}${range.days.some(d=>!holidayData.years.includes(jalaliParts(d).year)) ? `<strong>${t("Holiday data is unavailable outside the listed years.")}</strong>` : ""}</p></aside></div></section>`;
 }

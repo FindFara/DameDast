@@ -1552,3 +1552,5 @@ Object.assign(fa, {
 Object.assign(fa, { Fandoghi:'فندقی', 'Call Fandoghi home':'فندقی را به خانه صدا کن', 'Send Fandoghi home':'فندقی، برو خانه و قایم شو', 'Call Fandoghi outside':'فندقی، بیا بیرون' });
 
 Object.assign(fa, { 'Dollar assets':'دلار', 'Gold assets':'طلا', 'Stock market':'بورس', 'Cryptocurrencies':'ارزهای دیجیتال', 'Cash assets':'نقد' });
+
+Object.assign(fa, {'Cash includes the current balance of all your accounts. Captured cash rows are replaced by this account total.':'نقد شامل موجودی فعلی همهٔ حساب‌هاست. ردیف‌های نقدِ دریافت‌شده از منابع، با این مجموع حساب‌ها جایگزین می‌شوند.'});

@@ -1,3 +1,4 @@
+import {contextHelp} from './context-help.js';
 import {cell,collectionTable,collectionMetric,collectionMetrics} from './collection-ui.js';
 import { preferences } from "./preferences.js";
 import { enabledNotificationReport } from "./notification-preferences.js";
@@ -81,7 +82,7 @@ function reminderCards(c) {
       })
       .join("") ||
     (linkedCards?"":`<section class="panel empty">${t("No personal reminders yet.")}${button("add", "New reminder", 'data-kind="reminder"', "primary")}</section>`)
-  }${linkedCards}</div><p class="small-note">${t("Each reminder follows its displayed time zone. Push reminders need your .NET server and notification permission.")}</p>`;
+  }${linkedCards}</div>${contextHelp(t("Each reminder follows its displayed time zone. Push reminders need your .NET server and notification permission."))}`;
 }
 export function organizerTab(page) {
   return page === "goals"
@@ -178,7 +179,7 @@ export function organizerEditorFields(kind, d) {
         'inputmode="numeric"',
       ) +
       dateControl("End date (optional)", "endDate", d.endDate || "", false) +
-      `<label class="checkbox-field"><input name="pinned" type="checkbox" ${d.pinned ? "checked" : ""}>${t("Pin to dashboard")}</label><label class="checkbox-field"><input name="completed" type="checkbox" ${d.completed ? "checked" : ""}>${t("Completed")}</label><p class="small-note">${t("Add up to 12 times, separated by commas. Monthly repeats use the Persian calendar.")}</p>`
+      `<label class="checkbox-field"><input name="pinned" type="checkbox" ${d.pinned ? "checked" : ""}>${t("Pin to dashboard")}</label><label class="checkbox-field"><input name="completed" type="checkbox" ${d.completed ? "checked" : ""}>${t("Completed")}</label>${contextHelp(t("Add up to 12 times, separated by commas. Monthly repeats use the Persian calendar."))}`
     );
   return null;
 }
