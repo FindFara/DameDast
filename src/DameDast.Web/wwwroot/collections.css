@@ -312,3 +312,11 @@
 
 #view .assets-dashboard .asset-metric .amounts-toggle { color:#fff; }
 #view .assets-dashboard .asset-metric .asset-percent-badge { background:#ffffff20; color:#fff; }
+
+/* Weekly agenda keeps the supplied muted status artwork. */
+#view .collection-overview .weekly-agenda-item { background-color: #414141; background-image: url('/card-gray.webp'); background-size: cover; background-position: center; background-repeat: no-repeat; color: #fff; border-color: #ffffff30; }
+#view .collection-overview .weekly-agenda-item.is-done { background-color: #046a3d; background-image: url('/card-green.webp'); }
+#view .collection-overview .weekly-agenda-item.is-overdue { background-color: #8b0726; background-image: url('/card-red.webp'); }
+#view .collection-overview .weekly-agenda-item :is(strong,.weekly-agenda-kind,.weekly-agenda-state) { color: #fff; }
+#view .collection-overview .weekly-agenda-item .weekly-agenda-kind { color: #ffffffcf; }
+#view .collection-overview .weekly-agenda-item.is-habit { border-inline-start-color: var(--agenda-habit-color); }
