@@ -24,14 +24,17 @@ test('asset summaries combine restricted funds and show complete profit in the t
  assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/Record purchase costs/);
 });
 
-test('allocation is a thick segmented blue ring with five ranked cards and the remaining value grouped',()=>{
- setLanguage('en');const {document}=parseHTML(assetDashboardPage({...context,records:Array.from({length:8},(_,i)=>position(i))},helpers));
+test('allocation shows five translated asset classes in bordered cards and a thick blue ring',()=>{
+ const symbols=['USD','GOLD','METHGHAL','FOOLAD','FEMELI','BTC','USDT',null];
+ const holdings=symbols.map((symbol,i)=>{const r=position(i);r.data.marketSymbol=symbol;if(!symbol)r.data.name='وجه نقد';return r;});
+ setLanguage('fa');const {document}=parseHTML(assetDashboardPage({...context,records:holdings},helpers));
  const panel=document.querySelector('.asset-allocation-slot'),cards=[...panel.querySelectorAll('.asset-allocation-item')];
- assert.equal(cards.length,6);assert.deepEqual(cards.map(e=>e.querySelector('span span').textContent),['Holding 7','Holding 6','Holding 5','Holding 4','Holding 3','Other assets']);
- assert.equal(panel.querySelectorAll('.asset-percent-badge').length,6);assert.equal(panel.querySelector('.asset-donut-center'),null);
- const slices=panel.querySelectorAll('circle[stroke-linecap="butt"]');assert.equal(slices.length,6);
+ assert.deepEqual(cards.map(e=>e.querySelector('span span').textContent),['دلار','طلا','بورس','ارزهای دیجیتال','نقد']);
+ assert.equal(panel.querySelectorAll('.asset-percent-badge').length,5);assert.equal(panel.querySelector('.asset-donut-center'),null);
+ const slices=panel.querySelectorAll('circle[stroke-linecap="butt"]');assert.equal(slices.length,5);
  assert.equal(slices[0].getAttribute('stroke'),'#0096ff');assert.equal(slices[0].getAttribute('stroke-width'),'20');
  assert.ok([...slices].every(e=>Number(e.getAttribute('stroke-dasharray').split(' ')[0])>=0));
+ assert.doesNotMatch(panel.textContent,/Holding|Other assets/);assert.match(panel.querySelector('svg title').textContent,/دلار/);
 });
 
 test('the asset eye masks money in cards, tables, legends and SVG annotations',()=>{

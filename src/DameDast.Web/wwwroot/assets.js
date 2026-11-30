@@ -167,6 +167,8 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
         if (!reclassified.has(assetSourceKey(s,item))&&!stored.has(assetSourceKey(s,item))) sources.push({
           key: assetSourceKey(s, item),
           name: item.label,
+          assetType: item.assetType,
+          symbol: item.symbol,
           quantity: item.quantity,
           value: item.valueToman,
           lockedValue: item.lockedToman,
@@ -174,7 +176,7 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
           source: s.provider,
           marketSymbol: inferredSymbol(item),
         });
-  for(const r of positions)if(r.data.imported){const i=r.data.imported;sources.push({key:r.data.sourceKey,name:r.data.name,quantity:i.quantity,value:i.valueToman,lockedValue:i.lockedToman,asOf:i.observedAt,source:i.provider,marketSymbol:r.data.marketSymbol});}
+  for(const r of positions)if(r.data.imported){const i=r.data.imported;sources.push({key:r.data.sourceKey,name:r.data.name,quantity:i.quantity,value:i.valueToman,lockedValue:i.lockedToman,asOf:i.observedAt,source:i.provider,assetType:i.assetType,symbol:i.symbol,marketSymbol:r.data.marketSymbol});}
   for (const r of records.filter(
     (r) => !r.deleted && r.kind === "locked" && !r.data.released,
   ))

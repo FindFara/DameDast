@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {unitValueCents,assetDashboardTotals,portfolioAllocation,assetValueHistory,portfolioValueHistory,portfolioHistorySymbols,recoveryProgress} from '../src/DameDast.Web/wwwroot/asset-dashboard.js';
+import {assetEntries} from '../src/DameDast.Web/wwwroot/assets.js';
 import {receivableEntries} from '../src/DameDast.Web/wwwroot/finance-collections.js';
 const a=(name,value,quantity='1',extra={})=>({name,quantity,valueCents:value,profitCents:null,costCents:0n,source:null,symbol:null,asOf:null,position:{lots:[],valuations:[]},...extra});
 test('unit values divide fixed-precision amounts, preserve fractional holdings and avoid zero-quantity prices',()=>{
@@ -11,9 +12,15 @@ test('overview separates frozen capture amounts, tracked locked funds and unpaid
  const tracked=[{kind:'locked',amount:50},{kind:'receivable',amount:40}];const stats=assetDashboardTotals(positions,tracked);
  assert.equal(stats.total,19000n);assert.equal(stats.available,7500n);assert.equal(stats.locked,7500n);assert.equal(stats.receivables,4000n);assert.equal(stats.profit,3000n);assert.equal(stats.known,1);assert.equal(stats.valued,1);
 });
-test('allocations group matching symbols and roll up smaller assets without losing their value',()=>{
- const entries=[a('One',100n,'1',{symbol:'BTC'}),a('Two',200n,'1',{symbol:'BTC'}),...Array.from({length:7},(_,i)=>a('Asset '+i,BigInt(i+1)))];const groups=portfolioAllocation(entries);
- assert.equal(groups.length,6);assert.equal(groups[0].value,300n);assert.equal(groups.reduce((s,g)=>s+g.value,0n),328n);
+test('allocation combines holdings into dollar, gold, stock market, crypto and cash groups',()=>{
+ const entries=[a('Dollar reserve',100n,'1',{symbol:'USD'}),a('دلار',200n),
+  a('مثقال',300n,'1',{symbol:'METHGHAL'}),a('صندوق عیار',400n,'1',{source:{assetType:'equity',symbol:'عیار'}}),a('طلا',500n,'1',{symbol:'GOLD'}),
+  a('فولاد',600n,'1',{symbol:'FOOLAD'}),a('سهم جدید',700n,'1',{source:{assetType:'equity'}}),
+  a('BTC',800n,'1',{symbol:'BTC'}),a('USDT',900n,'1',{symbol:'USDT'}),a('New crypto',1000n,'1',{source:{assetType:'crypto'}}),
+  a('مانده',1100n,'1',{source:{assetType:'cash'}}),a('وجه نقد',1200n),a('Zero',0n),a('Unknown',null)];
+ const original=structuredClone(entries),groups=portfolioAllocation(entries);
+ assert.deepEqual(groups.map(g=>[g.key,g.value]),[['dollar',300n],['gold',1200n],['stocks',1300n],['crypto',2700n],['cash',2300n]]);
+ assert.equal(groups.reduce((s,g)=>s+g.value,0n),7800n);assert.deepEqual(entries,original);
 });
 test('released assets leave current totals while recovery progress includes completed repayments and releases',()=>{
  const records=[{id:'r',kind:'receivable',data:{amount:100,returned:25}},{id:'l',kind:'locked',data:{amount:60,released:false}},{id:'done',kind:'locked',data:{amount:40,released:true}},{id:'d',kind:'locked',deleted:true,data:{amount:500,released:false}}];
@@ -56,10 +63,16 @@ test('portfolio history requests every eligible symbol and only one USD conversi
  assert.deepEqual(portfolioHistorySymbols([position('GOLD'),position('BTC'),position('ETH'),position('BTC'),position('UNKNOWN'),a('Manual',100n)]),['GOLD','BTC','ETH','USD']);
 });
 
-test('exactly six asset groups show the five largest and one Other group',()=>{
- const entries=Array.from({length:6},(_,i)=>a('Asset '+i,BigInt(i+1)*100n));
- const groups=portfolioAllocation(entries);
- assert.deepEqual(groups.map(g=>g.label),['Asset 5','Asset 4','Asset 3','Asset 2','Asset 1','Other assets']);
- assert.equal(groups.at(-1).value,100n);assert.equal(groups.reduce((sum,g)=>sum+g.value,0n),2100n);
- assert.equal(portfolioAllocation(entries.slice(0,5)).some(g=>g.label==='Other assets'),false);
+test('allocation preserves unclassified values and uses source metadata for renamed imported holdings',()=>{
+ const groups=portfolioAllocation([a('Manual',99n),a('Silver',1n,'1',{symbol:'SILVER'}),a('Renamed',200n,'1',{position:{imported:{assetType:'equity',symbol:'عیار'}}}),a('Renamed USD',300n,'1',{source:{assetType:'crypto',symbol:'USDT'}})]);
+ assert.deepEqual(groups.map(g=>[g.key,g.value]),[['gold',200n],['crypto',300n],['other',100n]]);
+ assert.deepEqual(portfolioAllocation([]),[]);
+});
+
+test('captured and persisted imports retain classification metadata through asset entries',()=>{
+ const snapshot={provider:'agah',account:'Account',scope:'Portfolio',category:'assets',capturedAt:'2026-11-29T10:00:00Z',items:[{key:'cash',label:'Available balance',assetType:'cash',symbol:'IRR',quantity:null,valueToman:'50',lockedToman:null}]};
+ const entries=assetEntries([], [snapshot], null, '2026-11-30T10:00:00Z');
+ assert.deepEqual(portfolioAllocation(entries).map(g=>[g.key,g.value]),[['cash',5000n]]);
+ const record={id:'saved',kind:'assetPosition',data:{name:'Renamed holding',sourceKey:'external',marketSymbol:null,lots:[],valuations:[],imported:{provider:'agah',assetType:'equity',symbol:'عیار',quantity:'1',valueToman:'75',lockedToman:null,observedAt:'2026-11-29T10:00:00Z',present:true}}};
+ assert.deepEqual(portfolioAllocation(assetEntries([record],[],null,'2026-11-30T10:00:00Z')).map(g=>[g.key,g.value]),[['gold',7500n]]);
 });

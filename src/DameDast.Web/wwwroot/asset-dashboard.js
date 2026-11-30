@@ -13,11 +13,31 @@ export function assetDashboardTotals(positions,tracked) {
   const receivables=tracked.filter(r=>r.kind==='receivable').reduce((sum,r)=>sum+BigInt(r.amount)*100n,0n);
   return {total:holdings+locked-capturedLocked+receivables,holdings,available:holdings-capturedLocked,locked,receivables,profit,cost,known:known.length,valued:valued.length,count:positions.length};
 }
+const allocationGroups = [
+  ['dollar', 'Dollar assets'], ['gold', 'Gold assets'], ['stocks', 'Stock market'],
+  ['crypto', 'Cryptocurrencies'], ['cash', 'Cash assets'], ['other', 'Other assets'],
+];
+const normalizedAssetText = value => String(value || '').normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200f]/g,' ').trim().toUpperCase();
+function allocationGroup(asset) {
+  const source=asset.source, imported=asset.position?.imported;
+  const symbol=normalizedAssetText(asset.symbol || source?.symbol || imported?.symbol);
+  const instrument=instruments.find(i=>i.symbol===symbol);
+  const names=[asset.name,source?.name,symbol,instrument?.name,instrument?.nameFa].map(normalizedAssetText).join(' ');
+  const type=source?.assetType || imported?.assetType;
+  if(symbol==='USD')return 'dollar';
+  if(instrument?.category==='crypto' || type==='crypto')return 'crypto';
+  if(/(?:^|[^A-Z])USD(?:$|[^A-Z])|DOLLAR|دلار/.test(names))return 'dollar';
+  if(['GOLD','GOLD24','GOLD_MITHQAL','METHGHAL','MESGHAL','AYAR','TALA'].includes(symbol) || /(?:^|[\s_-])(?:GOLD|طلا|مثقال|عیار)(?:$|[\s_-])/.test(names))return 'gold';
+  if(type==='cash' || ['IRT','IRR','CASH','TOMAN','RIAL'].includes(symbol) || /(?:^|[\s_-])(?:CASH|نقد|نقدی|تومان|ریال)(?:$|[\s_-])/.test(names))return 'cash';
+  if(['stocks','funds'].includes(instrument?.category) || type==='equity')return 'stocks';
+  return 'other';
+}
 export function portfolioAllocation(positions) {
-  const groups=new Map();
-  for(const a of positions)if(a.valueCents>0n){const key=a.symbol||a.name,old=groups.get(key);if(old)old.value+=a.valueCents;else groups.set(key,{label:a.name,value:a.valueCents});}
-  const sorted=[...groups.values()].sort((a,b)=>a.value>b.value?-1:a.value<b.value?1:0);
-  return sorted.length>5?[...sorted.slice(0,5),{label:'Other assets',value:sorted.slice(5).reduce((sum,a)=>sum+a.value,0n)}]:sorted;
+  const totals=new Map();
+  for(const asset of positions)if(asset.valueCents>0n){
+    const group=allocationGroup(asset);totals.set(group,(totals.get(group)||0n)+asset.valueCents);
+  }
+  return allocationGroups.filter(([key])=>totals.has(key)).map(([key,label])=>({key,label,value:totals.get(key)}));
 }
 function assetValueObservations(asset,quotes=[],fx=[],days=30,now=new Date(),includeEarlier=false) {
   const end=new Date(now).getTime(),since=includeEarlier?-Infinity:end-days*86400000,points=new Map();

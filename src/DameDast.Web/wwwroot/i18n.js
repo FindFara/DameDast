@@ -1550,3 +1550,5 @@ Object.assign(fa, {
 });
 
 Object.assign(fa, { Fandoghi:'فندقی', 'Call Fandoghi home':'فندقی را به خانه صدا کن', 'Send Fandoghi home':'فندقی، برو خانه و قایم شو', 'Call Fandoghi outside':'فندقی، بیا بیرون' });
+
+Object.assign(fa, { 'Dollar assets':'دلار', 'Gold assets':'طلا', 'Stock market':'بورس', 'Cryptocurrencies':'ارزهای دیجیتال', 'Cash assets':'نقد' });
