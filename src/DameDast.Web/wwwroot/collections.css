@@ -294,3 +294,21 @@
 .assets-dashboard .asset-metric { container-type:inline-size; }
 .assets-dashboard .asset-metric > strong { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
 .assets-dashboard .asset-metric > strong > bdi { white-space:nowrap; font-size:clamp(10px,calc(200cqi / var(--asset-amount-length,12)),29px); }
+
+/* Dashboard and Assets summary cards retain the supplied reusable artwork. */
+#view .collection-overview .stats-grid > .stat-card,
+#view .assets-dashboard .asset-metrics > .asset-metric { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #075b98; color: #fff; border-color: transparent; }
+#view .collection-overview .stats-grid > .stat-card:nth-child(1), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(1) { background-image: url('/investment-gold.webp'); }
+#view .collection-overview .stats-grid > .stat-card:nth-child(2), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(2) { background-image: url('/investment-portfo.webp'); }
+#view .collection-overview .stats-grid > .stat-card:nth-child(3), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(3) { background-image: url('/investment-funds.webp'); }
+#view .collection-overview .stats-grid > .stat-card:nth-child(4), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(4) { background-image: url('/investment-smart.webp'); }
+#view .collection-overview .stats-grid > .stat-card :is(.stat-top,.amount,.stat-icon,.stat-foot,.unit),
+#view .assets-dashboard .asset-metrics > .asset-metric :is(span,strong,small,svg) { color: #fff; }
+#view .collection-overview .stats-grid > .stat-card :is(.stat-foot,.unit),
+#view .assets-dashboard .asset-metrics > .asset-metric > small { color: #ffffffcf; }
+#view .collection-overview .stat-card .amounts-toggle { color: #fff; border-color: #ffffff70; }
+#view .collection-overview .stat-card .amounts-toggle::before { border-color: #ffffff70; }
+#view .collection-overview .stat-card .amounts-toggle:hover { background: #ffffff14; }
+
+#view .assets-dashboard .asset-metric .amounts-toggle { color:#fff; }
+#view .assets-dashboard .asset-metric .asset-percent-badge { background:#ffffff20; color:#fff; }
