@@ -55,3 +55,11 @@ test('portfolio history requests every eligible symbol and only one USD conversi
  const position=symbol=>a(symbol,null,'1',{symbol,position:{lots:[{quantity:'1',boughtOn:'2026-11-20'}],valuations:[]}});
  assert.deepEqual(portfolioHistorySymbols([position('GOLD'),position('BTC'),position('ETH'),position('BTC'),position('UNKNOWN'),a('Manual',100n)]),['GOLD','BTC','ETH','USD']);
 });
+
+test('exactly six asset groups show the five largest and one Other group',()=>{
+ const entries=Array.from({length:6},(_,i)=>a('Asset '+i,BigInt(i+1)*100n));
+ const groups=portfolioAllocation(entries);
+ assert.deepEqual(groups.map(g=>g.label),['Asset 5','Asset 4','Asset 3','Asset 2','Asset 1','Other assets']);
+ assert.equal(groups.at(-1).value,100n);assert.equal(groups.reduce((sum,g)=>sum+g.value,0n),2100n);
+ assert.equal(portfolioAllocation(entries.slice(0,5)).some(g=>g.label==='Other assets'),false);
+});

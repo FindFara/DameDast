@@ -56,7 +56,7 @@ test('past locked assets remain in reminders until read or released and follow e
  assert.equal(lockedAssetOverdue({releaseDate:'2026-11-30'},tehranParts(now).date),false);
 });
 
-test('editing exposes account release, overdue rows are marked and sidebar panels share one stack',()=>{
+test('editing exposes account release, overdue rows are marked and status remains in the side stack without the removed performance panel',()=>{
  setLanguage('en');
  const fields=parseHTML(editorFields('locked',locked.data,[[account.id,'Account']],null,true)).document;
  assert.ok(fields.querySelector('[data-locked-release-toggle]'));
@@ -64,7 +64,8 @@ test('editing exposes account release, overdue rows are marked and sidebar panel
  assert.equal(parseHTML(editorFields('locked',locked.data,[],null,false)).document.querySelector('[data-locked-release-toggle]'),null);
  const {document}=parseHTML(assetDashboardPage({records:[account,locked],space:'guest',now:'2026-11-30T10:00:00Z'},{pageHeading:()=>'',icon:()=>'<svg></svg>'}));
  assert.ok(document.querySelector('tr.locked-overdue .locked-overdue-label'));
- assert.equal(document.querySelectorAll('.asset-side-stack > .asset-status-slot,.asset-side-stack > .asset-progress-panel').length,2);
+ assert.ok(document.querySelector('.asset-side-stack > .asset-status-slot'));
+ assert.equal(document.querySelector('.asset-progress-panel'),null);
  assert.match(document.querySelector('.asset-holdings-table thead').textContent,/Total value \(toman\)/);
  assert.equal(document.querySelector('.asset-holdings-panel .asset-table-unit'),null);
 });

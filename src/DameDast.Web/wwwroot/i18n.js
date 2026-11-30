@@ -1541,3 +1541,12 @@ Object.assign(fa, {
 Object.assign(fa, {'Creating an asset does not change account balances; releasing it transfers the amount to your account.':'ثبت دارایی موجودی حساب‌ها را تغییر نمی‌دهد؛ آزادسازی، مبلغ را به حساب انتخابی منتقل می‌کند.'});
 
 Object.assign(fa, { Turquoise: "فیروزه‌ای", Purple: "بنفش", "Dark blue": "آبی تیره", Blue: "آبی", Gray: "خاکستری", Default: "پیش‌فرض" });
+
+Object.assign(fa, {
+ 'My total asset value':'ارزش کل دارایی من', 'Asset type':'نوع دارایی',
+ 'Overall profit / loss':'سود یا زیان کلی', 'Locked assets and receivables':'بلوکه‌شده و طلب‌ها',
+ 'Funds awaiting release or repayment':'در انتظار آزادسازی یا بازپرداخت',
+ 'Record purchase costs for all assets to see overall profit or loss.':'برای نمایش سود یا زیان کلی، بهای خرید همهٔ دارایی‌ها را ثبت کن.'
+});
+
+Object.assign(fa, { Fandoghi:'فندقی', 'Call Fandoghi home':'فندقی را به خانه صدا کن', 'Send Fandoghi home':'فندقی، برو خانه و قایم شو', 'Call Fandoghi outside':'فندقی، بیا بیرون' });

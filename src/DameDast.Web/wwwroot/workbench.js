@@ -64,7 +64,7 @@ export function legacyStandardSize(type) {
   return { width: 4, height: ["plainCalendar", "calculator", "keyGenerator", "allocation"].includes(type) ? 3 : 2 };
 }
 export function standardSize(type) {
-  if (type === "shortcut") return { width: 2, height: 2 };
+  if (["shortcut", "pet"].includes(type)) return { width: 2, height: 2 };
   const previous = legacyStandardSize(type);
   return { width: previous.width * 2, height: previous.height * 2 };
 }
@@ -189,6 +189,24 @@ export function packStandardWidgets(widgets, columns = DESK_COLUMNS) {
   }
   return result;
 }
+function normalizePetHomes(layout) {
+  const petIds=new Set(layout.widgets.filter(widget=>widget.type==='pet').map(widget=>widget.id));
+  if(!petIds.size)return layout;
+  const compact=(items,columns,rows)=>{
+    const widgets=items.map(item=>({...item}));
+    for(let i=0;i<widgets.length;i++){
+      const widget=widgets[i];if(!petIds.has(widget.id))continue;
+      const next={...widget,width:2,height:2,x:Math.min(widget.x,columns-2),y:Math.min(widget.y,rows-2)};
+      const grid={columns,rows,widgets};
+      if(!canPlace(grid,next,widget.id))Object.assign(next,firstFreeSpace({...grid,widgets:widgets.filter(w=>w.id!==widget.id)},2,2));
+      widgets[i]=next;
+    }
+    return widgets;
+  };
+  const widgets=compact(layout.widgets,DESK_COLUMNS,MAX_DESK_ROWS);
+  const deviceLayouts=layout.deviceLayouts?Object.fromEntries(Object.entries(layout.deviceLayouts).map(([device,positions])=>[device,compact(positions,device==='phone'?8:16,MAX_DESK_ROWS*3)])):layout.deviceLayouts;
+  return {...layout,widgets,deviceLayouts,rows:Math.max(layout.rows,...widgets.map(w=>w.y+w.height))};
+}
 export function standardWorkbench(layout, includeLegacyTools = true) {
   validateWorkbench(layout);
   layout = { ...layout, widgets: layout.widgets.filter(widget => widget.type !== "canvas" && !(widget.type === "shortcut" && widget.options?.page === "canvas")) };
@@ -204,7 +222,7 @@ export function standardWorkbench(layout, includeLegacyTools = true) {
   }
   const migrated=layout.version!==3 || widgets.some((w,i)=>w.width!==ordered[i]?.width || w.height!==ordered[i]?.height);
   const packed = migrated?packStandardWidgets(widgets):widgets;
-  return validateWorkbench({ ...layout, version:3, columns:DESK_COLUMNS, rows:Math.max(DESK_ROWS,layout.version===3?layout.rows:0,...packed.map(widget=>widget.y+widget.height)), widgets:packed });
+  return validateWorkbench(normalizePetHomes({ ...layout, version:3, columns:DESK_COLUMNS, rows:Math.max(DESK_ROWS,layout.version===3?layout.rows:0,...packed.map(widget=>widget.y+widget.height)), widgets:packed }));
 }
 export function resizeWorkbenchWidget(layout, id, width, height, x = undefined) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || width > DESK_COLUMNS || height < 1 || height > DESK_ROWS)

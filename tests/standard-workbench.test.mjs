@@ -49,3 +49,12 @@ test('the fine grid doubles both axes, preserves old widget footprints, and keep
   for(const [width,height]of[[0,2],[25,2],[2,13],[1.5,3]])assert.throws(()=>resizeWorkbenchWidget(resized,migrated.widgets[0].id,width,height));
   for(const device of['phone','tablet','desktop']){const view=deviceWorkbench(resized,device);assert.equal(view.widgets[0].height,5);assert.equal(view.widgets[0].width,7);for(const a of view.widgets)for(const b of view.widgets)if(a!==b)assert.equal(overlaps(a,b),false);}
 });
+
+test('three-row note widgets preserve the full escaped body beyond the former preview cutoff',()=>{
+  const layout=defaultWorkbench(),widget=layout.widgets.find(w=>w.type==='notes');
+  const resized=resizeWorkbenchWidget(layout,widget.id,8,3);
+  const body='یادداشت بلند برای خواندن در میز کار. '.repeat(12)+'پایان متن <img src=x onerror=alert(1)>';
+  const html=workbenchPage({records:[{kind:'workbench',data:resized},{id:id(),kind:'note',data:{title:'یادداشت',body,updatedOn:'2026-11-30'}}],space:'guest',now:'2026-11-30T12:00:00Z',connectedSnapshots:[]},icon);
+  assert.match(html,/desk-widget-notes/);assert.ok(html.includes('پایان متن'));
+  assert.ok(html.includes('&lt;img'));assert.equal(html.includes('<img src=x'),false);
+});

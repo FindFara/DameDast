@@ -271,3 +271,15 @@ body.workbench-fullscreen .desk-home { position: relative; width: 100%; max-widt
 .desk-background-swatch { height:54px; border-radius:12px; background:var(--surface-soft) center / cover; border:2px solid var(--border); }
 .desk-background-picker input:checked + .desk-background-swatch { outline:2px solid var(--accent); outline-offset:2px; }
 .desk-background-picker input:focus-visible + .desk-background-swatch { outline:3px solid var(--ink); outline-offset:3px; }
+
+/* Notes remain readable in a three-row card; long text scrolls inside the card. */
+.desk-home .desk-widget-notes { container:desk-notes / size; }
+.desk-home .desk-widget-notes .desk-card-body { padding:min(12px,8cqh) min(14px,4cqw); overflow:auto; }
+.desk-home .desk-widget-notes .desk-note { padding-block:0 8px; margin-block-end:8px; }
+.desk-home .desk-widget-notes .desk-note-title { font-size:13px; line-height:1.8; min-height:0; margin-block-end:4px; overflow-wrap:anywhere; }
+.desk-home .desk-widget-notes .desk-note p { display:block; -webkit-line-clamp:unset; overflow:visible; font-size:12px; line-height:1.9; margin-block:4px; overflow-wrap:anywhere; }
+.desk-home.workbench-editing .desk-widget-notes .desk-card-body { padding-block-start:min(34px,28cqh); }
+@container desk-notes (max-height:140px) {
+ .desk-home .desk-widget-notes .desk-note small { display:none; }
+ .desk-home .desk-widget-notes .desk-note { padding-block-end:6px; margin-block-end:6px; }
+}

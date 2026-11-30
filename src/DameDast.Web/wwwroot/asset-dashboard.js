@@ -17,7 +17,7 @@ export function portfolioAllocation(positions) {
   const groups=new Map();
   for(const a of positions)if(a.valueCents>0n){const key=a.symbol||a.name,old=groups.get(key);if(old)old.value+=a.valueCents;else groups.set(key,{label:a.name,value:a.valueCents});}
   const sorted=[...groups.values()].sort((a,b)=>a.value>b.value?-1:a.value<b.value?1:0);
-  return sorted.length>6?[...sorted.slice(0,5),{label:'Other assets',value:sorted.slice(5).reduce((sum,a)=>sum+a.value,0n)}]:sorted;
+  return sorted.length>5?[...sorted.slice(0,5),{label:'Other assets',value:sorted.slice(5).reduce((sum,a)=>sum+a.value,0n)}]:sorted;
 }
 function assetValueObservations(asset,quotes=[],fx=[],days=30,now=new Date(),includeEarlier=false) {
   const end=new Date(now).getTime(),since=includeEarlier?-Infinity:end-days*86400000,points=new Map();

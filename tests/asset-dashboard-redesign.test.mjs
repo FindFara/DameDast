@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseHTML} from 'linkedom';
+import {assetDashboardPage} from '../src/DameDast.Web/wwwroot/asset-dashboard-ui.js';
+import {setLanguage} from '../src/DameDast.Web/wwwroot/i18n.js';
+const position=(index,cost=true)=>({id:crypto.randomUUID(),kind:'assetPosition',data:{name:'Holding '+index,marketSymbol:null,sourceKey:null,lots:[{quantity:'1',costToman:cost?'100':null,boughtOn:'2026-11-01'}],valuations:[{date:'2026-11-20',valueToman:String(200+index)},{date:'2026-11-25',valueToman:String(300+index)}]}});
+const helpers={pageHeading:()=>'',icon:g=>`<svg data-icon="${g}"></svg>`};
+const records=[position(0),position(1),{id:crypto.randomUUID(),kind:'locked',data:{name:'Locked',amount:50,released:false}},{id:crypto.randomUUID(),kind:'receivable',data:{person:'Borrower',amount:100,returned:25}}];
+const context={records,space:'guest',now:'2026-11-30T10:00:00Z',amountsVisible:true};
+
+test('asset summaries combine restricted funds and show complete profit in the third card',()=>{
+ setLanguage('en');const {document}=parseHTML(assetDashboardPage(context,helpers));
+ const metrics=[...document.querySelectorAll('.asset-metric')];assert.equal(metrics.length,4);
+ assert.deepEqual(metrics.map(e=>e.querySelector('div > span').textContent),['My total asset value','Portfolio value','Overall profit / loss','Locked assets and receivables']);
+ assert.match(metrics[0].textContent,/726/);assert.match(metrics[1].textContent,/601/);
+ assert.match(metrics[2].textContent,/401/);assert.match(metrics[3].textContent,/125/);
+ assert.ok(metrics[0].querySelector('[data-action="dashboard-privacy"][aria-pressed="true"]'));
+ assert.equal(document.querySelector('.asset-progress-panel,.asset-panel-note'),null);
+ assert.doesNotMatch(document.querySelector('.assets-dashboard').textContent,/valued assets|Based on the latest recorded/);
+ assert.equal(document.querySelector('[data-finance-filter]').getAttribute('aria-label'),'Asset type');
+ assert.equal(document.querySelector('[data-finance-filter] option').textContent,'Asset type');
+ const incomplete=parseHTML(assetDashboardPage({...context,records:[position(0,false),position(1)]},helpers)).document;
+ assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/—/);
+ assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/Record purchase costs/);
+});
+
+test('allocation is a thick segmented blue ring with five ranked cards and the remaining value grouped',()=>{
+ setLanguage('en');const {document}=parseHTML(assetDashboardPage({...context,records:Array.from({length:8},(_,i)=>position(i))},helpers));
+ const panel=document.querySelector('.asset-allocation-slot'),cards=[...panel.querySelectorAll('.asset-allocation-item')];
+ assert.equal(cards.length,6);assert.deepEqual(cards.map(e=>e.querySelector('span span').textContent),['Holding 7','Holding 6','Holding 5','Holding 4','Holding 3','Other assets']);
+ assert.equal(panel.querySelectorAll('.asset-percent-badge').length,6);assert.equal(panel.querySelector('.asset-donut-center'),null);
+ const slices=panel.querySelectorAll('circle[stroke-linecap="butt"]');assert.equal(slices.length,6);
+ assert.equal(slices[0].getAttribute('stroke'),'#0096ff');assert.equal(slices[0].getAttribute('stroke-width'),'20');
+ assert.ok([...slices].every(e=>Number(e.getAttribute('stroke-dasharray').split(' ')[0])>=0));
+});
+
+test('the asset eye masks money in cards, tables, legends and SVG annotations',()=>{
+ setLanguage('en');const html=assetDashboardPage({...context,amountsVisible:false},helpers),{document}=parseHTML(html);
+ assert.ok(document.querySelector('[data-action="dashboard-privacy"][aria-pressed="false"]'));
+ assert.ok(document.querySelector('.asset-hidden-amount'));
+ for(const value of ['726','601','401','300.00','301.00'])assert.equal(document.querySelector('.assets-dashboard').textContent.includes(value),false,`Leaked monetary value ${value}`);
+ for(const e of document.querySelectorAll('svg title'))assert.doesNotMatch(e.textContent,/toman/);
+ assert.match(document.querySelector('.asset-value-chart').textContent,/Amount hidden/);
+});

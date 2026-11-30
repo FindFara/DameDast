@@ -249,60 +249,48 @@
 .asset-holdings-table tr.locked-overdue :is(.asset-row-name strong,.asset-row-total,.locked-overdue-label) { color: var(--red,#c95858); }
 .asset-holdings-table .locked-overdue-label { font-size: 10px; }
 
-/* Reusable card artwork is served directly from the public root. */
-#view .collection-overview .stats-grid > .stat-card,
-#view .assets-dashboard .asset-metrics > .asset-metric { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #075b98; color: #fff; border-color: transparent; }
-#view .collection-overview .stats-grid > .stat-card:nth-child(1), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(1) { background-image: url('/investment-gold.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(2), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(2) { background-image: url('/investment-portfo.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(3), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(3) { background-image: url('/investment-funds.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(4), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(4) { background-image: url('/investment-smart.webp'); }
-#view .collection-overview .stats-grid > .stat-card :is(.stat-top,.amount,.stat-icon,.stat-foot,.unit),
-#view .assets-dashboard .asset-metrics > .asset-metric :is(span,strong,small,svg) { color: #fff; }
-#view .collection-overview .stats-grid > .stat-card :is(.stat-foot,.unit),
-#view .assets-dashboard .asset-metrics > .asset-metric > small { color: #ffffffcf; }
-#view .collection-overview .stat-card .amounts-toggle { color: #fff; border-color: #ffffff70; }
-#view .collection-overview .stat-card .amounts-toggle::before { border-color: #ffffff70; }
-#view .collection-overview .stat-card .amounts-toggle:hover { background: #ffffff14; }
-
 #view .collection-overview .stats-grid > .stat-card { container-type: inline-size; }
 #view .collection-overview .stat-card .amount .number { font-size: 18px; font-size: clamp(12px,calc(200cqi / var(--amount-length,12)),26px); white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
 
-#view .collection-overview .weekly-agenda-item { background-color: #414141; background-image: url('/card-gray.webp'); background-size: cover; background-position: center; background-repeat: no-repeat; color: #fff; border-color: #ffffff30; }
-#view .collection-overview .weekly-agenda-item.is-done { background-color: #046a3d; background-image: url('/card-green.webp'); }
-#view .collection-overview .weekly-agenda-item.is-overdue { background-color: #8b0726; background-image: url('/card-red.webp'); }
-#view .collection-overview .weekly-agenda-item :is(strong,.weekly-agenda-kind,.weekly-agenda-state) { color: #fff; }
-#view .collection-overview .weekly-agenda-item .weekly-agenda-kind { color: #ffffffcf; }
-#view .collection-overview .weekly-agenda-item.is-habit { border-inline-start-color: var(--agenda-habit-color); }
 
-/* Shared large-card artwork. The theme wash keeps charts, tables and form text readable. */
-#view :is(.panel:not(.note-card), .asset-dash-panel, .market-strip, .planner-surface,
-  .desk-card:not(.desk-artwork):not(.desk-widget-shortcut):not(.desk-widget-image)) {
-  --panel-artwork:url('/card-gray.webp');
-  --panel-wash:color-mix(in srgb,var(--surface) 76%,transparent);
-  background-image:linear-gradient(var(--panel-wash),var(--panel-wash)),var(--panel-artwork);
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
-}
-#view :is(.panel:not(.note-card), .asset-dash-panel, .market-strip, .planner-surface, .desk-card:not(.desk-artwork):not(.desk-widget-shortcut):not(.desk-widget-image)):nth-child(5n + 1) { --panel-artwork:url('/investment-gold.webp'); }
-#view :is(.panel:not(.note-card), .asset-dash-panel, .market-strip, .planner-surface, .desk-card:not(.desk-artwork):not(.desk-widget-shortcut):not(.desk-widget-image)):nth-child(5n + 2) { --panel-artwork:url('/investment-portfo.webp'); }
-#view :is(.panel:not(.note-card), .asset-dash-panel, .market-strip, .planner-surface, .desk-card:not(.desk-artwork):not(.desk-widget-shortcut):not(.desk-widget-image)):nth-child(5n + 3) { --panel-artwork:url('/investment-funds.webp'); }
-#view :is(.panel:not(.note-card), .asset-dash-panel, .market-strip, .planner-surface, .desk-card:not(.desk-artwork):not(.desk-widget-shortcut):not(.desk-widget-image)):nth-child(5n + 4) { --panel-artwork:url('/investment-smart.webp'); }
+/* Page names remain available to assistive technology without repeating them above every tab. */
+#view .page-heading h1, #mobile-page-title { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+#view .page-heading:has(> h1:only-child) { display:none; }
+.mobile-page-context { display:none; }
 
-/* Financial summaries use the original saturated artwork on every tab. */
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel) {
-  --ink:#fff; --muted:#ffffffd9;
-  background-color:#075b98;
-  background-image:var(--summary-artwork,url('/investment-gold.webp'));
-  background-size:cover; background-position:center; background-repeat:no-repeat;
-  color:#fff; border-color:transparent;
+/* Asset summaries and charts follow the selected theme. */
+.assets-dashboard { --portfolio-purple:color-mix(in srgb,#8b70f4 80%,var(--ink)); }
+.assets-dashboard .asset-metric .amounts-toggle { width:28px; height:28px; min-width:28px; padding:6px; border:0; background:transparent; color:var(--muted); }
+.assets-dashboard .asset-metric .amounts-toggle svg { width:14px; height:14px; }
+.assets-dashboard .asset-metric > div:has(.amounts-toggle) { justify-content:flex-start; gap:6px; }
+.assets-dashboard .asset-donut-layout { grid-template-columns:minmax(135px,.9fr) minmax(0,1.2fr); gap:14px; }
+.assets-dashboard .asset-donut { width:200px; max-width:100%; }
+.assets-dashboard .asset-donut-legend { gap:8px; }
+.assets-dashboard .asset-allocation-item { border:1px solid var(--border); border-radius:10px; padding:9px; gap:6px; font-size:11px; background:var(--surface); }
+.assets-dashboard .asset-allocation-item > small { font-size:10px; padding:0; }
+.assets-dashboard .asset-allocation-item i { width:9px; height:9px; }
+.assets-dashboard .asset-percent-badge { display:inline-flex; align-items:center; justify-content:center; width:max-content; min-height:27px; padding:3px 7px; border-radius:6px; background:color-mix(in srgb,#8b70f4 10%,var(--surface)); color:color-mix(in srgb,#8b70f4 80%,var(--ink)); font-size:14px; font-weight:500; line-height:1.5; white-space:nowrap; }
+.assets-dashboard .asset-percent-badge.positive { background:color-mix(in srgb,var(--positive) 10%,var(--surface)); color:var(--positive); }
+.assets-dashboard .asset-percent-badge.negative { background:color-mix(in srgb,var(--negative) 10%,var(--surface)); color:var(--negative); }
+@media(max-width:699px) {
+ .assets-dashboard .asset-donut-layout { grid-template-columns:minmax(0,1fr); }
+ .assets-dashboard .asset-donut { width:200px; }
+ .assets-dashboard .asset-allocation-item { font-size:12px; }
+ .assets-dashboard .asset-metric > div { flex-wrap:wrap; }
 }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel):nth-child(4n + 1) { --summary-artwork:url('/investment-gold.webp'); }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel):nth-child(4n + 2) { --summary-artwork:url('/investment-portfo.webp'); }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel):nth-child(4n + 3) { --summary-artwork:url('/investment-funds.webp'); }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel):nth-child(4n + 4) { --summary-artwork:url('/investment-smart.webp'); }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel) :is(.stat-top,.amount,.stat-icon,.stat-foot,.unit,span,strong,small) { color:inherit; }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel) :is(.stat-foot,.unit,small) { color:#ffffffd9; }
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel)::before,
-#view :is(.stats-grid,.report-summary,.asset-metrics,.connected-stats,.exercise-weight-stats) > :is(.stat-card,.asset-metric,.connected-stat,.panel)::after { display:none; }
-#view :is(.stats-grid,.report-summary) > .stat-card .stat-icon { background:#ffffff20; border-color:#ffffff40; color:#fff; }
+@media(pointer:coarse) { .assets-dashboard .asset-metric .amounts-toggle { min-width:44px; min-height:44px; margin-block:-8px; } }
+
+#view .page-toolbar-heading-empty { display:none !important; }
+.assets-dashboard .asset-metric { display:flex; flex-direction:column; }
+.assets-dashboard .asset-metric > div { min-height:28px; }
+.assets-dashboard .asset-metric > strong { margin:0; }
+.assets-dashboard .asset-metric > small { margin-block-start:auto; line-height:1.8; }
+@media(max-width:699px) {
+ .assets-dashboard .asset-metric > div { min-height:44px; flex-wrap:nowrap; }
+ .assets-dashboard .asset-metric > div > span { min-width:0; overflow-wrap:anywhere; }
+ .assets-dashboard .asset-metric > div > svg { flex-shrink:0; }
+}
+
+.assets-dashboard .asset-metric { container-type:inline-size; }
+.assets-dashboard .asset-metric > strong { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
+.assets-dashboard .asset-metric > strong > bdi { white-space:nowrap; font-size:clamp(10px,calc(200cqi / var(--asset-amount-length,12)),29px); }

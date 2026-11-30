@@ -15,10 +15,10 @@ test('the dog cycles happy, sad and angry with distinct pixel expressions and ke
   }
   assert.equal(mood,'happy');assert.notDeepEqual(pictures[0],pictures[1]);assert.notDeepEqual(pictures[1],pictures[2]);assert.notDeepEqual(pictures[0],pictures[2]);
 });
-test('the pet and kennel share a single scene with accessible controls and no visible labels',()=>{
+test('Fandoghi has a named home and accessible return controls',()=>{
   const html=petSceneMarkup({id:'pet-id',options:{petStyle:'dog'},title:'<script>bad</script>'});
-  assert.match(html,/data-pet-scene="pet-id"/);assert.match(html,/desk-pet-house/);assert.match(html,/desk-pet-character/);assert.match(html,/aria-label=/);
-  assert.doesNotMatch(html,/roaming-pet-name|data-roaming-pet|<script>|<h[12]|<span/);
+  assert.match(html,/data-pet-scene="pet-id"/);assert.match(html,/desk-pet-house/);assert.match(html,/desk-pet-character/);assert.match(html,/aria-label=/);assert.match(html,/desk-pet-name/);assert.match(html,/data-pet-home/);
+  assert.doesNotMatch(html,/<script>|<h[12]/);
 });
 test('existing cat and robot models retain their animated shaded geometry',()=>{
   for(const style of ['cat','robot']){
