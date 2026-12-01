@@ -343,3 +343,14 @@
 .locked-valuation-fields[hidden],[data-locked-fixed-value][hidden]{display:none}
 
 #view .asset-metric>strong:is(.positive,.negative),#view .asset-metric .asset-percent-badge:is(.positive,.negative){color:#fff!important}
+
+/* Financial page summaries use the same artwork as Assets. */
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article{background:#075b98 var(--summary-card-artwork) center/cover no-repeat;color:#fff;border-color:transparent;isolation:isolate}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(1){--summary-card-artwork:url('/investment-gold.webp')}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(2){--summary-card-artwork:url('/investment-portfo.webp')}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(3){--summary-card-artwork:url('/investment-funds.webp')}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(4){--summary-card-artwork:url('/investment-smart.webp')}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article::before,#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article::after{display:none}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(span,strong,bdi,small,svg,.amount,.unit,.stat-top,.stat-icon,.stat-foot,.context-help-button){color:#fff}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(.unit,.stat-foot,small){color:#ffffffcf}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article .context-help-button:hover{background:#ffffff14}
