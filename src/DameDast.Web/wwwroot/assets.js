@@ -1,3 +1,4 @@
+import {assetCategories} from './asset-categories.js';
 import { instruments } from "./market-catalog.js";
 import { validIso } from "./calendar.js";
 import { tehranParts } from "./organizer.js";
@@ -25,12 +26,17 @@ export function decimalText(value, places = 18) {
     .replace(/0+$/, "");
   return sign + String(value / whole) + (fraction ? "." + fraction : "");
 }
+// Display-only rounding. Stored cents, quantities and calculations retain their precision.
+export function assetWholeToman(cents) {
+  return String(cents<0n?-((-cents+50n)/100n):(cents+50n)/100n);
+}
 export function normalizeDecimal(value, places = 18) {
   return decimalText(decimalUnits(value, places), places);
 }
 export function validatePosition(p) {
   if (
     !p ||
+    (p.allocationCategory != null && !assetCategories.some(([key])=>key===p.allocationCategory)) ||
     !p.name?.trim() ||
     p.name.length > 80 ||
     p.name !== p.name.trim() ||

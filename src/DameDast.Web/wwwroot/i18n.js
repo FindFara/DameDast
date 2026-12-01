@@ -1522,6 +1522,11 @@ Object.assign(fa, {
 Object.assign(fa, {
  'Portfolio value trend':'روند ارزش کل سبد',
  'Enter the amount actually received. Later market prices do not change this transfer.':'مبلغی را که واقعاً دریافت می‌کنی وارد کن. تغییر قیمت بازار پس از آزادسازی، این انتقال را تغییر نمی‌دهد.',
+ 'Choose asset categories to see the portfolio allocation.':'برای نمایش ترکیب سبد، دسته‌بندی دارایی‌ها را انتخاب کن.',
+ 'Asset category':'دسته‌بندی دارایی',
+ 'Choose asset category':'انتخاب دسته‌بندی دارایی',
+ 'Assets awaiting a category':'دارایی در انتظار دسته‌بندی',
+ 'Uncategorized assets remain in your totals and Holdings. Choose their category to include them in this chart; percentages currently cover categorized assets only.':'دارایی‌های بدون دسته‌بندی در مجموع و فهرست دارایی‌ها حفظ شده‌اند. دستهٔ آن‌ها را انتخاب کن تا به نمودار اضافه شوند؛ درصدهای فعلی فقط مربوط به دارایی‌های دسته‌بندی‌شده است.',
  'Variable-value asset':'دارایی با ارزش متغیر',
  'A locked asset can still change in value. Choose its market symbol and record the quantity you hold.':'بلوکه بودن، ارزش دارایی را ثابت نمی‌کند. نماد و مقدار دارایی را انتخاب کن تا ارزش روز آن محاسبه شود.',
  'Enter a current value or wait for market prices.':'ارزش فعلی را وارد کن یا منتظر دریافت قیمت بازار بمان.',

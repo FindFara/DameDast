@@ -16,7 +16,7 @@ test('asset summaries combine restricted funds and show complete profit in the t
  assert.match(metrics[2].textContent,/401/);assert.match(metrics[3].textContent,/125/);
  assert.ok(metrics[0].querySelector('[data-action="dashboard-privacy"][aria-pressed="true"]'));
  assert.equal(document.querySelector('.asset-progress-panel,.asset-panel-note'),null);
- assert.doesNotMatch(document.querySelector('.assets-dashboard').textContent,/valued assets|Based on the latest recorded/);
+ assert.doesNotMatch(document.querySelector('.asset-metrics').textContent,/valued assets|Based on the latest recorded/);
  assert.equal(document.querySelector('[data-finance-filter]'),null);
  assert.equal(document.querySelector('.asset-type-filter'),null);
  assert.ok(metrics[0].querySelector('[data-context-help]'));

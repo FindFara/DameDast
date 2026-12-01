@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace DameDast.Domain;
 
 public sealed record AssetPosition(string Name, string? SourceKey, string? MarketSymbol, IReadOnlyList<AssetLot> Lots,
-    IReadOnlyList<AssetValuation> Valuations, ImportedAsset? Imported = null);
+    IReadOnlyList<AssetValuation> Valuations, ImportedAsset? Imported = null, string? AllocationCategory = null);
 public sealed record ImportedAsset(string CaptureId, string Provider, string AssetType, string? Symbol, string? Quantity,
     string? ValueToman, string? LockedToman, DateTimeOffset ObservedAt, bool Present = true);
 public sealed record AssetLot(Guid Id, string Quantity, string? CostToman, DateOnly BoughtOn);
@@ -17,6 +17,7 @@ public static class AssetRules
     public static void Validate(AssetPosition position)
     {
         if (string.IsNullOrWhiteSpace(position.Name) || position.Name.Length > 80 || position.Name != position.Name.Trim()
+            || position.AllocationCategory is not (null or "dollar" or "gold" or "stocks" or "crypto" or "cash")
             || position.SourceKey is { Length: > 600 } || position.MarketSymbol is { Length: > 24 }
             || position.Lots is null || position.Lots.Count > 100 || position.Lots.Any(x => x is null) || position.Lots.Select(x => x.Id).Distinct().Count() != position.Lots.Count
             || position.Valuations is null || position.Valuations.Count > 1000 || position.Valuations.Any(x => x is null) || position.Valuations.Select(x => x.Date).Distinct().Count() != position.Valuations.Count)

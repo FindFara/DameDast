@@ -10,6 +10,20 @@ namespace DameDast.Tests;
 public sealed class DrawingAssetTests
 {
     [Fact]
+    public void AssetCategoryRoundTripsValidatesItsAllowlistAndKeepsLegacyPositionsValid()
+    {
+        var legacy = new AssetPosition("Gold", null, "GOLD", [], []);
+        AssetRules.Validate(legacy);
+        foreach (var category in new[] { "dollar", "gold", "stocks", "crypto", "cash" })
+        {
+            var position = legacy with { AllocationCategory = category };
+            AssetRules.Validate(position);
+            Assert.Equal(category, FinanceRules.Read<AssetPosition>(JsonSerializer.SerializeToElement(position, FinanceRules.Json)).AllocationCategory);
+        }
+        Assert.Throws<FinanceException>(() => AssetRules.Validate(legacy with { AllocationCategory = "other" }));
+    }
+
+    [Fact]
     public void DrawingRoundTripsAndRejectsNonFiniteGeometryAndUnsafeColors()
     {
         var element = new DrawingElement(Guid.NewGuid(), "pen", 10, 10, 0, 0, "#24785e", 3, [new(10, 10, .2), new(100, 120, .8)]);

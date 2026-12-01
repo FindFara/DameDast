@@ -354,3 +354,10 @@
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(span,strong,bdi,small,svg,.amount,.unit,.stat-top,.stat-icon,.stat-foot,.context-help-button){color:#fff}
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(.unit,.stat-foot,small){color:#ffffffcf}
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article .context-help-button:hover{background:#ffffff14}
+
+/* Values fit their own summary card; the currency unit has a separate line. */
+#view .assets-dashboard .asset-metric>strong{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;width:100%}
+#view .assets-dashboard .asset-metric>strong>bdi{display:block;max-width:100%;font-size:clamp(8px,calc(155cqi / var(--asset-amount-length,12)),29px);line-height:1.6;white-space:nowrap}
+#view .assets-dashboard .asset-metric>strong>small{font-size:11px;line-height:1.6}
+.asset-category-pending{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;margin-block-end:12px;color:var(--muted)}
+.asset-category-pending .text-button{font-size:12px}

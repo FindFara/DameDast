@@ -63,9 +63,9 @@ test('portfolio history requests every eligible symbol and only one USD conversi
  assert.deepEqual(portfolioHistorySymbols([position('GOLD'),position('BTC'),position('ETH'),position('BTC'),position('UNKNOWN'),a('Manual',100n)]),['GOLD','BTC','ETH','USD']);
 });
 
-test('allocation preserves unclassified values and uses source metadata for renamed imported holdings',()=>{
+test('allocation has only the five categories and uses source metadata for renamed imported holdings',()=>{
  const groups=portfolioAllocation([a('Manual',99n),a('Silver',1n,'1',{symbol:'SILVER'}),a('Renamed',200n,'1',{position:{imported:{assetType:'equity',symbol:'عیار'}}}),a('Renamed USD',300n,'1',{source:{assetType:'crypto',symbol:'USDT'}})]);
- assert.deepEqual(groups.map(g=>[g.key,g.value]),[['gold',200n],['crypto',300n],['other',100n]]);
+ assert.deepEqual(groups.map(g=>[g.key,g.value]),[['gold',200n],['crypto',300n]]);
  assert.deepEqual(portfolioAllocation([]),[]);
 });
 
