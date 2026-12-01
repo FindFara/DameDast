@@ -14,5 +14,5 @@ const legacyThemes = ["system", "light", "dark", "dark-brown"];
 export const isTheme = value => themeOptions.some(theme => theme.id === value) || legacyThemes.includes(value);
 export function resolveTheme(value, prefersDark = false) {
   const alias = value === "light" ? "white-green" : ["dark", "dark-brown"].includes(value) ? "dark-green" : value;
-  return themeOptions.find(theme => theme.id === alias) || themeOptions.find(theme => theme.id === (prefersDark ? "dark-green" : "white-green"));
+  return themeOptions.find(theme => theme.id === alias) || themeOptions.find(theme => theme.id === (value === "system" && prefersDark ? "dark-green" : "white-green"));
 }

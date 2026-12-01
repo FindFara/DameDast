@@ -10,7 +10,7 @@ try {
   const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
   const alias = saved === "light" ? "white-green" : ["dark", "dark-brown"].includes(saved) ? "dark-green" : saved;
   const theme = ["dark-green", "dark-blue", "gray-yellow", "white-yellow", "white-green", "dracula", "nord", "catppuccin-mocha", "tokyo-night", "gruvbox"].includes(alias)
-    ? alias : prefersDark ? "dark-green" : "white-green";
+    ? alias : saved === "system" && prefersDark ? "dark-green" : "white-green";
   document.documentElement.lang = language;
   document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
   const dark = !["white-yellow", "white-green"].includes(theme);

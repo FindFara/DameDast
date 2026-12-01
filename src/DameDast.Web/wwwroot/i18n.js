@@ -9,7 +9,7 @@ const readPreference = (name, fallback) => {
 let language = readPreference("damdast-language", "fa");
 let digits = readPreference("damdast-digits", "auto");
 if(!["auto","fa","en"].includes(digits))digits="auto";
-let theme = readPreference("damdast-theme", "system");
+let theme = readPreference("damdast-theme", "white-green");
 if (!["en", "fa"].includes(language)) language = "fa";
 theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
 
