@@ -10,7 +10,7 @@ export function assetDashboardTotals(positions,tracked) {
   const valued=positions.filter(a=>a.valueCents!==null),known=positions.filter(a=>a.profitCents!==null);
   const holdings=valued.reduce((sum,a)=>sum+a.valueCents,0n),cost=known.reduce((sum,a)=>sum+a.costCents,0n),profit=known.reduce((sum,a)=>sum+a.profitCents,0n);
   const capturedLocked=valued.reduce((sum,a)=>{let locked=0n;try{locked=decimalUnits(a.source?.lockedValue??'0',2);}catch{}return sum+(locked>a.valueCents?a.valueCents:locked);},0n);
-  const locked=tracked.filter(r=>r.kind==='locked').reduce((sum,r)=>sum+BigInt(r.amount)*100n,0n)+capturedLocked;
+  const locked=tracked.filter(r=>r.kind==='locked'&&!positions.some(a=>a.lockedRecord&&a.lockedRecord.id===r.id)).reduce((sum,r)=>sum+BigInt(r.amount)*100n,0n)+capturedLocked;
   const receivables=tracked.filter(r=>r.kind==='receivable').reduce((sum,r)=>sum+BigInt(r.amount)*100n,0n);
   return {total:holdings+locked-capturedLocked+receivables,holdings,available:holdings-capturedLocked,locked,receivables,profit,cost,known:known.length,valued:valued.length,count:positions.length};
 }
@@ -72,22 +72,29 @@ export function assetValueHistory(asset,quotes=[],fx=[],days=30,now=new Date()) 
 }
 export function portfolioValueHistory(positions,curves={},days=30,now=new Date()) {
   if(!positions.length)return [];
-  const since=new Date(now).getTime()/1000-days*86400;
+  const end=new Date(now).getTime()/1000,since=end-days*86400;
   const histories=positions.map(asset=>assetValueObservations(asset,curves[asset.symbol]||[],curves.USD||[],days,now,true));
-  if(histories.some(history=>!history.length))return [];
+  const inception=positions.map(asset=>asset.position.lots.length?asset.position.lots.map(lot=>lot.boughtOn).sort()[0]:null);
   const events=histories.flatMap((history,index)=>history.map(point=>({...point,index}))).sort((a,b)=>a.timestamp-b.timestamp);
-  const latest=new Array(positions.length),points=new Map();
-  for(let offset=0;offset<events.length;){
-    const timestamp=events[offset].timestamp;
-    while(offset<events.length&&events[offset].timestamp===timestamp){const point=events[offset++];latest[point.index]=point;}
-    if(timestamp<since)continue;
-    const date=tehranParts(timestamp*1000).date;
-    // A missing holding is unknown, and an old valuation cannot cover later purchases.
-    if(positions.some((asset,index)=>!latest[index]||asset.position.lots.some(lot=>lot.boughtOn>latest[index].date&&lot.boughtOn<=date)))continue;
-    const valueCents=latest.reduce((sum,point)=>sum+point.valueCents,0n);
-    points.set(days===1?timestamp:date,{date,timestamp,valueCents,value:Number(valueCents)/100});
+  if(!events.length)return [];
+  // Longer periods are end-of-day portfolio values, rather than individual holding updates.
+  const checkpoints=days===1?[...new Set(events.filter(p=>p.timestamp>=since).map(p=>p.timestamp))]:[];
+  if(days!==1){
+    const first=tehranParts(since*1000).date,last=tehranParts(now).date;
+    for(let day=first;day<=last;day=new Date(Date.parse(day+'T12:00:00Z')+86400000).toISOString().slice(0,10))
+      checkpoints.push(Math.min(end,Date.parse(day+'T23:59:59+03:30')/1000));
   }
-  return [...points.values()];
+  const latest=new Array(positions.length),points=[];let offset=0;
+  for(const timestamp of checkpoints){
+    while(offset<events.length&&events[offset].timestamp<=timestamp){const point=events[offset++];latest[point.index]=point;}
+    const date=tehranParts(timestamp*1000).date;
+    const active=positions.map((asset,index)=>({asset,index})).filter(({index})=>!inception[index]||inception[index]<=date);
+    // Unknown prices stay unknown. A previous value cannot cover a later purchase.
+    if(!active.length||active.some(({asset,index})=>!latest[index]||asset.position.lots.some(lot=>lot.boughtOn>latest[index].date&&lot.boughtOn<=date)))continue;
+    const valueCents=active.reduce((sum,{index})=>sum+latest[index].valueCents,0n);
+    points.push({date,timestamp,valueCents,value:Number(valueCents)/100});
+  }
+  return points;
 }
 export function portfolioHistorySymbols(positions) {
   const symbols=[...new Set(positions.filter(a=>a.position.lots.length&&instruments.some(i=>i.symbol===a.symbol)).map(a=>a.symbol))];

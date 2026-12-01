@@ -23,11 +23,11 @@ test('asset summaries combine restricted funds and show complete profit in the t
  assert.ok(document.querySelector('.asset-holdings-title [data-context-help]'));
  assert.equal(document.querySelector('.assets-dashboard > .small-note'),null);
  const incomplete=parseHTML(assetDashboardPage({...context,records:[position(0,false),position(1)]},helpers)).document;
- assert.match(incomplete.querySelectorAll('.asset-metric')[2].textContent,/—/);
- assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('template').innerHTML,/Record purchase costs/);
+ assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('strong').textContent,/201/);
+ assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('template').innerHTML,/net sum of the profit and loss/);
 });
 
-test('allocation shows five translated asset classes in bordered cards and a thick blue ring',()=>{
+test('allocation shows five translated asset classes in bordered cards and consistent yellow, green, purple and blue slices',()=>{
  const symbols=['USD','GOLD','METHGHAL','FOOLAD','FEMELI','BTC','USDT',null];
  const holdings=symbols.map((symbol,i)=>{const r=position(i);r.data.marketSymbol=symbol;if(!symbol)r.data.name='وجه نقد';return r;});
  holdings.push({id:'cash-account',kind:'account',data:{name:'Bank account',openingBalance:500}});
@@ -36,7 +36,8 @@ test('allocation shows five translated asset classes in bordered cards and a thi
  assert.deepEqual(cards.map(e=>e.querySelector('span span').textContent),['دلار','طلا','بورس','ارزهای دیجیتال','نقد']);
  assert.equal(panel.querySelectorAll('.asset-percent-badge').length,5);assert.equal(panel.querySelector('.asset-donut-center'),null);
  const slices=panel.querySelectorAll('circle[stroke-linecap="butt"]');assert.equal(slices.length,5);
- assert.equal(slices[0].getAttribute('stroke'),'#0096ff');assert.equal(slices[0].getAttribute('stroke-width'),'20');
+ assert.equal(slices[0].getAttribute('stroke'),'#eab308');
+ assert.deepEqual([...slices].map(e=>e.getAttribute('stroke')),['#eab308','#efaa43','#0096ff','#9b6ae8','#22b573']);assert.equal(slices[0].getAttribute('stroke-width'),'20');
  assert.ok([...slices].every(e=>Number(e.getAttribute('stroke-dasharray').split(' ')[0])>=0));
  assert.doesNotMatch(panel.textContent,/Holding|Other assets/);assert.match(panel.querySelector('svg title').textContent,/دلار/);
 });

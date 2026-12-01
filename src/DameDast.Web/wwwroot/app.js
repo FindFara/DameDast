@@ -609,6 +609,7 @@ function openEditor(kind, id = null, type = null, preset = null) {
   if (projectKinds.includes(kind)) $("#dialog-fields").insertAdjacentHTML("beforeend", projectField(records(), editing?.data.projectId || preset?.projectId));
   $("#dialog-fields").insertAdjacentHTML("afterbegin", financeTypeField(kind, !!editing, editing?.data.sourceKey || preset?.sourceKey));
   formatNumericFields($("#editor"));
+  toggleLockedValue();
   updateAssetPreview();
   updatePlanTotal();
   applyMovementType();
@@ -618,6 +619,25 @@ function toggleLockedRelease() {
   const toggle=document.querySelector('[data-locked-release-toggle]'),fields=document.querySelector('[data-locked-release-fields]');
   if(!toggle||!fields)return;
   fields.hidden=!toggle.checked;fields.disabled=!toggle.checked;
+  toggleLockedValue();
+}
+function toggleLockedValue() {
+  const toggle=document.querySelector('[data-locked-value-toggle]'),fields=document.querySelector('[data-locked-value-fields]'),fixed=document.querySelector('[data-locked-fixed-value]');
+  if(!toggle||!fields||!fixed)return;
+  fields.hidden=!toggle.checked;fields.disabled=!toggle.checked;
+  const release=document.querySelector('[data-locked-release-toggle]')?.checked;
+  const wasHidden=fixed.hidden;
+  fixed.hidden=toggle.checked&&!release;
+  const input=fixed.querySelector('[name=amount]');
+  input.disabled=fixed.hidden;
+  if(release&&toggle.checked&&wasHidden){
+    try{
+      const values=Object.fromEntries(new FormData($('#editor-form'))),valuation=collectAssetPositionForm(values,editing?.data.valuation || editorPreset?.valuation);
+      const [entry]=assetEntries([{id:'release-preview',kind:'assetPosition',data:valuation}],[],marketData);
+      if(entry?.valueCents!=null)input.value=String((entry.valueCents+50n)/100n);
+    }catch{input.value=String(editing?.data.amount||'');}
+  }
+  updateAssetPreview();
 }
 function applyMovementType() {
   const destination = $("[name=destinationId]");
@@ -798,6 +818,7 @@ function validateData(kind, data, id) {
     throw Error("Returned amount cannot exceed the loan.");
   if (kind === "locked") {
     if (!data.name.trim() || !positive(data.amount)) throw Error("Enter a valid amount.");
+    if(data.valuation)validatePosition(data.valuation);
     validateLockedRelease(records(),data,id);
   }
 }
@@ -953,27 +974,7 @@ async function submitEditor(event) {
     }
     if (typeof data.title === "string") data.title = data.title.trim();
     if (editorKind === "category") data.name = data.name.trim();
-    if (editorKind === "assetPosition") {
-      data.name = data.name.trim();
-      data.sourceKey =
-        editing?.data.sourceKey || editorPreset?.sourceKey || null;
-      data.marketSymbol = data.marketSymbol || null;
-      data.lots = collectAssetLots();
-      data.valuations = parseAssetValuations(data.valuationsText);
-      const imported=editing?.data.imported||editorPreset?.imported;
-      if(imported){
-        data.imported=importedAssetFromForm(data,imported);
-      }
-      else if (data.currentValue?.trim()) {
-        const valueToman = normalizeDecimal(data.currentValue, 2);
-        data.valuations = [...data.valuations.filter(v => v.date !== today()), {date:today(), valueToman}];
-      }
-      delete data.currentValue;
-      delete data.importedQuantity;delete data.importedLocked;
-      delete data.valuationsText;
-      for (const key of Object.keys(data))
-        if (key.startsWith("lot-date-")) delete data[key];
-    }
+    if (editorKind === "assetPosition") data=collectAssetPositionForm(data,editing?.data || editorPreset);
     if (editorKind === "reminder") {
       data.title = data.title.trim();
       data.body = data.body || "";
@@ -1006,6 +1007,17 @@ async function submitEditor(event) {
     }
     if (editorKind === "receivable") data.dueDate = data.dueDate || null;
     if (editorKind === "locked") {
+      if(data.variableValue){
+        const previous=editing?.data.valuation || editorPreset?.valuation;
+        data.valuation=collectAssetPositionForm({name:data.name,marketSymbol:data.marketSymbol,currentValue:data.currentValue,valuationsText:data.valuationsText,importedQuantity:data.importedQuantity,importedLocked:data.importedLocked},previous);
+        if(editing?.data.released)data.amount=editing.data.amount;
+        else if(!data.releaseNow){
+          const [entry]=assetEntries([{id:editing?.id||'locked-preview',kind:'assetPosition',data:data.valuation}],[],marketData);
+          data.amount=entry?.valueCents!=null?Number((entry.valueCents+50n)/100n):editing?.data.amount || editorPreset?.amount;
+          if(!(data.amount>0))throw Error('Enter a current value or wait for market prices.');
+        }
+      } else data.valuation=null;
+      for(const key of Object.keys(data))if(['variableValue','marketSymbol','currentValue','valuationsText','importedQuantity','importedLocked'].includes(key)||key.startsWith('lot-date-'))delete data[key];
       data.releaseDate = data.releaseDate || null;
       data.released = editing?.data.released || false;
       data.release = editing?.data.release || null;
@@ -2391,6 +2403,7 @@ document.addEventListener("change", (event) => {
   }
 
   if(event.target.matches('[data-locked-release-toggle]')){toggleLockedRelease();return;}
+  if(event.target.matches('[data-locked-value-toggle]')){toggleLockedValue();return;}
   if(event.target.matches("[data-asset-chart]")){assetKey=event.target.value;render();void loadAssetHistory();return;}
   if (editorKind === "monthlyExpense" && event.target.matches('#editor [name="dueDate"]')) fixedDateTouched = true;
   if (event.target.matches('[name="recurrence"]') && editorKind === 'monthlyExpense') {
@@ -2422,6 +2435,10 @@ document.addEventListener("change", (event) => {
       draft.marketSymbol = draft.marketSymbol || null;
       value = draft.currentValue?.trim() ? normalizeDecimal(draft.currentValue,2) : assetValueText(assetEntries(records(),assetSnapshots(),marketData).find(a => a.key === original?.id || a.key === draft.sourceKey));
       if (value !== null && draft.currentValue?.trim()&&!draft.imported) draft.valuations = [...draft.valuations.filter(v=>v.date!==today()), {date:today(),valueToman:value}];
+    }
+    if(previous==='locked' && draft.variableValue){
+      draft.valuation=collectAssetPositionForm({name:draft.name,marketSymbol:draft.marketSymbol,currentValue:draft.currentValue,valuationsText:draft.valuationsText,importedQuantity:draft.importedQuantity,importedLocked:draft.importedLocked},original?.data.valuation || editorPreset?.valuation);
+      delete draft.variableValue;
     }
     financeDrafts.set(previous,draft);
     const drafts = new Map(financeDrafts);
@@ -2954,6 +2971,13 @@ function collectAssetLots() {
       : null,
     boughtOn: row.querySelector("input[type=hidden]").value,
   }));
+}
+function collectAssetPositionForm(values,previous) {
+  const data={...values,name:values.name.trim(),sourceKey:previous?.sourceKey || null,marketSymbol:values.marketSymbol || null,lots:collectAssetLots(),valuations:parseAssetValuations(values.valuationsText)};
+  if(previous?.imported)data.imported=importedAssetFromForm(values,previous.imported);
+  else if(values.currentValue?.trim())data.valuations=[...data.valuations.filter(v=>v.date!==today()),{date:today(),valueToman:normalizeDecimal(values.currentValue,2)}];
+  for(const key of Object.keys(data))if(['currentValue','valuationsText','importedQuantity','importedLocked'].includes(key)||key.startsWith('lot-date-'))delete data[key];
+  return data;
 }
 function parseAssetValuations(text) {
   return String(text || "")

@@ -98,7 +98,7 @@ export function validateBackup(input) {
         (!Number.isSafeInteger(r.data[key]) || Math.abs(r.data[key]) > 1e12)
       )
         throw Error("Invalid backup record.");
-    if(r.kind==='locked')validateLockedRelease(input.records,r.data,r.id);
+    if(r.kind==='locked'){validateLockedRelease(input.records,r.data,r.id);if(r.data.valuation)validatePosition(r.data.valuation);}
     validateDevelopment(r.kind,r.data,undefined,input.records);
     validateExercise(r.kind,r.data,input.records,r.id);
     if (languageKinds.includes(r.kind)) validateLanguage(r.kind,r.data,input.records,r.id);

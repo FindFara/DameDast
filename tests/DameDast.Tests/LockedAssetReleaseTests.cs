@@ -72,5 +72,22 @@ public sealed class LockedAssetReleaseTests
         Assert.True(FinanceRules.Read<LockedAsset>(snapshot.Records.Single(r => r.Kind == "locked").Data).Released);
     }
 
+    [Fact]
+    public void VariableLockedAssetsRoundTripTheirQuantityAndCostsAndRejectInvalidPositions()
+    {
+        var valuation = new AssetPosition("Gold", null, "GOLD",
+            [new AssetLot(Guid.NewGuid(), "2.5", "200", new DateOnly(2026, 11, 20))], []);
+        var asset = new LockedAsset("Gold collateral", 250, new DateOnly(2026, 12, 1), "", Valuation: valuation);
+        var record = FinanceRules.Apply([], Change("locked", asset));
+        var restored = FinanceRules.Read<LockedAsset>(record.Data);
+        Assert.Equal("GOLD", restored.Valuation!.MarketSymbol);
+        Assert.Equal("2.5", Assert.Single(restored.Valuation.Lots).Quantity);
+        Assert.Equal("200", Assert.Single(restored.Valuation.Lots).CostToman);
+        Assert.Equal(250, restored.Amount);
+        var invalid = valuation with { Lots = [new AssetLot(Guid.NewGuid(), "-1", "200", new DateOnly(2026, 11, 20))] };
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("locked", asset with { Valuation = invalid })));
+        Assert.Null(FinanceRules.Read<LockedAsset>(FinanceRules.Apply([], Change("locked", new LockedAsset("Fixed", 100, null, ""))).Data).Valuation);
+    }
+
     private static Mutation Change(string kind, object value) => new(Guid.NewGuid(), Guid.NewGuid(), kind, 0, false, JsonSerializer.SerializeToElement(value, FinanceRules.Json));
 }

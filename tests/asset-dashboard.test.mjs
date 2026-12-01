@@ -41,16 +41,16 @@ test('portfolio trend sums every holding with exact cents and only uses observat
  const manual=(name,valuations)=>a(name,null,'1',{position:{lots:[],valuations:valuations.map(([date,valueToman])=>({date,valueToman}))}});
  const positions=[manual('A',[['2026-11-01','100.01'],['2026-11-28','130.01']]),manual('B',[['2026-11-27','200.02'],['2026-11-29','220.02'],['2026-12-01','999']])];
  const original=structuredClone(positions),points=portfolioValueHistory(positions,{},7,'2026-11-30T10:00:00Z');
- assert.deepEqual(points.map(p=>p.date),['2026-11-27','2026-11-28','2026-11-29']);
- assert.deepEqual(points.map(p=>p.valueCents),[30003n,33003n,35003n]);
+ assert.deepEqual(points.map(p=>p.date),['2026-11-27','2026-11-28','2026-11-29','2026-11-30']);
+ assert.deepEqual(points.map(p=>p.valueCents),[30003n,33003n,35003n,35003n]);
  assert.deepEqual(positions,original);
  assert.deepEqual(portfolioValueHistory([...positions,a('Unknown',null)],{},30,'2026-11-30T10:00:00Z'),[]);
 });
 test('portfolio trend does not carry an old valuation across a later purchase or treat unknown prices as zero',()=>{
  const positions=[a('A',null,'2',{position:{lots:[{quantity:'1',boughtOn:'2026-11-10'},{quantity:'1',boughtOn:'2026-11-25'}],valuations:[{date:'2026-11-20',valueToman:'100'},{date:'2026-11-27',valueToman:'160'}]}}),a('B',null,'1',{position:{lots:[],valuations:[{date:'2026-11-24',valueToman:'200'},{date:'2026-11-26',valueToman:'220'}]}})];
- assert.deepEqual(portfolioValueHistory(positions,{},30,'2026-11-30T10:00:00Z').map(p=>[p.date,p.value]),[['2026-11-24',300],['2026-11-27',380]]);
+ assert.deepEqual(portfolioValueHistory(positions,{},30,'2026-11-30T10:00:00Z').map(p=>[p.date,p.value]),[['2026-11-24',300],['2026-11-27',380],['2026-11-28',380],['2026-11-29',380],['2026-11-30',380]]);
  const zero=a('Zero',0n,'1',{position:{lots:[],valuations:[{date:'2026-11-20',valueToman:'0'}]}});
- assert.deepEqual(portfolioValueHistory([zero,positions[1]],{},30,'2026-11-30T10:00:00Z').map(p=>p.value),[200,220]);
+ assert.deepEqual(portfolioValueHistory([zero,positions[1]],{},30,'2026-11-30T10:00:00Z').filter(p=>['2026-11-24','2026-11-26'].includes(p.date)).map(p=>p.value),[200,220]);
 });
 test('intraday portfolio observations update together without intermediate partial totals',()=>{
  const positions=['GOLD','SILVER'].map(symbol=>a(symbol,null,'1',{symbol,position:{lots:[{quantity:'1',boughtOn:'2026-11-20'}],valuations:[]}}));
@@ -92,4 +92,14 @@ test('cash allocation uses current account balances once, after movements and in
  assert.equal(accountCashCents([]),0n);
  records.push(transaction('transfer','a',30,{lockedAssetId:'release'}));
  assert.equal(accountCashCents(records),15500n);
+});
+
+
+test('daily portfolio values include a newly purchased holding only from its purchase date',()=>{
+ const first=a('A',null,'1',{position:{lots:[{quantity:'1',boughtOn:'2026-11-20'}],valuations:[{date:'2026-11-20',valueToman:'100'}]}});
+ const second=a('B',null,'1',{position:{lots:[{quantity:'1',boughtOn:'2026-11-28'}],valuations:[{date:'2026-11-28',valueToman:'200'}]}});
+ const values=portfolioValueHistory([first,second],{},7,'2026-11-30T10:00:00Z');
+ assert.equal(values.find(p=>p.date==='2026-11-27').valueCents,10000n);
+ assert.equal(values.find(p=>p.date==='2026-11-28').valueCents,30000n);
+ assert.equal(values.at(-1).valueCents,30000n);
 });

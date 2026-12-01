@@ -1521,6 +1521,13 @@ Object.assign(fa, {
 
 Object.assign(fa, {
  'Portfolio value trend':'روند ارزش کل سبد',
+ 'Enter the amount actually received. Later market prices do not change this transfer.':'مبلغی را که واقعاً دریافت می‌کنی وارد کن. تغییر قیمت بازار پس از آزادسازی، این انتقال را تغییر نمی‌دهد.',
+ 'Variable-value asset':'دارایی با ارزش متغیر',
+ 'A locked asset can still change in value. Choose its market symbol and record the quantity you hold.':'بلوکه بودن، ارزش دارایی را ثابت نمی‌کند. نماد و مقدار دارایی را انتخاب کن تا ارزش روز آن محاسبه شود.',
+ 'Enter a current value or wait for market prices.':'ارزش فعلی را وارد کن یا منتظر دریافت قیمت بازار بمان.',
+ 'Each day shows the combined value of all portfolio assets, including variable-value locked holdings. The latest known valuation is carried forward until a new one is recorded.':'هر روز، جمع ارزش تمام دارایی‌های سبد، از جمله دارایی‌های بلوکه با ارزش متغیر، نمایش داده می‌شود. آخرین ارزش معلوم تا ثبت ارزش جدید حفظ می‌شود.',
+ 'The net sum of the profit and loss amounts shown in Holdings. Assets without a known purchase cost or valuation are excluded.':'جمع خالص سودها و زیان‌های نمایش‌داده‌شده در فهرست دارایی است. دارایی‌هایی که بهای خرید یا ارزش آن‌ها معلوم نیست در این جمع محاسبه نمی‌شوند.',
+
  'Record values for every asset at two or more times to see the portfolio trend.':'برای نمایش روند کل سبد، ارزش همهٔ دارایی‌ها در دست‌کم دو زمان لازم است.',
  'Add assets to see the portfolio trend.':'برای نمایش روند کل سبد، دارایی اضافه کن.',
  'Based on the latest recorded value of every portfolio asset.':'براساس آخرین ارزش ثبت‌شدهٔ هر دارایی در سبد.',

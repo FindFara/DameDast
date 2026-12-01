@@ -200,12 +200,12 @@
 }
 
 .stat-card .stat-top:has(> .amounts-toggle) { justify-content: flex-start; gap: 6px; }
-.stat-card .amounts-toggle { width: 28px; height: 28px; min-width: 28px; padding: 6px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--accent); }
-.stat-card .amounts-toggle svg { display: block; width: 14px; height: 14px; }
-.stat-card .amounts-toggle:hover { background: var(--accent-soft); }
+:is(.stat-card,.asset-metric) .amounts-toggle { width: 28px; height: 28px; min-width: 28px; padding: 6px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--accent); }
+:is(.stat-card,.asset-metric) .amounts-toggle svg { display: block; width: 14px; height: 14px; }
+:is(.stat-card,.asset-metric) .amounts-toggle:hover { background: var(--accent-soft); }
 @media (pointer: coarse) {
- .stat-card .amounts-toggle { position: relative; width: 44px; height: 44px; min-width: 44px; padding: 15px; border: 0; }
- .stat-card .amounts-toggle::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--border); border-radius: 6px; pointer-events: none; }
+ :is(.stat-card,.asset-metric) .amounts-toggle { position: relative; width: 44px; height: 44px; min-width: 44px; padding: 15px; border: 0; }
+ :is(.stat-card,.asset-metric) .amounts-toggle::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--border); border-radius: 6px; pointer-events: none; }
 }
 
 .collection-page .market-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
@@ -260,8 +260,6 @@
 
 /* Asset summaries and charts follow the selected theme. */
 .assets-dashboard { --portfolio-purple:color-mix(in srgb,#8b70f4 80%,var(--ink)); }
-.assets-dashboard .asset-metric .amounts-toggle { width:28px; height:28px; min-width:28px; padding:6px; border:0; background:transparent; color:var(--muted); }
-.assets-dashboard .asset-metric .amounts-toggle svg { width:14px; height:14px; }
 .assets-dashboard .asset-metric > div:has(.amounts-toggle) { justify-content:flex-start; gap:6px; }
 .assets-dashboard .asset-donut-layout { grid-template-columns:minmax(135px,.9fr) minmax(0,1.2fr); gap:14px; }
 .assets-dashboard .asset-donut { width:200px; max-width:100%; }
@@ -278,7 +276,6 @@
  .assets-dashboard .asset-allocation-item { font-size:12px; }
  .assets-dashboard .asset-metric > div { flex-wrap:wrap; }
 }
-@media(pointer:coarse) { .assets-dashboard .asset-metric .amounts-toggle { min-width:44px; min-height:44px; margin-block:-8px; } }
 
 #view .page-toolbar-heading-empty { display:none !important; }
 .assets-dashboard .asset-metric { display:flex; flex-direction:column; }
@@ -310,7 +307,9 @@
 #view .collection-overview .stat-card .amounts-toggle::before { border-color: #ffffff70; }
 #view .collection-overview .stat-card .amounts-toggle:hover { background: #ffffff14; }
 
-#view .assets-dashboard .asset-metric .amounts-toggle { color:#fff; }
+#view .assets-dashboard .asset-metric .amounts-toggle { color:#fff; border-color:#ffffff70; }
+#view .assets-dashboard .asset-metric .amounts-toggle::before { border-color:#ffffff70; }
+#view .assets-dashboard .asset-metric .amounts-toggle:hover { background:#ffffff14; }
 #view .assets-dashboard .asset-metric .asset-percent-badge { background:#ffffff20; color:#fff; }
 
 /* Weekly agenda keeps the supplied muted status artwork. */
@@ -338,3 +337,9 @@
 
 /* Keep the help controls on the physical left of the main asset summaries. */
 .assets-dashboard .asset-metrics>.asset-metric>.context-help{width:max-content;margin-left:0;margin-right:auto}
+
+.asset-trend-heading{display:flex;align-items:center;gap:6px}
+.locked-valuation-fields{border:0;padding:0;margin:0;min-width:0}
+.locked-valuation-fields[hidden],[data-locked-fixed-value][hidden]{display:none}
+
+#view .asset-metric>strong:is(.positive,.negative),#view .asset-metric .asset-percent-badge:is(.positive,.negative){color:#fff!important}

@@ -206,6 +206,7 @@ public static class FinanceRules
                 LockedAssetReleaseRules.Validate(records, locked, change.Id);
                 Text(locked.Name, 80, "Asset name");
                 Money(locked.Amount);
+                if (locked.Valuation is { } valuation) AssetRules.Validate(valuation);
                 if (locked.ReleaseDate.HasValue)
                     ValidDate(locked.ReleaseDate.Value);
                 if ((locked.Note?.Length ?? 0) > 200)

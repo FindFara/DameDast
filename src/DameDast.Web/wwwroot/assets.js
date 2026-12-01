@@ -178,7 +178,7 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
         });
   for(const r of positions)if(r.data.imported){const i=r.data.imported;sources.push({key:r.data.sourceKey,name:r.data.name,quantity:i.quantity,value:i.valueToman,lockedValue:i.lockedToman,asOf:i.observedAt,source:i.provider,assetType:i.assetType,symbol:i.symbol,marketSymbol:r.data.marketSymbol});}
   for (const r of records.filter(
-    (r) => !r.deleted && r.kind === "locked" && !r.data.released,
+    (r) => !r.deleted && r.kind === "locked" && !r.data.released && !r.data.valuation,
   ))
     sources.push({
       key: JSON.stringify(["locked", r.id]),
@@ -202,7 +202,7 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
       !sources.some((s) => s.key === record.data.sourceKey)
     )
       entries.push({ source: null, record });
-  return entries.map(({ source, record }) => {
+  const result = entries.map(({ source, record }) => {
     const p = record?.data || {
         name: source.name,
         sourceKey: source.key,
@@ -282,6 +282,11 @@ export function assetEntries(records, snapshots, market, now = new Date()) {
       quantity,
     };
   });
+  for(const record of records.filter(r=>!r.deleted && r.kind==='locked' && !r.data.released && r.data.valuation)) {
+    const [entry]=assetEntries([{...record,kind:'assetPosition',data:{...record.data.valuation,name:record.data.name}}],[],market,now);
+    if(entry)result.push({...entry,record,lockedRecord:record,source:{...entry.source,lockedValue:entry.valueCents===null?'0':decimalText(entry.valueCents,2)}});
+  }
+  return result;
 }
 export function assetHistory(
   asset,
