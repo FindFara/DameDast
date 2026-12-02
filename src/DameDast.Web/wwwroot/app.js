@@ -32,6 +32,7 @@ import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
 import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace } from "./account-scope.js";
 import { parseCardNumber } from "./account-card-number.js";
 import { ProfileMenu } from "./profile-menu.js";
+import { passwordFormMarkup } from "./settings-ui.js";
 import { filterTransactions, normalizeTransactionFilters } from "./transaction-board.js";
 import { migrateLegacyPreferences } from "./legacy-storage.js";
 import { readPins, togglePin, savePins } from "./nav-pins.js";
@@ -1318,35 +1319,40 @@ async function googleLogin() {
 
 function openPasswordForm(setup) {
   const title = setup ? "Add username and password" : "Sign in with password";
-  const submitLabel = setup ? "Save" : "Sign in";
   const dialog = $("#notice");
-  notify(title, `<form id="account-password-form">
-    <label class="field">${t("Username")}<input name="username" autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,48}" required maxlength="48" dir="ltr"></label>
-    ${setup ? `<p class="small-note">${t("Use 3–48 English letters, numbers, dots, underscores or hyphens for the username.")}</p>` : ""}
-    <label class="field">${t("Password")}<input name="password" type="password" autocomplete="${setup ? "new-password" : "current-password"}" minlength="${setup ? 12 : 1}" maxlength="128" required dir="ltr"></label>
-    ${setup ? `<p class="small-note">${t("Use at least 12 characters for the password.")}</p>` : ""}
-    <p data-password-error role="alert" hidden></p>
-    <button type="submit" class="primary">${t(submitLabel)}</button>
-  </form>`);
-  const form = $("#account-password-form");
+  notify(title, passwordFormMarkup(setup));
+  const form = dialog.querySelector("[data-account-password]");
+  dialog.addEventListener("close", () => form.reset(), { once: true });
+}
+
+async function submitAccountPassword(event) {
+  const form = event.target;
+  if (!form.matches("form[data-account-password]")) return;
+  event.preventDefault();
+
+  const setup = form.dataset.accountPassword === "setup";
+  const ownerId = session.userId;
+  const dialog = form.closest("dialog");
   const button = form.querySelector('button[type="submit"]');
   const error = form.querySelector("[data-password-error]");
-  dialog.addEventListener("close", () => form.reset(), { once: true });
-  form.onsubmit = async event => {
-    event.preventDefault();
-    button.disabled = true;
-    error.hidden = true;
-    try {
-      const sessionResponse = await network("/api/session", { cache: "no-store" });
-      if (!sessionResponse.ok) throw Error();
-      const auth = await sessionResponse.json();
+  if (button.disabled) return;
+  button.disabled = true;
+  error.hidden = true;
+  try {
+    const sessionResponse = await network("/api/session", { cache: "no-store" });
+    if (!sessionResponse.ok) throw Error();
+    const auth = await sessionResponse.json();
+    if (setup && (session.userId !== ownerId || auth.userId !== ownerId || !auth.canSetPassword)) {
+      error.textContent = t("Sign in with Google again to set up a username and password.");
+    } else {
       const response = await network(`/auth/password/${setup ? "setup" : "login"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": auth.csrf },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
       if (response.ok) {
-        dialog.close();
+        form.reset();
+        dialog?.close();
         if (setup) {
           session.canSetPassword = false;
           render();
@@ -1358,13 +1364,13 @@ function openPasswordForm(setup) {
         : setup && response.status === 409 ? "This username is unavailable or your account already has a password."
         : !setup && response.status === 401 ? "The username or password is incorrect."
         : "Could not complete the request.");
-    } catch {
-      error.textContent = t("Could not complete the request.");
-    } finally {
-      button.disabled = false;
     }
-    error.hidden = false;
-  };
+  } catch {
+    error.textContent = t("Could not complete the request.");
+  } finally {
+    button.disabled = false;
+  }
+  error.hidden = false;
 }
 
 
@@ -2386,6 +2392,7 @@ document.addEventListener(
   "click",
   (event) => void onAction(event).catch(showError),
 );
+document.addEventListener("submit", submitAccountPassword);
 document.addEventListener("submit", event => {
   if (event.target.id !== "transaction-filters") return;
   event.preventDefault();

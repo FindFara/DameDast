@@ -19,12 +19,11 @@ test('asset summaries combine restricted funds and show complete profit in the t
  assert.doesNotMatch(document.querySelector('.asset-metrics').textContent,/valued assets|Based on the latest recorded/);
  assert.equal(document.querySelector('[data-finance-filter]'),null);
  assert.equal(document.querySelector('.asset-type-filter'),null);
- assert.ok(metrics[0].querySelector('[data-context-help]'));
+ assert.equal(document.querySelector('.asset-metrics [data-context-help], .asset-metrics template'),null);
  assert.ok(document.querySelector('.asset-holdings-title [data-context-help]'));
  assert.equal(document.querySelector('.assets-dashboard > .small-note'),null);
  const incomplete=parseHTML(assetDashboardPage({...context,records:[position(0,false),position(1)]},helpers)).document;
  assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('strong').textContent,/201/);
- assert.match(incomplete.querySelectorAll('.asset-metric')[2].querySelector('template').innerHTML,/net sum of the profit and loss/);
 });
 
 test('allocation shows five translated asset classes in bordered cards and consistent yellow, green, purple and blue slices',()=>{

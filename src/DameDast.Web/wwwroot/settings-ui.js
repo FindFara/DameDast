@@ -19,6 +19,16 @@ const option = (value, title, selected) =>
 export function themePicker(selected = getTheme()) {
   return `<form class="theme-picker" data-theme-form><fieldset><legend>${t("Theme")}</legend><div class="theme-palette-options">${themeOptions.map(theme => `<label class="theme-palette-option" style="--preview-bg:${theme.background};--preview-accent:${theme.accent}"><input type="radio" name="themeChoice" value="${theme.id}" ${selected === theme.id ? "checked" : ""} required><span class="theme-palette-circle" aria-hidden="true"></span><span class="theme-palette-name">${t(theme.label)}</span></label>`).join("")}</div></fieldset><div class="theme-picker-actions"><button type="submit" class="primary">${t("Save")}</button></div></form>`;
 }
+export function passwordFormMarkup(setup) {
+  return `<form class="account-password-form" data-account-password="${setup ? "setup" : "login"}" method="post">
+    <div><label class="field">${t(setup ? "Add username" : "Username")}<input name="username" autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,48}" required maxlength="48" dir="ltr"></label>
+    ${setup ? `<p class="small-note">${t("Use 3–48 English letters, numbers, dots, underscores or hyphens for the username.")}</p>` : ""}</div>
+    <div><label class="field">${t(setup ? "Add password" : "Password")}<input name="password" type="password" autocomplete="${setup ? "new-password" : "current-password"}" minlength="${setup ? 12 : 1}" maxlength="128" required dir="ltr"></label>
+    ${setup ? `<p class="small-note">${t("Use at least 12 characters for the password.")}</p>` : ""}</div>
+    <p data-password-error role="alert" hidden></p>
+    <button type="submit" class="primary">${t(setup ? "Save" : "Sign in")}</button>
+  </form>`;
+}
 export function settingsPage(c, { icon, actionButton, pageHeading }) {
   const p = preferences(), notes = readNoteSettings(c.space),
     button = (action, label) => actionButton(action, label, "", "secondary");
@@ -47,10 +57,12 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Show on calendar", "Choose which items appear on your calendar. This choice is saved on this device.", `<div class="calendar-visibility-options" role="group" aria-label="${t("Show on calendar")}">${calendarVisibilityOptions.map(([kind, label]) => `<label class="planner-filter"><input type="checkbox" data-calendar-item="${kind}" ${p.calendarItems.includes(kind) ? "checked" : ""}><span class="kind-dot kind-${kind}"></span>${t(label)}</label>`).join("")}</div>`)}
  <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
  ${endGroup}
- ${startGroup("account", "Google account", "data-settings")}
+ ${startGroup("account", "Account", "data-settings")}
  ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
- ${c.session.canSetPassword ? row("Add username and password", "", button("password-setup", "Add username and password"))
-  : c.session.passwordLogin && !c.session.authenticated ? row("Sign in with password", "", button("password-login", "Sign in with password")) : ""}
+ ${c.session.canSetPassword ? passwordFormMarkup(true)
+  : !c.session.passwordLogin ? `<p class="small-note">${t("Username and password setup requires the DameDast server.")}</p>`
+  : !c.session.authenticated ? row("Sign in with password", "To set up a username and password, sign in with Google first.", button("password-login", "Sign in with password"))
+  : ""}
  ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
  ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
  ${endGroup}${startGroup("backups", "Backups", "data-settings")}

@@ -141,6 +141,18 @@
 .settings-group-heading>.asset-row-symbol{width:30px;height:30px;min-width:30px;border-radius:9px}
 .settings-group-heading>.asset-row-symbol svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
 .collection-settings .setting-group>summary>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.collection-settings .account-password-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-block: 16px;
+  border-block-end: 1px solid var(--border);
+}
+.collection-settings .account-password-form > :is(button, [role="alert"]) { grid-column: 1 / -1; }
+.collection-settings .account-password-form > button { justify-self: start; }
+@media (max-width: 699px) {
+  .collection-settings .account-password-form { grid-template-columns: minmax(0, 1fr); }
+}
 .collection-settings .setting-group-content{padding:0 18px 16px;border:0;min-width:0}
 .settings-page.collection-settings .setting-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);align-items:center;gap:14px;padding:15px 0;min-height:64px;border-block-end:1px solid var(--border);margin:0}
 .collection-settings .setting-label{font-size:12px;gap:7px;min-width:0;line-height:1.8}
@@ -280,8 +292,7 @@
 #view .page-toolbar-heading-empty { display:none !important; }
 .assets-dashboard .asset-metric { display:flex; flex-direction:column; }
 .assets-dashboard .asset-metric > div { min-height:28px; }
-.assets-dashboard .asset-metric > strong { margin:0; }
-.assets-dashboard .asset-metric > small { margin-block-start:auto; line-height:1.8; }
+.assets-dashboard .asset-metric > small { align-self:center; line-height:1.8; }
 @media(max-width:699px) {
  .assets-dashboard .asset-metric > div { min-height:44px; flex-wrap:nowrap; }
  .assets-dashboard .asset-metric > div > span { min-width:0; overflow-wrap:anywhere; }
@@ -322,7 +333,6 @@
 .context-help-button>span{display:grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:50%;font:500 12px/1 Arial,sans-serif;color:inherit}
 .context-help-button:hover{opacity:1;background:color-mix(in srgb,currentColor 7%,transparent)}
 .context-help-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;opacity:1}
-.asset-metric>.context-help{margin-block-start:auto;align-self:flex-start}
 .asset-holdings-title{display:flex;align-items:center;gap:6px}
 #notice .notice-text{overflow-wrap:anywhere;line-height:1.9}
 @media(pointer:coarse){.context-help-button{width:44px;height:44px;min-width:44px;min-height:44px;padding:13px}}
@@ -330,9 +340,6 @@
 .context-help-popover{position:fixed;inset:auto;margin:0;padding:10px 12px;width:max-content;max-width:min(280px,calc(100vw - 24px));max-height:min(260px,calc(100dvh - 24px));overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:0 6px 20px #0002;font-family:inherit;font-weight:400;line-height:1.8;font-size:12px;white-space:normal;overflow-wrap:anywhere;z-index:1000}
 .context-help-popover p{margin:0 0 8px}.context-help-popover p:last-child{margin-block-end:0}
 .context-help-popover code{white-space:normal;overflow-wrap:anywhere}
-
-/* Keep the help controls on the physical left of the main asset summaries. */
-.assets-dashboard .asset-metrics>.asset-metric>.context-help{width:max-content;margin-left:0;margin-right:auto}
 
 .asset-trend-heading{display:flex;align-items:center;gap:6px}
 .locked-valuation-fields{border:0;padding:0;margin:0;min-width:0}
@@ -353,7 +360,7 @@
 
 /* Keep complete amounts within the width of each summary card. */
 .assets-dashboard .asset-metric { container-type: inline-size; }
-#view .assets-dashboard .asset-metric > strong { min-width: 0; line-height: 1.35; }
+#view .assets-dashboard .asset-metric > strong { min-width: 0; margin: 4px 0 0; line-height: 1.35; text-align: center; }
 #view .assets-dashboard .asset-metric > strong > bdi {
   display: block;
   font-size: clamp(0.625rem, calc(145cqi / var(--asset-amount-length)), 1.8125rem);
@@ -361,9 +368,9 @@
 }
 @media (max-width: 699px) {
   #view .assets-dashboard .asset-metrics { gap: 8px; margin-block-end: 12px; }
-  #view .assets-dashboard .asset-metric { padding: 6px 9px; gap: 3px; border-radius: 12px; }
-  #view .assets-dashboard .asset-metric > div { min-height: 24px; gap: 4px; }
-  #view .assets-dashboard .asset-metric :is(.amounts-toggle, .context-help-button) {
+  #view .assets-dashboard .asset-metric { padding: 6px 9px; gap: 6px; border-radius: 12px; }
+  #view .assets-dashboard .asset-metric > div { min-height: 32px; gap: 4px; }
+  #view .assets-dashboard .asset-metric .amounts-toggle {
     width: 32px;
     height: 32px;
     min-width: 32px;
