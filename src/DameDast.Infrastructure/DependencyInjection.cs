@@ -24,6 +24,7 @@ public static class DependencyInjection
     {
         Directory.CreateDirectory(Path.Combine(configuration["Storage:DataDirectory"] ?? "data", "keys"));
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<DameDast.Application.Interfaces.Sessions.IAccountPasswordRepository, AccountPasswordRepository>();
         services.AddDbContextFactory<FinanceDb>(options =>
             options.UseNpgsql(PostgreSqlConfiguration.ReadConnectionString(configuration)));
         services.AddScoped<DameDast.Application.Interfaces.Administration.IAdministrationRepository, AdministrationRepository>();

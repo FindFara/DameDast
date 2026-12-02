@@ -1,21 +1,19 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using DameDast.Infrastructure;
+using DameDast.Application.Interfaces.Sessions;
 using DameDast.Web.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace DameDast.Web.Controllers;
 
 [ApiController]
 [Route("auth/password")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AccountPasswordController(FinanceDb db, AccountPasswordHasher passwords) : ControllerBase
+public sealed class AccountPasswordController(IAccountPasswordRepository accounts, AccountPasswordHasher passwords) : ControllerBase
 {
     [HttpPost("setup")]
     [Authorize]
@@ -27,24 +25,10 @@ public sealed class AccountPasswordController(FinanceDb db, AccountPasswordHashe
         if (input.Password.Length < 12)
             return BadRequest(new { error = "Use at least 12 characters for the password." });
 
-        var account = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.IsActive, ct);
-        if (account is null) return Forbid();
-        if (account.PasswordHash is not null) return Conflict();
-
+        if (!await accounts.CanSetPasswordAsync(id, ct)) return Conflict();
         var login = input.Username.ToLowerInvariant();
-        var hash = passwords.Hash(account, input.Password);
-        try
-        {
-            var updated = await db.Users
-                .Where(x => x.Id == id && x.IsActive && x.PasswordHash == null)
-                .ExecuteUpdateAsync(set => set.SetProperty(x => x.LoginName, login)
-                    .SetProperty(x => x.PasswordHash, hash), ct);
-            return updated == 1 ? NoContent() : Conflict();
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-            return Conflict();
-        }
+        var hash = passwords.Hash(id, input.Password);
+        return await accounts.TrySetPasswordAsync(id, login, hash, ct) ? NoContent() : Conflict();
     }
 
     [HttpPost("login")]
@@ -54,7 +38,7 @@ public sealed class AccountPasswordController(FinanceDb db, AccountPasswordHashe
     {
         if (User.Identity?.IsAuthenticated == true) return Conflict();
         var login = input.Username.ToLowerInvariant();
-        var account = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.LoginName == login, ct);
+        var account = await accounts.FindByLoginAsync(login, ct);
         if (!passwords.Verify(account, input.Password) || account is null) return Unauthorized();
 
         var claims = new List<Claim>
