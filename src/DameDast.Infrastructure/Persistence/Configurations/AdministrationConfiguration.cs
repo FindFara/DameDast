@@ -13,6 +13,8 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         e.Property(x => x.Name).HasMaxLength(200);
         e.Property(x => x.Email).HasMaxLength(320);
         e.HasIndex(x => x.Email);
+        e.Property(x => x.LoginName).HasMaxLength(48);
+        e.HasIndex(x => x.LoginName).IsUnique();
         e.HasMany(x => x.Roles).WithOne().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

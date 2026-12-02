@@ -5,6 +5,8 @@ public sealed class AppUser
     public required string Id { get; set; }
     public required string Name { get; set; }
     public string? Email { get; set; }
+    public string? LoginName { get; set; }
+    public string? PasswordHash { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSeenAt { get; set; }

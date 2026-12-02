@@ -49,6 +49,8 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${endGroup}
  ${startGroup("account", "Google account", "data-settings")}
  ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
+ ${c.session.canSetPassword ? row("Add username and password", "", button("password-setup", "Add username and password"))
+  : c.session.passwordLogin && !c.session.authenticated ? row("Sign in with password", "", button("password-login", "Sign in with password")) : ""}
  ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
  ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
  ${endGroup}${startGroup("backups", "Backups", "data-settings")}

@@ -42,8 +42,9 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
             }).ToArray();
             var tgju = ReadTgjuAsync(token, cancellationToken);
             var nav = ReadNavAsync(token, cancellationToken);
+            var coinbase = ReadCoinbaseAsync(token, cancellationToken);
             var stockQuotes = await Task.WhenAll(tasks);
-            var current = (await tgju).Concat(stockQuotes.OfType<MarketQuote>()).Concat(await nav).ToArray();
+            var current = (await tgju).Concat(stockQuotes.OfType<MarketQuote>()).Concat(await nav).Concat(await coinbase).ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             var issues = Instruments.Where(i => !current.Any(q => q.Symbol == i.Symbol))
                 .ToDictionary(i => i.Symbol, i => i.Provider == "fund-nav" ? "Official NAV unavailable" : "Provider unavailable");
@@ -73,12 +74,19 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
                 {
                     try
                     {
-                        var url = instrument.Provider == "tsetmc"
-                            ? $"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{instrument.InsCode}/0"
-                            : $"https://api.tgju.org/v1/market/indicator/summary-table-data/{instrument.Key}";
+                        var url = instrument.Provider switch
+                        {
+                            "coinbase" => $"https://api.exchange.coinbase.com/products/{instrument.Key}/candles?granularity=86400",
+                            "tsetmc" => $"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{instrument.InsCode}/0",
+                            _ => $"https://api.tgju.org/v1/market/indicator/summary-table-data/{instrument.Key}"
+                        };
                         using var json = await ReadJsonAsync(url, cancellationToken);
-                        archive = instrument.Provider == "tsetmc" ? ParseTsetmcHistory(json.RootElement, instrument.Divisor)
-                            : ParseHistory(json.RootElement, instrument.Divisor, clock.UtcNow().AddDays(-35));
+                        archive = instrument.Provider switch
+                        {
+                            "coinbase" => ParseCoinbaseHistory(json.RootElement),
+                            "tsetmc" => ParseTsetmcHistory(json.RootElement, instrument.Divisor),
+                            _ => ParseHistory(json.RootElement, instrument.Divisor, clock.UtcNow().AddDays(-35))
+                        };
                         histories[symbol] = (clock.UtcNow(), archive);
                     }
                     catch (Exception error) when (ProviderFailure(error, cancellationToken)) { archive = previous.Points ?? []; }
@@ -95,6 +103,34 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
     {
         try { using var json = await ReadJsonAsync("https://call1.tgju.org/ajax.json", token); return ParseQuotes(json.RootElement); }
         catch (Exception error) when (ProviderFailure(error, caller)) { return []; }
+    }
+
+    private async Task<IReadOnlyList<MarketQuote>> ReadCoinbaseAsync(CancellationToken token, CancellationToken caller)
+    {
+        var instrument = Instruments.Single(x => x.Symbol == "PLUME");
+        try
+        {
+            using var json = await ReadJsonAsync($"https://api.exchange.coinbase.com/products/{instrument.Key}/ticker", token);
+            var row = json.RootElement;
+            if (row.ValueKind != JsonValueKind.Object || !Decimal(row, "price", out var price) || price <= 0 ||
+                !row.TryGetProperty("time", out var stamp) || stamp.ValueKind != JsonValueKind.String || !stamp.TryGetDateTimeOffset(out var asOf))
+                return [];
+            return [new(instrument.Symbol, instrument.Name, price, instrument.Unit, null, asOf,
+                "Coinbase", instrument.Category, instrument.PriceKind)];
+        }
+        catch (Exception error) when (ProviderFailure(error, caller)) { return []; }
+    }
+
+    private static IReadOnlyList<PricePoint> ParseCoinbaseHistory(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Array) return [];
+        var points = new List<PricePoint>();
+        foreach (var row in root.EnumerateArray())
+            if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() >= 5 &&
+                row[0].ValueKind == JsonValueKind.Number && row[0].TryGetInt64(out var timestamp) &&
+                row[4].ValueKind == JsonValueKind.Number && row[4].TryGetDecimal(out var close) && close > 0)
+                points.Add(new(timestamp, close));
+        return points;
     }
 
     private async Task<IReadOnlyList<MarketQuote>> ReadNavAsync(CancellationToken token, CancellationToken caller)

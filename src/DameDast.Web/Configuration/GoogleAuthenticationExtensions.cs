@@ -36,6 +36,10 @@ public static class GoogleAuthenticationExtensions
                         context.HandleResponse();
                         context.Response.Redirect("/?authError=disabled");
                     }
+                    else if (principal?.Identity is System.Security.Claims.ClaimsIdentity identity)
+                    {
+                        identity.AddClaim(new("damedast:login", "google"));
+                    }
                 }
             };
             options.Events.OnRemoteFailure = context =>

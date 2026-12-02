@@ -13,7 +13,12 @@ import {groupedNumeric} from './number-inputs.js';
 import {solarText} from './calendar.js';
 const colors=['#0096ff','#22b573','#9b6ae8','#eab308','#50cddd','#efaa43'];
 const segmentColors={dollar:'#eab308',gold:'#efaa43',stocks:'#0096ff',crypto:'#9b6ae8',cash:'#22b573','Available assets':'#22b573','Locked assets':'#9b6ae8','Money lent':'#eab308'};
-const amount=(value,c={})=>c.amountsVisible===false?`<span class="asset-hidden-amount" aria-label="${t('Amount hidden')}">****</span>`:value==null?'—':`<bdi dir="ltr" style="--asset-amount-length:${groupedNumeric(assetWholeToman(value),getLanguage()).length}">${groupedNumeric(assetWholeToman(value),getLanguage())}</bdi>`;
+const amount=(value,c={})=>{
+ if(c.amountsVisible===false)return `<span class="asset-hidden-amount" aria-label="${t('Amount hidden')}">****</span>`;
+ if(value==null)return '—';
+ const formatted=groupedNumeric(assetWholeToman(value),getLanguage());
+ return `<bdi dir="ltr" style="--asset-amount-length:${formatted.length}">${formatted}</bdi>`;
+};
 const quantity=value=>value==null?'—':`<bdi dir="ltr">${esc(groupedNumeric(value,getLanguage()))}</bdi>`;
 const currency=(value,c)=>`${amount(value,c)} <small>${t('toman')}</small>`;
 const name=(c,text)=>esc(c.space==='demo'?t(text):text);
@@ -22,7 +27,7 @@ const percentBadge=(value,tone='')=>`<bdi class="asset-percent-badge ${tone}" di
 function metric(c,label,value,icon,{caption='',eye=false,tone='',captionIsValue=false,help=''}={}) {
  const visible=c.amountsVisible!==false;
  const control=eye?`<button type="button" class="icon-button amounts-toggle" data-action="dashboard-privacy" aria-label="${t(visible?'Hide amounts':'Show amounts')}" aria-pressed="${visible}" title="${t(visible?'Hide amounts':'Show amounts')}">${icon(visible?'eye':'eyeOff')}</button>`:icon('wallet');
- return `<article class="asset-metric"><div><span>${t(label)}</span>${control}</div><strong class="${tone}">${currency(value,c)}</strong>${caption?(captionIsValue?`<small>${caption}</small>`:contextHelp(caption,{label:t('About')+' '+t(label)})):''}${help?contextHelp(help,{label:t('About')+' '+t(label)}):''}</article>`;
+ return `<article class="asset-metric"><div><span>${t(label)}</span>${control}</div><strong class="${tone}">${amount(value,c)}</strong>${caption?(captionIsValue?`<small>${caption}</small>`:contextHelp(caption,{label:t('About')+' '+t(label)})):''}${help?contextHelp(help,{label:t('About')+' '+t(label)}):''}</article>`;
 }
 function donut(c,title,segments,pending=[]){
  const emptyText=t(pending.length?'Choose asset categories to see the portfolio allocation.':'No valued assets yet.');

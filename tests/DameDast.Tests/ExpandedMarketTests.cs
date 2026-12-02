@@ -11,8 +11,8 @@ public sealed class ExpandedMarketTests
     public void CatalogKeepsDistinctSymbolsAndExplicitUnitsAndProviders()
     {
         var instruments = MarketCatalog.Instruments;
-        Assert.Equal(39, instruments.Count);
-        Assert.Equal(39, instruments.DistinctBy(x => x.Symbol).Count());
+        Assert.Equal(40, instruments.Count);
+        Assert.Equal(40, instruments.DistinctBy(x => x.Symbol).Count());
         Assert.Equal(5, instruments.DistinctBy(x => x.Category).Count());
         Assert.Equal("USD / tonne", instruments.Single(x => x.Symbol == "COPPER").Unit);
         Assert.Equal("crypto-toncoin-irr", instruments.Single(x => x.Symbol == "TON").Key);

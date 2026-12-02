@@ -83,12 +83,34 @@ public sealed class GoogleAuthenticationTests
         var state = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query)["state"].ToString();
         var callback = await client.GetAsync("/signin-google?code=test-code&state=" + Uri.EscapeDataString(state));
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode); Assert.Equal("/#workbench", callback.Headers.Location!.ToString());
+        Assert.Contains(callback.Headers.GetValues("Set-Cookie"), value =>
+            value.StartsWith("DameDast.Session=", StringComparison.Ordinal) &&
+            value.Contains("expires=", StringComparison.OrdinalIgnoreCase));
         var session = await client.GetFromJsonAsync<JsonElement>("/api/session");
         Assert.True(session.GetProperty("authenticated").GetBoolean()); Assert.True(session.GetProperty("googleConfigured").GetBoolean());
         Assert.Equal("Test Person", session.GetProperty("name").GetString());
         Assert.Equal("https://lh3.googleusercontent.com/a/test-avatar", session.GetProperty("pictureUrl").GetString());
         var portfolioSession = await client.GetFromJsonAsync<JsonElement>("/api/portfolio/session");
         Assert.Equal(session.GetProperty("pictureUrl").GetString(), portfolioSession.GetProperty("pictureUrl").GetString());
+        Assert.True(session.GetProperty("canSetPassword").GetBoolean());
+        var credentials = new { username = "Test.Person", password = "test-only-password-123" };
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.GetProperty("csrf").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
+        using var passwordClient = app.CreateClient(new() { BaseAddress = new("https://localhost:5000"), AllowAutoRedirect = false });
+        var guest = await passwordClient.GetFromJsonAsync<JsonElement>("/api/session");
+        passwordClient.DefaultRequestHeaders.Add("X-CSRF-TOKEN", guest.GetProperty("csrf").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await passwordClient.PostAsJsonAsync("/auth/password/login",
+            new { username = "test.person", password = "incorrect-password" })).StatusCode);
+        var login = await passwordClient.PostAsJsonAsync("/auth/password/login", credentials);
+        Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
+        Assert.Contains(login.Headers.GetValues("Set-Cookie"), value =>
+            value.StartsWith("DameDast.Session=", StringComparison.Ordinal) &&
+            value.Contains("expires=", StringComparison.OrdinalIgnoreCase));
+        var passwordSession = await passwordClient.GetFromJsonAsync<JsonElement>("/api/session");
+        Assert.Equal(session.GetProperty("userId").GetString(), passwordSession.GetProperty("userId").GetString());
+        Assert.False(passwordSession.GetProperty("canSetPassword").GetBoolean());
         using var other = app.CreateClient(new() { BaseAddress = new("https://localhost:5000"), AllowAutoRedirect = false });
         var invalid = await other.GetAsync("/signin-google?code=test-code&state=" + Uri.EscapeDataString(state));
         Assert.Equal("/?authError=correlation", invalid.Headers.Location!.ToString());

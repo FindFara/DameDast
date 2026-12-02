@@ -1316,6 +1316,58 @@ async function googleLogin() {
   } finally { googleLoginPending = false; }
 }
 
+function openPasswordForm(setup) {
+  const title = setup ? "Add username and password" : "Sign in with password";
+  const submitLabel = setup ? "Save" : "Sign in";
+  const dialog = $("#notice");
+  notify(title, `<form id="account-password-form">
+    <label class="field">${t("Username")}<input name="username" autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,48}" required maxlength="48" dir="ltr"></label>
+    ${setup ? `<p class="small-note">${t("Use 3–48 English letters, numbers, dots, underscores or hyphens for the username.")}</p>` : ""}
+    <label class="field">${t("Password")}<input name="password" type="password" autocomplete="${setup ? "new-password" : "current-password"}" minlength="${setup ? 12 : 1}" maxlength="128" required dir="ltr"></label>
+    ${setup ? `<p class="small-note">${t("Use at least 12 characters for the password.")}</p>` : ""}
+    <p data-password-error role="alert" hidden></p>
+    <button type="submit" class="primary">${t(submitLabel)}</button>
+  </form>`);
+  const form = $("#account-password-form");
+  const button = form.querySelector('button[type="submit"]');
+  const error = form.querySelector("[data-password-error]");
+  dialog.addEventListener("close", () => form.reset(), { once: true });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const sessionResponse = await network("/api/session", { cache: "no-store" });
+      if (!sessionResponse.ok) throw Error();
+      const auth = await sessionResponse.json();
+      const response = await network(`/auth/password/${setup ? "setup" : "login"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": auth.csrf },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (response.ok) {
+        dialog.close();
+        if (setup) {
+          session.canSetPassword = false;
+          render();
+          toast("Username and password saved.");
+        } else reloadAccount();
+        return;
+      }
+      error.textContent = t(response.status === 429 ? "Too many attempts. Try again in a minute."
+        : setup && response.status === 409 ? "This username is unavailable or your account already has a password."
+        : !setup && response.status === 401 ? "The username or password is incorrect."
+        : "Could not complete the request.");
+    } catch {
+      error.textContent = t("Could not complete the request.");
+    } finally {
+      button.disabled = false;
+    }
+    error.hidden = false;
+  };
+}
+
+
 function install() {
   if (installPrompt) {
     installPrompt.prompt();
@@ -2300,6 +2352,8 @@ async function onAction(event) {
       session.authenticated ? `google:${session.userId}` : "guest",
     );
   if (action === "google") googleLogin();
+  if (action === "password-login") openPasswordForm(false);
+  if (action === "password-setup") openPasswordForm(true);
   if (action === "sync") await sync();
   if (action === "csv") exportCsv();
   if (action === "install") install();

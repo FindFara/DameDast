@@ -4,8 +4,8 @@ import { accountSpace } from "./account-scope.js";
 
 export function profileMenuMarkup(session) {
   if (accountSpace(session) === "guest")
-    return `<button type="button" data-action="google"><span class="google-g" aria-hidden="true">G</span>${t("Sign in with Google")}</button>`;
-  return `<p><bdi dir="auto">${esc(session.name || t("Google account"))}</bdi></p>${session.isAdmin ? '<a href="/admin">مدیریت / Admin</a>' : ""}<button type="button" data-action="workspace-google">${t("My workspace")}</button><button type="button" data-action="logout">${t("Sign out")}</button>`;
+    return `<button type="button" data-action="google"><span class="google-g" aria-hidden="true">G</span>${t("Sign in with Google")}</button>${session.passwordLogin ? `<button type="button" data-action="password-login">${t("Sign in with password")}</button>` : ""}`;
+  return `<p><bdi dir="auto">${esc(session.name || t("Google account"))}</bdi></p>${session.isAdmin ? '<a href="/admin">مدیریت / Admin</a>' : ""}<button type="button" data-action="workspace-google">${t("My workspace")}</button>${session.canSetPassword ? `<button type="button" data-action="password-setup">${t("Add username and password")}</button>` : ""}<button type="button" data-action="logout">${t("Sign out")}</button>`;
 }
 
 export function googlePictureUrl(value) {

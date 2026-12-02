@@ -13,7 +13,7 @@ namespace DameDast.Web.Controllers;
 public sealed class AuthController(GoogleAuthenticationSettings google) : ControllerBase
 {
     [HttpGet("google")]
-    public IActionResult Google([FromQuery] string? returnUrl = null) => google.Configured ? Challenge(new AuthenticationProperties { RedirectUri = Url.IsLocalUrl(returnUrl) ? returnUrl : "/" }, GoogleDefaults.AuthenticationScheme) : Redirect("/?authError=not-configured");
+    public IActionResult Google([FromQuery] string? returnUrl = null) => google.Configured ? Challenge(new AuthenticationProperties { IsPersistent = true, RedirectUri = Url.IsLocalUrl(returnUrl) ? returnUrl : "/" }, GoogleDefaults.AuthenticationScheme) : Redirect("/?authError=not-configured");
     [HttpGet("google/status")]
     public IActionResult Status() => Ok(new
     {

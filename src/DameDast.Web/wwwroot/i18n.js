@@ -1568,3 +1568,19 @@ Object.assign(fa, { 'Dollar assets':'دلار', 'Gold assets':'طلا', 'Stock m
 Object.assign(fa, {'Cash includes the current balance of all your accounts. Captured cash rows are replaced by this account total.':'نقد شامل موجودی فعلی همهٔ حساب‌هاست. ردیف‌های نقدِ دریافت‌شده از منابع، با این مجموع حساب‌ها جایگزین می‌شوند.'});
 
 Object.assign(fa, {'Bank / account name':'نام بانک یا حساب'});
+
+Object.assign(fa, {
+  "USD / PLUME": "دلار / PLUME",
+  "Username": "نام کاربری",
+  "Password": "رمز عبور",
+  "Sign in": "ورود",
+  "Sign in with password": "ورود با نام کاربری و رمز عبور",
+  "Add username and password": "افزودن نام کاربری و رمز عبور",
+  "Use 3–48 English letters, numbers, dots, underscores or hyphens for the username.": "نام کاربری باید ۳ تا ۴۸ نویسه و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.",
+  "Use at least 12 characters for the password.": "برای رمز عبور حداقل ۱۲ نویسه وارد کن.",
+  "Username and password saved.": "نام کاربری و رمز عبور ذخیره شد.",
+  "Too many attempts. Try again in a minute.": "تعداد تلاش‌ها زیاد است. یک دقیقه دیگر دوباره امتحان کن.",
+  "This username is unavailable or your account already has a password.": "این نام کاربری در دسترس نیست یا برای حسابت قبلاً رمز عبور تنظیم شده است.",
+  "The username or password is incorrect.": "نام کاربری یا رمز عبور اشتباه است.",
+  "Could not complete the request.": "انجام درخواست ممکن نشد."
+});

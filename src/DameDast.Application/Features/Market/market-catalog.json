@@ -196,6 +196,20 @@
     "sourceUrl": "https://www.tgju.org/profile/crypto-ethereum"
   },
   {
+    "symbol": "PLUME",
+    "name": "Plume (PLUME)",
+    "nameFa": "پلوم (PLUME)",
+    "glyph": "PLUME",
+    "category": "crypto",
+    "key": "PLUME-USD",
+    "unit": "USD / PLUME",
+    "divisor": 1,
+    "provider": "coinbase",
+    "insCode": null,
+    "priceKind": "spot",
+    "sourceUrl": "https://exchange.coinbase.com/trade/PLUME-USD"
+  },
+  {
     "symbol": "TRX",
     "name": "TRON",
     "nameFa": "ترون",

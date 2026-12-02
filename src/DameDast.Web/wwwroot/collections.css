@@ -288,10 +288,6 @@
  .assets-dashboard .asset-metric > div > svg { flex-shrink:0; }
 }
 
-.assets-dashboard .asset-metric { container-type:inline-size; }
-.assets-dashboard .asset-metric > strong { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
-.assets-dashboard .asset-metric > strong > bdi { white-space:nowrap; font-size:clamp(10px,calc(200cqi / var(--asset-amount-length,12)),29px); }
-
 /* Dashboard and Assets summary cards retain the supplied reusable artwork. */
 #view .collection-overview .stats-grid > .stat-card,
 #view .assets-dashboard .asset-metrics > .asset-metric { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #075b98; color: #fff; border-color: transparent; }
@@ -355,9 +351,32 @@
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(.unit,.stat-foot,small){color:#ffffffcf}
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article .context-help-button:hover{background:#ffffff14}
 
-/* Values fit their own summary card; the currency unit has a separate line. */
-#view .assets-dashboard .asset-metric>strong{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;width:100%}
-#view .assets-dashboard .asset-metric>strong>bdi{display:block;max-width:100%;font-size:clamp(8px,calc(155cqi / var(--asset-amount-length,12)),29px);line-height:1.6;white-space:nowrap}
-#view .assets-dashboard .asset-metric>strong>small{font-size:11px;line-height:1.6}
+/* Keep complete amounts within the width of each summary card. */
+.assets-dashboard .asset-metric { container-type: inline-size; }
+#view .assets-dashboard .asset-metric > strong { min-width: 0; line-height: 1.35; }
+#view .assets-dashboard .asset-metric > strong > bdi {
+  display: block;
+  font-size: clamp(0.625rem, calc(145cqi / var(--asset-amount-length)), 1.8125rem);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 699px) {
+  #view .assets-dashboard .asset-metrics { gap: 8px; margin-block-end: 12px; }
+  #view .assets-dashboard .asset-metric { padding: 6px 9px; gap: 3px; border-radius: 12px; }
+  #view .assets-dashboard .asset-metric > div { min-height: 24px; gap: 4px; }
+  #view .assets-dashboard .asset-metric :is(.amounts-toggle, .context-help-button) {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 6px;
+  }
+  #view .assets-dashboard .asset-metric .amounts-toggle::before { inset: 3px; }
+  #view .assets-dashboard .asset-metric > div > svg { width: 14px; height: 14px; }
+  #view .assets-dashboard .asset-metric > strong > bdi {
+    font-size: clamp(0.625rem, calc(145cqi / var(--asset-amount-length)), 1.125rem);
+  }
+  #view .assets-dashboard .asset-metric > small { line-height: 1; }
+  #view .assets-dashboard .asset-metric .asset-percent-badge { min-height: 20px; padding: 1px 5px; font-size: 11px; }
+}
 .asset-category-pending{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;margin-block-end:12px;color:var(--muted)}
 .asset-category-pending .text-button{font-size:12px}
