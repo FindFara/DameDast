@@ -17,13 +17,16 @@ public sealed class AccountPasswordController(IAccountPasswordRepository account
 {
     [HttpPost("setup")]
     [Authorize]
-    public async Task<IActionResult> Setup(Credentials input, CancellationToken ct)
+    public async Task<IActionResult> Setup(SetupCredentials input, CancellationToken ct)
     {
         if (!User.HasClaim("damedast:login", "google") ||
             User.FindFirstValue(ClaimTypes.NameIdentifier) is not { } id)
             return Forbid();
         if (input.Password.Length < 12)
             return BadRequest(new { error = "Use at least 12 characters for the password." });
+
+        if (input.Password != input.PasswordConfirmation)
+            return BadRequest(new { error = "Passwords do not match." });
 
         if (!await accounts.CanSetPasswordAsync(id, ct)) return Conflict();
         var login = input.Username.ToLowerInvariant();
@@ -52,6 +55,11 @@ public sealed class AccountPasswordController(IAccountPasswordRepository account
             new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
         return NoContent();
     }
+
+    public sealed record SetupCredentials(
+        [Required, RegularExpression("^[a-zA-Z0-9._-]{3,48}$")] string Username,
+        [Required, StringLength(128, MinimumLength = 12)] string Password,
+        [Required, StringLength(128)] string PasswordConfirmation);
 
     public sealed record Credentials(
         [Required, RegularExpression("^[a-zA-Z0-9._-]{3,48}$")] string Username,

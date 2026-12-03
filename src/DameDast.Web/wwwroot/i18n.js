@@ -1611,3 +1611,9 @@ Object.assign(fa, {
 });
 
 Object.assign(fa, {"Daily change": "تغییر امروز"});
+
+Object.assign(fa, {
+ "Confirm password": "تکرار رمز عبور",
+ "Passwords do not match.": "رمزهای عبور یکسان نیستند.",
+ "Register": "ثبت"
+});

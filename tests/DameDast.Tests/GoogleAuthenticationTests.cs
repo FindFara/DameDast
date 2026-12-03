@@ -93,9 +93,13 @@ public sealed class GoogleAuthenticationTests
         var portfolioSession = await client.GetFromJsonAsync<JsonElement>("/api/portfolio/session");
         Assert.Equal(session.GetProperty("pictureUrl").GetString(), portfolioSession.GetProperty("pictureUrl").GetString());
         Assert.True(session.GetProperty("canSetPassword").GetBoolean());
-        var credentials = new { username = "Test.Person", password = "test-only-password-123" };
+        var credentials = new { username = "Test.Person", password = "test-only-password-123", passwordConfirmation = "test-only-password-123" };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.GetProperty("csrf").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/auth/password/setup",
+            new { username = credentials.username, password = credentials.password })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/auth/password/setup",
+            new { username = credentials.username, password = credentials.password, passwordConfirmation = "a-different-password" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/auth/password/setup", credentials)).StatusCode);
         using var passwordClient = app.CreateClient(new() { BaseAddress = new("https://localhost:5000"), AllowAutoRedirect = false });

@@ -368,6 +368,7 @@ function showError(error) {
   toast(message(error?.message || "Something went wrong."), "error");
 }
 function notify(title, text, actions = []) {
+  $("#notice").classList.remove("account-password-dialog");
   $("#notice-content").innerHTML =
     `<div class="dialog-heading"><h2>${t(title)}</h2><button class="icon-button" data-notice-close aria-label="${t("Close")}">${icon("close")}</button></div><div class="notice-text">${text}</div><div class="dialog-actions">${actions.map((a, i) => `<button class="${a.className || "secondary"}" data-notice="${i}">${t(a.label)}</button>`).join("")}<button class="secondary" data-notice-close>${t("Close")}</button></div>`;
   if (!$("#notice").open) $("#notice").showModal();
@@ -1339,8 +1340,13 @@ function openPasswordForm(setup) {
   const title = setup ? "Add username and password" : "Sign in to account";
   const dialog = $("#notice");
   notify(title, passwordFormMarkup(setup));
+  dialog.classList.add("account-password-dialog");
+  dialog.querySelector(".dialog-actions")?.remove();
   const form = dialog.querySelector("[data-account-password]");
-  dialog.addEventListener("close", () => form.reset(), { once: true });
+  dialog.addEventListener("close", () => {
+    form.reset();
+    dialog.classList.remove("account-password-dialog");
+  }, { once: true });
 }
 
 async function submitAccountPassword(event) {
@@ -1354,6 +1360,12 @@ async function submitAccountPassword(event) {
   const button = form.querySelector('button[type="submit"]');
   const error = form.querySelector("[data-password-error]");
   if (button.disabled) return;
+  if(setup && form.elements.password.value!==form.elements.passwordConfirmation.value) {
+    error.textContent=t("Passwords do not match.");
+    error.hidden=false;
+    form.elements.passwordConfirmation.focus();
+    return;
+  }
   button.disabled = true;
   error.hidden = true;
   try {

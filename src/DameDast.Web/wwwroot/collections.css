@@ -148,8 +148,8 @@
   padding-block: 16px;
   border-block-end: 1px solid var(--border);
 }
-.collection-settings .account-password-form > :is(button, [role="alert"]) { grid-column: 1 / -1; }
-.collection-settings .account-password-form > button { justify-self: start; }
+.collection-settings .account-password-form > :is(.account-password-actions,.password-confirmation-field,[role="alert"]) { grid-column: 1 / -1; }
+
 @media (max-width: 699px) {
   .collection-settings .account-password-form { grid-template-columns: minmax(0, 1fr); }
 }
@@ -604,3 +604,26 @@
 .payment-filter-panel .payment-filter-actions button { min-height: 40px; font-size: 14px; }
 @media(max-width:900px) { .payment-filter-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .payment-filter-cards { gap: 8px; }.payment-filter-cards > fieldset { padding: 10px 8px; } }
+
+
+#notice.account-password-dialog {
+  width: min(390px,calc(100vw - 24px));
+  padding: 22px;
+  border: 1px solid color-mix(in srgb,var(--border) 80%,transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb,var(--surface) 82%,transparent);
+  color: var(--ink);
+  backdrop-filter: blur(32px) saturate(1.25);
+  -webkit-backdrop-filter: blur(32px) saturate(1.25);
+  box-shadow: 0 20px 80px #11202d22;
+}
+#notice.account-password-dialog::backdrop { background: #071b1740; backdrop-filter: blur(3px); }
+#notice.account-password-dialog .dialog-heading { margin-bottom: 16px; }
+#notice.account-password-dialog .dialog-heading h2 { font-size: 18px; margin: 0; }
+#notice.account-password-dialog .account-password-form { display: grid; gap: 12px; }
+#notice.account-password-dialog .account-password-form .field { margin: 0; font-size: 14px; min-width: 0; }
+#notice.account-password-dialog .account-password-form input { width: 100%; height: 44px; min-height: 44px; margin-top: 6px; background: color-mix(in srgb,var(--surface) 75%,transparent); }
+.account-password-actions { display: block; padding-top: 6px; }
+.account-password-actions > button { display: block; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 8px 18px; box-sizing: border-box; }
+#notice.account-password-dialog [data-password-error] { margin: 0; color: var(--negative); font-size: 14px; }
+#notice.account-password-dialog [data-password-error][hidden] { display: none; }

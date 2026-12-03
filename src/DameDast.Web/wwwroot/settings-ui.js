@@ -21,12 +21,11 @@ export function themePicker(selected = getTheme()) {
 }
 export function passwordFormMarkup(setup) {
   return `<form class="account-password-form" data-account-password="${setup ? "setup" : "login"}" method="post">
-    <div><label class="field">${t(setup ? "Add username" : "Username")}<input name="username" autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,48}" required maxlength="48" dir="ltr"></label>
-    ${setup ? `<p class="small-note">${t("Use 3–48 English letters, numbers, dots, underscores or hyphens for the username.")}</p>` : ""}</div>
-    <div><label class="field">${t(setup ? "Add password" : "Password")}<input name="password" type="password" autocomplete="${setup ? "new-password" : "current-password"}" minlength="${setup ? 12 : 1}" maxlength="128" required dir="ltr"></label>
-    ${setup ? `<p class="small-note">${t("Use at least 12 characters for the password.")}</p>` : ""}</div>
+    <label class="field">${t("Username")}<input name="username" autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,48}" required maxlength="48" dir="ltr"></label>
+    <label class="field">${t("Password")}<input name="password" type="password" autocomplete="${setup ? "new-password" : "current-password"}" minlength="${setup ? 12 : 1}" maxlength="128" required dir="ltr"></label>
+    ${setup ? `<label class="field password-confirmation-field">${t("Confirm password")}<input name="passwordConfirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required dir="ltr"></label>` : ""}
     <p data-password-error role="alert" hidden></p>
-    <button type="submit" class="primary">${t(setup ? "Save" : "Sign in")}</button>
+    <div class="account-password-actions"><button type="submit" class="primary">${t(setup ? "Register" : "Sign in")}</button></div>
   </form>`;
 }
 export function settingsPage(c, { icon, actionButton, pageHeading }) {
