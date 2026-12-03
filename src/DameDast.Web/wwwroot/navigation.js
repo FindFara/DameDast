@@ -1,5 +1,5 @@
 export const navigationGroups = [
-  { id: "learning", label: "Learning hub", color: "#b78a43", items: ["learning"] },
+  { id: "learning", label: "Learning", color: "#b78a43", items: ["learning"] },
   { id: "language", label: "Language", color: "#a47bc4", items: ["languageEssays", "languageLessons", "languageVocabulary"] },
   {
     id: "money",

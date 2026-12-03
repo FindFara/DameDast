@@ -67,7 +67,7 @@ import {
 } from "./finance.js";
 
 export const sections = {
-  learning: ["Learning activities", '<path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Z"/>'],
+  learning: ["Learning", '<path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Z"/>'],
 
   languageEssays: ["Daily essays", '<path d="M4 3h12l4 4v14H4Zm4 6h8m-8 4h8m-8 4h5"/>'],
   languageLessons: ["Lesson notes", '<path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Zm9 2v16"/>'],

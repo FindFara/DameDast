@@ -23,10 +23,10 @@ export function financeTypeField(kind, editing = false, sourceKey = null) {
   }
   return group ? `<label class="field">${t('Type')}<select data-finance-kind ${editing && group !== 'assets' ? 'disabled' : ''}>${financeGroups[group].map(([value, label]) => `<option value="${value}" ${value === kind ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>` : '';
 }
-export function paymentEntries(records, month, filters = {}) {
+export function paymentEntries(records, month, filters = {}, allMonths = false) {
   return [
     ...records.filter(r => !r.deleted && r.kind === 'installment').map(r => ({...r, date:r.data.dueDate, paid:r.data.paid, amount:r.data.amount})),
-    ...fixedExpenseEntries(records, month, filters),
+    ...fixedExpenseEntries(records, month, filters,allMonths),
   ].sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 export function receivableEntries(records) {
@@ -44,8 +44,8 @@ const sum = entries => entries.reduce((total,r) => total+r.amount,0);
 const empty = () => `<div class="panel empty"><p>${t('No items for this type.')}</p></div>`;
 
 function paymentFilterForm(filters,c,icon) {
-  const active=!!(filters.from||filters.to||filters.minAmount!==''||filters.maxAmount!==''||c.financeType&&c.financeType!=='all');
-  return `<div class="payment-filter-toolbar"><button type="button" class="icon-button payment-filter-button${active?' has-filter':''}" data-payment-filter-toggle aria-controls="payment-filter-cards" aria-expanded="${!!c.paymentFilterOpen}" aria-label="${t('Filters')}" title="${t('Filters')}">${icon('filter')}</button><button type="button" class="icon-button payment-all-button" data-payment-all aria-pressed="${!!c.paymentAll}" aria-label="${t('All')}" title="${t('All')}">${icon('installments')}<span>${t('All')}</span></button></div>
+  const active=!c.paymentAll&&!!(filters.from||filters.to||filters.minAmount!==''||filters.maxAmount!==''||c.financeType&&c.financeType!=='all');
+  return `<div class="payment-filter-toolbar"><div class="payment-filter-view-options"><button type="button" class="icon-button payment-filter-button${active?' has-filter':''}" data-payment-filter-toggle aria-controls="payment-filter-cards" aria-expanded="${!!c.paymentFilterOpen}" aria-label="${t('Filters')}" title="${t('Filters')}">${icon('filter')}</button><button type="button" class="icon-button payment-all-button" data-payment-all aria-pressed="${!!c.paymentAll}" aria-label="${t('All')}" title="${t('All')}">${icon('installments')}<span>${t('All')}</span></button></div><div class="payment-filter-actions" data-payment-filter-actions ${c.paymentFilterOpen?'':'hidden'}><button type="submit" form="payment-filter-cards" class="primary">${t('Search')}</button><button type="button" class="secondary" data-payment-reset>${t('Clear filters')}</button></div></div>
     <form class="payment-filter-panel" id="payment-filter-cards" data-payment-filters ${c.paymentFilterOpen?'':'hidden'}>
       <div class="payment-filter-cards">
         <fieldset><legend>${t('Month')} / ${t('Year')}</legend>${monthControl(c.month,'filterMonth')}</fieldset>
@@ -54,19 +54,19 @@ function paymentFilterForm(filters,c,icon) {
         <fieldset><legend>${t('Amount')}</legend><div class="payment-filter-grid"><label class="field">${t('Minimum amount (toman)')}<input name="minAmount" class="money-input" inputmode="numeric" value="${esc(filters.minAmount)}" placeholder="${t('No minimum')}"></label><label class="field">${t('Maximum amount (toman)')}<input name="maxAmount" class="money-input" inputmode="numeric" value="${esc(filters.maxAmount)}" placeholder="${t('No maximum')}"></label></div></fieldset>
       </div>
       <p role="alert" data-payment-filter-error></p>
-      <div class="payment-filter-actions"><button type="submit" class="primary">${t('Search')}</button><button type="button" class="secondary" data-payment-reset>${t('Clear filters')}</button></div>
     </form>`;
 }
 export function paymentsPage(c, ui) {
   const {pageHeading, amountCard, icon, number, unit, actionButton:button} = ui;
   const filters={...emptyPaymentFilters(),...c.paymentFilters};
-  const matched=filterPayments(selected(c,paymentEntries(c.records,c.month,filters)),filters);
+  const applied=c.paymentAll?emptyPaymentFilters():filters,view=c.paymentAll?{...c,financeType:'all'}:c;
+  const matched=filterPayments(selected(view,paymentEntries(c.records,c.month,applied,!!c.paymentAll)),applied);
   const entries=c.paymentAll||filters.from||filters.to?matched:matched.filter(row=>inMonth(row.date,c.month));
   const unpaid=entries.filter(r=>!r.paid);
   const pages=Math.max(1,Math.ceil(entries.length/30)), page=Math.min(pages,Math.max(1,c.paymentPage || 1));
 
-  const heading = pageHeading(c,'Installments and fixed expenses',defaultKind(c,'installments'),c.financeType && c.financeType !== 'all' ? null : 'New payment');
-  const stats = c.financeType === 'monthlyExpense'
+  const heading = pageHeading(c,'Installments and fixed expenses',defaultKind(view,'installments'),view.financeType && view.financeType !== 'all' ? null : 'New payment');
+  const stats = view.financeType === 'monthlyExpense'
     ? `<div class="stats-grid">${amountCard(filters.from||filters.to?'Expected payments':'Expected this month',entries.reduce((s,r)=>s+r.data.amount,0),'featured')}${amountCard('Recorded payments',sum(entries.filter(r=>r.paid)))}${amountCard('Still to pay',sum(unpaid))}</div>`
     : `<div class="stats-grid">${amountCard('Total remaining',sum(unpaid),'featured')}${amountCard('Due this month',sum(unpaid.filter(r => inMonth(r.date,c.month))))}${amountCard('Overdue',sum(unpaid.filter(r => dueDays(r.date)<0)))}</div>`;
   const rows = entries.slice((page-1)*30,page*30).map(r => {

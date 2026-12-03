@@ -1856,7 +1856,7 @@ async function changeLanguage(value) {
   void updatePushLanguage();
 }
 async function onAction(event) {
-  if(event.target.closest('[data-payment-all]')) { paymentAll=true;paymentFilters=emptyPaymentFilters();financeFilters.installments='all';paymentPage=1;paymentFilterOpen=false;render();return; }
+  if(event.target.closest('[data-payment-all]')) { paymentAll=!paymentAll;paymentPage=1;paymentFilterOpen=false;render();return; }
   const settingsSection=event.target.closest('[data-settings-section]');
   if(settingsSection){
     settingsActiveGroup=settingsSection.dataset.settingsSection;
@@ -1869,6 +1869,7 @@ async function onAction(event) {
     paymentFilterOpen=!paymentFilterOpen;
     filterToggle.setAttribute('aria-expanded',String(paymentFilterOpen));
     $("#payment-filter-cards").hidden=!paymentFilterOpen;
+    document.querySelector("[data-payment-filter-actions]").hidden=!paymentFilterOpen;
     return;
   }
   const paging = event.target.closest('[data-payment-page]');

@@ -767,3 +767,10 @@ html[lang=en] .budget-summary-details { direction:ltr; }
  .settings-submenu { overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
  .settings-submenu::-webkit-scrollbar { display:none; width:0; height:0; }
 }
+
+.payment-filter-toolbar { justify-content:space-between; gap:8px; flex-wrap:nowrap; }
+.payment-filter-view-options { display:flex; align-items:center; gap:6px; flex:none; }
+.payment-filter-toolbar .payment-filter-actions { display:flex; align-items:center; gap:6px; margin:0; margin-inline-start:auto; }
+.payment-filter-toolbar .payment-filter-actions[hidden] { display:none; }
+.payment-filter-toolbar .payment-filter-actions button { min-height:34px; padding:5px 9px; font-size:11px; white-space:nowrap; }
+@media(max-width:599px) { .payment-filter-toolbar { gap:5px; }.payment-filter-view-options,.payment-filter-toolbar .payment-filter-actions { gap:4px; }.payment-filter-toolbar .payment-filter-actions button { font-size:10px; padding-inline:7px; }.payment-filter-view-options .payment-all-button { padding-inline:7px; } }

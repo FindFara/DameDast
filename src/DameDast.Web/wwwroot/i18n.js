@@ -79,7 +79,7 @@ const fa = {
   "Gray & yellow": "خاکستری زرد",
   "White & yellow": "سفید زرد",
   "Choose an app palette, or follow your device.": "تم برنامه را انتخاب کن یا با دستگاه هماهنگ نگه دار.",
-  "Learning hub": "لرنینگ",
+  "Learning hub": "آموزش",
   "Enter at least one title.": "حداقل یک عنوان بنویس.",
   "Enter up to 120 characters per title.": "هر عنوان حداکثر ۱۲۰ کاراکتر باشد.",
   "Learning activities": "فعالیت‌های یادگیری",

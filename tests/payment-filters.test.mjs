@@ -48,3 +48,22 @@ test('Persian calendar grids start on Saturday, include leap Esfand and preserve
  assert.equal(cells.filter(c=>c.current).length,30);assert.equal(persianCalendarCells('1404-12').filter(c=>c.current).length,29);
  assert.equal(monthOf(cells.find(c=>c.current).date),'1403-12');
 });
+
+test('All expands every finite fixed-cost occurrence, including future months, with independent payment state',()=>{
+ const data=normalizeFixedExpense({title:'Six bills',amount:100,dueDate:fromJalali(1403,6,31),recurrence:'monthly',repeatCount:'۶',accountId:''});
+ const fixed=row('six','monthlyExpense',data),paid=row('paid','transaction',{recurringExpenseId:'six',recurringMonth:'1403-08',amount:90});
+ const records=[fixed,paid],before=structuredClone(records);
+ const all=fixedExpenseEntries(records,'1403-06',{},true);
+ assert.equal(all.length,6);
+ assert.deepEqual(all.map(r=>r.occurrenceMonth),['1403-06','1403-07','1403-08','1403-09','1403-10','1403-11']);
+ assert.equal(all[1].date,fromJalali(1403,7,30));
+ assert.deepEqual(all.filter(r=>r.paid).map(r=>r.occurrenceMonth),['1403-08']);
+ assert.equal(fixedExpenseEntries(records,'1403-11').length,1);
+ assert.equal(fixedExpenseEntries(records,'1403-12').length,0);
+ assert.deepEqual(records,before);
+});
+test('All keeps an ongoing schedule finite through the selected month and includes a future starting bill',()=>{
+ const ongoing=row('ongoing','monthlyExpense',{...bill.data,endMonth:null});
+ assert.equal(fixedExpenseEntries([ongoing],'1403-08',{},true).length,3);
+ assert.equal(fixedExpenseEntries([ongoing],'1403-05',{},true).length,1);
+});

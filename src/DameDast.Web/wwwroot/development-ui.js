@@ -25,7 +25,7 @@ const areas = () => ({
   plan: tr("Personal development", "توسعهٔ فردی"),
 });
 const titles = {
-  learning: "Learning hub",
+  learning: "Learning",
   developmentExercise: "Exercise log",
 };
 export const developmentArea = (page) =>
