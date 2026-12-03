@@ -101,6 +101,7 @@ import {
   validatePlan,
   recurringForMonth,
   categoryColors,
+  visibleBudgets,
 } from "./planning.js";
 import { planEditorRow } from "./planning-ui.js";
 import { parseBenchmarkCsv } from "./backtest.js";
@@ -838,6 +839,7 @@ async function commit(
   remove = false,
   expectedVersion = null,
   expectedSpace = space,
+  refresh = true,
 ) {
   await withLock(async () => {
     if(space !== expectedSpace) throw Error("Account changed. Reopen the note.");
@@ -867,7 +869,7 @@ async function commit(
     await persist();
   });
   if(space !== expectedSpace) return;
-  render();
+  if(refresh)render();
   if (space.startsWith("google:")) void sync();
 }
 async function saveLearningWeek(date, titles, ids, expectedSpace) {
@@ -2431,6 +2433,83 @@ document.addEventListener("keydown", event => {
   const next = event.key==="Home" ? 0 : event.key==="End" ? tabs.length-1 : (index+step+tabs.length)%tabs.length;
   event.preventDefault();
   tabs[next].click();
+});
+document.addEventListener("submit", async event => {
+  const form=event.target;
+  if(!form.matches("[data-budget-editor]"))return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  if(button.disabled)return;
+  button.disabled=true;
+  const error=form.querySelector("[data-budget-error]");
+  error.hidden=true;
+  const ownerSpace=space;
+  const month=form.dataset.month;
+  try {
+    await withLock(async()=>{
+      if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
+      const loaded=await loadSpace(ownerSpace);
+      if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
+      state=structuredClone(loaded);
+      try {
+        for(const input of form.querySelectorAll("[data-budget-entry]")) {
+          const current=records().find(record=>record.id===input.dataset.budgetEntry && record.kind==="budget" && !record.deleted);
+          if(!current || current.version!==Number(input.dataset.version))throw Error("This record changed. Reopen the form.");
+          const limit=Number(numInput(input.value));
+          if(limit===current.data.limit)continue;
+          const data={...current.data,limit};
+          validateData("budget",data,current.id);
+          state.pending.push({operationId:crypto.randomUUID(),id:current.id,kind:"budget",expectedVersion:current.version,delete:false,data});
+        }
+        const category=form.querySelector('[name="category"]').value;
+        const amount=form.querySelector('[name="newLimit"]').value.trim();
+        if(category || amount) {
+          const id=crypto.randomUUID();
+          const data={category,limit:Number(numInput(amount)),month,calendar:"persian"};
+          validateData("budget",data,id);
+          state.pending.push({operationId:crypto.randomUUID(),id,kind:"budget",expectedVersion:0,delete:false,data});
+        }
+        await persist();
+      } catch(failure) {
+        state=loaded;
+        throw failure;
+      }
+    });
+    if(space!==ownerSpace)return;
+    render();
+    toast("Saved.");
+    if(space.startsWith("google:"))void sync();
+  } catch(failure) {
+    error.textContent=message(failure.message || "Something went wrong.");
+    error.hidden=false;
+  } finally { button.disabled=false; }
+});
+document.addEventListener("damedast:create-category", async event => {
+  const {name,select,resolve,reject}=event.detail;
+  const ownerSpace=space;
+  try {
+    let category=categoryList(records(),categories).find(item=>
+      (item.builtin?t(item.name):item.name).trim().toLocaleLowerCase()===name.toLocaleLowerCase());
+    if (!category) {
+      const id=crypto.randomUUID();
+      await commit("category",{name,color:categoryColors[0]},id,false,0,ownerSpace,false);
+      category={id:"custom:"+id};
+    }
+    if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
+    const options=categoryOptions();
+    for(const field of document.querySelectorAll('select[name="category"],select[data-plan-category]')) {
+      const value=field.value;
+      const available=field.closest("[data-budget-create]")
+        ? options.filter(([id])=>!visibleBudgets(records(),field.closest("[data-budget-editor]").dataset.month).some(budget=>budget.data.category===id))
+        : options;
+      const placeholder=field.querySelector('option[value=""]')?.cloneNode(true);
+      field.replaceChildren(...(placeholder?[placeholder]:[]),...available.map(([id,label])=>new Option(label,id)));
+      field.value=value;
+    }
+    resolve(category.id);
+  } catch(error) {
+    reject(error);
+  }
 });
 document.addEventListener("submit", submitAccountPassword);
 document.addEventListener("submit", event => {

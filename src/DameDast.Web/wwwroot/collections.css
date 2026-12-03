@@ -515,3 +515,51 @@
   box-sizing: border-box;
 }
 #editor[data-editor-kind="locked"] .locked-value-row .solar-date .date-picker-trigger { margin-top: 0; }
+
+
+#selection-sheet .selection-create-category {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+#selection-sheet .selection-create-category[hidden] { display: none; }
+#selection-sheet .selection-create-category input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+#selection-sheet .selection-create-category > button { white-space: nowrap; padding: 6px; font-size: 14px; }
+
+
+.budget-category-head,.budget-category-row {
+  display: grid;
+  grid-template-columns: minmax(0,1.1fr) minmax(150px,1.4fr) minmax(0,.8fr) minmax(0,.8fr);
+  gap: 12px;
+  align-items: center;
+  padding-block: 12px;
+}
+.budget-category-head { color: var(--muted); font-size: 14px; }
+.budget-category-row { border-top: 1px solid var(--border); }
+.budget-category-row > strong { min-width: 0; overflow-wrap: anywhere; }
+.budget-limit-entry { display: flex; align-items: end; gap: 4px; }
+.budget-limit-entry label { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.budget-limit-entry input,.budget-create-row input { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+.budget-limit-entry .icon-button { flex-shrink: 0; }
+.budget-category-limits { display: grid; gap: 8px; min-width: 0; }
+.budget-create-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+.budget-create-row .field { margin: 0; min-width: 0; }
+.budget-create-row .field > * { min-width: 0; }
+.budget-save-actions { display: flex; justify-content: flex-end; padding-top: 16px; }
+@media(max-width:699px) {
+  .budget-category-head { display: none; }
+  .budget-category-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .budget-category-row > [data-caption]::before { content: attr(data-caption); display: block; color: var(--muted); font-size: 14px; margin-bottom: 4px; }
+}

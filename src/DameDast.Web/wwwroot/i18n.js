@@ -1599,3 +1599,5 @@ Object.assign(fa, {
 });
 
 Object.assign(fa, {"Transfers between accounts are unavailable.": "انتقال بین حساب‌ها غیرفعال است."});
+
+Object.assign(fa, {"Choose category": "انتخاب دسته‌بندی"});

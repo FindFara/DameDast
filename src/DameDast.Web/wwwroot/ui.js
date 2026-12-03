@@ -425,11 +425,46 @@ function accounts(c) {
   return pageHeading(c,'Accounts','account')+`<div class="account-summary-grid">${summary}${cards}</div>`+(accounts.length?'':`<p class="small-note">${t('Add an account to start.')}</p>`);
 }
 function budgets(c) {
-  const list=visibleBudgets(c.records,c.month),limit=list.reduce((n,b)=>n+b.data.limit,0),spent=list.reduce((n,b)=>n+spentForBudget(c.records,b),0);
-  const stats=collectionMetrics([collectionMetric('Budget limit',number(limit),t('toman'),icon('budgets')),collectionMetric('Spending',number(spent),t('toman'),icon('expense')),collectionMetric('Remaining',number(limit-spent),t('toman'),icon('wallet'))]);
-  const rows=list.map(b=>{const used=spentForBudget(c.records,b),percent=used/b.data.limit*100,bounds=budgetBounds(b.data),period=b.data.calendar==='persian'?monthText(b.data.month):solarText(bounds.start)+' – '+solarText(new Date(Date.parse(bounds.end+'T12:00:00Z')-86400000).toISOString().slice(0,10));
-    return `<tr data-budget-id="${b.id}">${cell('Category',`<strong dir="auto">${esc(categoryTitle(c,b.data.category))}</strong>`)}${cell('Budget limit',number(b.data.limit))}${cell('Spending',number(used))}${cell('Remaining',number(b.data.limit-used),`class="${used>b.data.limit?'negative':''}"`)}${cell('Progress',`<div class="collection-progress"><span>${pct(percent)}</span><div class="asset-progress-track"><i style="width:${Math.min(percent,100)}%"></i></div></div>`)}${cell('Month',esc(period))}${cell('Actions',collectionActions(b.id))}</tr>`;}).join('');
-  return pageHeading(c,'Budgets','budget')+stats+collectionTable('Budgets',['Category','Budget limit','Spending','Remaining','Progress','Month','Actions'],rows,{count:list.length,empty:'No budgets'});
+  const list=visibleBudgets(c.records,c.month);
+  const limit=list.reduce((sum,budget)=>sum+budget.data.limit,0);
+  const spent=list.reduce((sum,budget)=>sum+spentForBudget(c.records,budget),0);
+  const stats=collectionMetrics([
+    collectionMetric('Budget limit',number(limit),t('toman'),icon('budgets')),
+    collectionMetric('Spending',number(spent),t('toman'),icon('expense')),
+    collectionMetric('Remaining',number(limit-spent),t('toman'),icon('wallet')),
+  ]);
+  const groups=new Map();
+  for(const budget of list) {
+    if(!groups.has(budget.data.category))groups.set(budget.data.category,[]);
+    groups.get(budget.data.category).push(budget);
+  }
+  const rows=[...groups].map(([category,entries])=>{
+    const used=entries.reduce((sum,budget)=>sum+spentForBudget(c.records,budget),0);
+    const total=entries.reduce((sum,budget)=>sum+budget.data.limit,0);
+    return `<article class="budget-category-row"><strong dir="auto">${esc(categoryTitle(c,category))}</strong>
+      <div class="budget-category-limits">${entries.map(budget=>`<div class="budget-limit-entry">
+        <label>${entries.length>1?`<span>${esc(budget.data.calendar==='persian'?monthText(budget.data.month):budget.data.month)}</span>`:''}
+        <input data-budget-entry="${esc(budget.id)}" data-version="${budget.version || 0}" inputmode="numeric" class="money-input" aria-label="${esc(t('Budget limit')+' · '+categoryTitle(c,category))}" value="${esc(budget.data.limit)}" required></label>
+        <button type="button" class="icon-button" data-action="delete" data-id="${esc(budget.id)}" aria-label="${t('Delete')}">${icon('trash')}</button>
+      </div>`).join('')}</div>
+      <span data-caption="${t('Spending')}">${number(used)}</span>
+      <span data-caption="${t('Remaining')}" class="${total<used?'negative':''}">${number(total-used)}</span>
+    </article>`;
+  }).join('');
+  const choices=categoryList(c.records,categories).filter(category=>!groups.has(category.id));
+  const creator=`<div class="budget-create-row" data-budget-create>
+    <label class="field">${t('Category')}<select name="category"><option value="">${t('Choose category')}</option>${choices.map(category=>`<option value="${esc(category.id)}">${esc(category.builtin?t(category.name):category.name)}</option>`).join('')}</select></label>
+    <label class="field">${t('Budget limit')}<input name="newLimit" inputmode="numeric" class="money-input" aria-label="${t('Budget limit')}" placeholder="${t('toman')}"></label>
+  </div>`;
+  return pageHeading(c,'Budgets')+stats+`<section class="asset-dash-panel budget-editor-panel">
+    <div class="asset-panel-heading"><h2>${t('Budgets')}</h2><small>${t('Amounts in toman')}</small></div>
+    <form data-budget-editor data-month="${esc(c.month)}">
+      ${rows?`<div class="budget-category-head"><span>${t('Category')}</span><span>${t('Budget limit')}</span><span>${t('Spending')}</span><span>${t('Remaining')}</span></div>${rows}`:`<p class="small-note">${t('No budgets')}</p>`}
+      ${creator}
+      <p class="form-error" data-budget-error role="alert" hidden></p>
+      <div class="budget-save-actions"><button type="submit" class="primary">${t('Save')}</button></div>
+    </form>
+  </section>`;
 }
 
 function goals(c, embedded = false) {

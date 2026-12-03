@@ -26,7 +26,7 @@ export const pageToolbarConfig = {
   habits: { command: add, icon: "plus" },
   bookmarks: { command: add, icon: "plus" },
   goals: { command: add, icon: "plus" },
-  budgets: { command: add, icon: "plus" },
+  budgets: {},
   reminders: { command: add, icon: "plus" },
   installments: { commands: [{command:add,icon:"plus"},{command:'[data-action="push"]',icon:"bell"}] },
   receivables: { command: add, icon: "plus" },
