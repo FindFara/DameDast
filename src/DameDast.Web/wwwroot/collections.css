@@ -432,3 +432,18 @@
 #editor[data-editor-kind="assetPosition"] #dialog-fields > .asset-name-field { grid-column: 1 / -1; }
 .asset-live-preview:empty { display: none; }
 .asset-live-preview { background: transparent; padding: 0; margin: 0; color: var(--muted); }
+
+#editor[data-editor-kind="assetPosition"] .asset-lot-row {
+  position: relative;
+  padding-top: 42px;
+}
+#editor[data-editor-kind="assetPosition"] .asset-lot-row > .icon-button {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+}
