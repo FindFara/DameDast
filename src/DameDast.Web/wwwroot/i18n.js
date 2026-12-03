@@ -1597,3 +1597,5 @@ Object.assign(fa, {
  "Edit this investment from its asset.": "این سرمایه‌گذاری را از دارایی مربوط به آن ویرایش کن.",
  "Remove the investment account before deleting or changing this asset.": "قبل از حذف یا تغییر نوع دارایی، حساب سرمایه‌گذاری را از آن بردار."
 });
+
+Object.assign(fa, {"Transfers between accounts are unavailable.": "انتقال بین حساب‌ها غیرفعال است."});

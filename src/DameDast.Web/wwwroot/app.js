@@ -568,11 +568,20 @@ function render() {
 }
 function openEditor(kind, id = null, type = null, preset = null) {
   if (kind === "note") { notePage.open(id, preset); return; }
+  if (kind === "transaction" && (type === "transfer" || preset?.type === "transfer" && !preset?.assetPositionId && !preset?.lockedAssetId)) {
+    toast("Transfers between accounts are unavailable.", "info");
+    return;
+  }
   if (kind === "transaction" && id) {
     const linked = records().find(r => r.id === id)?.data.installmentId;
     if (linked) { openEditor("installment", linked); return; }
     const asset = records().find(r => r.id === id)?.data.assetPositionId;
     if (asset) { openEditor("assetPosition", asset); return; }
+    const record = records().find(r => r.id === id);
+    if (record?.data.type === "transfer") {
+      toast("Transfers between accounts are unavailable.", "info");
+      return;
+    }
   }
   if (kind === developmentKind) {
     developmentEditorSpace = space;
@@ -646,11 +655,6 @@ function toggleLockedValue() {
   updateAssetPreview();
 }
 function applyMovementType() {
-  const destination = $("[name=destinationId]");
-  if (destination) {
-    destination.closest(".field").hidden = movementType !== "transfer";
-    destination.required = movementType === "transfer";
-  }
   document
     .querySelectorAll("[data-movement-type]")
     .forEach((button) =>
@@ -776,8 +780,7 @@ function validateData(kind, data, id) {
     throw Error("Enter a name and valid balance.");
   if (kind === "transaction") {
     if (!positive(data.amount)) throw Error("Enter a valid amount.");
-    if (data.type === "transfer" && data.accountId === data.destinationId)
-      throw Error("Choose different accounts.");
+    if (!["income", "expense"].includes(data.type)) throw Error("Transfers between accounts are unavailable.");
     if (!data.date) throw Error("Choose a date.");
   }
   if (kind === "budget") {
@@ -972,8 +975,7 @@ async function submitEditor(event) {
     if (editorKind === "bookmark") { data.tags = [...new Set((data.tagsText || "").split(/[,،]/).map(x => x.trim()).filter(Boolean))]; delete data.tagsText; }
     if (editorKind === "transaction") {
       data.type = movementType;
-      data.destinationId =
-        movementType === "transfer" ? data.destinationId : null;
+      data.destinationId = null;
       const source = editing?.data || editorPreset;
       if (source?.recurringExpenseId) {
         data.recurringExpenseId = source.recurringExpenseId;
@@ -1806,7 +1808,7 @@ async function onAction(event) {
     return;
   }
   const typeButton = event.target.closest("[data-movement-type]");
-  if (typeButton) {
+  if (typeButton && ["income", "expense"].includes(typeButton.dataset.movementType)) {
     movementType = typeButton.dataset.movementType;
     applyMovementType();
     return;
@@ -2296,7 +2298,6 @@ async function onAction(event) {
       },
     ]);
   }
-  if (action === "transfer") openEditor("transaction", null, "transfer", element.dataset.accountId ? {accountId:element.dataset.accountId} : null);
   if (action === "paid") { await installmentPayment(id); return; }
   if (action === "release") {
     openEditor('locked',id);

@@ -157,9 +157,7 @@ public static class FinanceRules
                 }
                 else if (movement.Type == "transfer")
                 {
-                    if (!movement.DestinationId.HasValue || movement.DestinationId == movement.AccountId)
-                        throw new FinanceException("Choose different source and destination accounts.");
-                    RequireAccount(records, movement.DestinationId.Value);
+                    throw new FinanceException("Transfers between accounts are unavailable.");
                 }
                 else if (movement.DestinationId.HasValue)
                     throw new FinanceException("Only transfers can have a destination account.");

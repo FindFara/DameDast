@@ -30,7 +30,7 @@ public sealed class FinanceTests
     private static Mutation Upsert(string kind, object data, Guid? id = null, long version = 0) => new(Guid.NewGuid(), id ?? Guid.NewGuid(), kind, version, false, JsonSerializer.SerializeToElement(data, FinanceRules.Json));
     private static Mutation Account(string name = "account") => Upsert("account", new Wallet(name, 10000, "teal"));
     [Fact]
-    public void TransferRequiresDifferentExistingAccounts()
+    public void TransfersBetweenAccountsAreDisabled()
     {
         var create = Account();
         var record = FinanceRules.Apply([], create);
@@ -41,6 +41,16 @@ public sealed class FinanceTests
             Data = JsonSerializer.SerializeToElement(new Movement(record.Id, Guid.NewGuid(), "transfer", 50, "Other", new DateOnly(2026, 11, 15), ""), FinanceRules.Json)
         };
         Assert.Throws<FinanceException>(() => FinanceRules.Apply([record], change));
+    }
+
+    [Fact]
+    public void TransferBetweenTwoValidAccountsIsRejected()
+    {
+        var source = FinanceRules.Apply([], Account("source"));
+        var destination = FinanceRules.Apply([source], Account("destination"));
+        var change = Upsert("transaction", new Movement(source.Id, destination.Id, "transfer",
+            50, "Other", new DateOnly(2026, 11, 15), ""));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([source, destination], change));
     }
 
     [Fact]

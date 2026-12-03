@@ -495,3 +495,23 @@
 #editor[data-editor-kind="locked"] .locked-valuation-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 8px; }
 #editor[data-editor-kind="locked"] .locked-valuation-fields > :is(.asset-live-preview,.checklist-editor-head,#asset-lots) { grid-column: 1 / -1; }
 #editor[data-editor-kind="locked"] .locked-valuation-fields[hidden] { display: none; }
+
+
+#editor[data-editor-kind="locked"] .locked-value-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px 8px;
+  grid-column: 1 / -1;
+}
+#editor[data-editor-kind="locked"] .locked-value-row > *,
+#editor[data-editor-kind="locked"] .locked-value-row .field {
+  min-width: 0;
+  margin: 0;
+}
+#editor[data-editor-kind="locked"] .locked-value-row input:not([type="hidden"]) {
+  height: 46px;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+#editor[data-editor-kind="locked"] .locked-value-row .solar-date .date-picker-trigger { margin-top: 0; }

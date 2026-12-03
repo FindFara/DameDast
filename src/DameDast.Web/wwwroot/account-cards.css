@@ -90,12 +90,10 @@
 #view .account-summary-value small{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:block;line-height:1.6;font-size:11px;font-weight:400;color:inherit;opacity:.8}
 .account-summary-card footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-start:auto;min-height:28px}
 .account-summary-card .account-count{font-size:11px;opacity:.85}
-.account-transfer{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:4px 0;min-height:28px}
-.account-transfer svg{width:14px;height:14px}
-#view .account-summary-card :is(.icon-button,.account-transfer):hover{background:#ffffff16}
-#view .account-summary-card :is(.icon-button,.account-transfer):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#view .account-summary-card .icon-button:hover{background:#ffffff16}
+#view .account-summary-card .icon-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:699px){.account-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#view .account-summary-card{padding:14px;border-radius:16px;min-height:198px}.account-summary-card h2{font-size:12px}.account-summary-card .row-actions{margin:0}}
-@media(pointer:coarse){#view .account-summary-card .icon-button{width:36px;height:36px;padding:10px}.account-transfer{min-height:44px}}
+@media(pointer:coarse){#view .account-summary-card .icon-button{width:36px;height:36px;padding:10px}}
 
 /* Give the combined balance a larger footprint than an individual account. */
 .account-total-card{grid-column:span 2}
