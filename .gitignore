@@ -8,3 +8,4 @@ node_modules/
 .local/
 src/DameDast.Web/appsettings.Development.json
 *.zip
+/.vs
