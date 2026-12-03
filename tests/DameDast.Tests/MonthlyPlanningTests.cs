@@ -80,6 +80,23 @@ public sealed class MonthlyPlanningTests
     }
 
     [Fact]
+    public void BudgetDeletionRequiresNoActiveTransactionsInTheCategory()
+    {
+        var account = Account();
+        var budget = FinanceRules.Apply([account], Change("budget", new Budget("Home", 200, Fixed: true)));
+        var deletion = new Mutation(Guid.NewGuid(), budget.Id, "budget", budget.Version, true, default);
+        Assert.True(FinanceRules.Apply([account, budget], deletion).Deleted);
+        foreach (var type in new[] { "income", "expense" })
+        {
+            var transaction = FinanceRules.Apply([account, budget], Change("transaction", new Movement(account.Id, null, type, 100, "Home", new DateOnly(2020, 1, 1), "")));
+            Assert.Throws<FinanceException>(() => FinanceRules.Apply([account, budget, transaction], deletion));
+            Assert.True(FinanceRules.Apply([account, budget, transaction with { Deleted = true }], deletion).Deleted);
+        }
+        var category = FinanceRules.Apply([account], Change("category", new FinanceCategory("Unused", "#75b29a")));
+        Assert.True(FinanceRules.Apply([account, category], new Mutation(Guid.NewGuid(), category.Id, "category", category.Version, true, default)).Deleted);
+    }
+
+    [Fact]
     public void NotesAndActualInvestmentValuesHaveBoundedDataAndConsistentDates()
     {
         Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("note", new PersonalNote("Note", new string ('a', 4001), false, new DateOnly(2026, 11, 16)))));

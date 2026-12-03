@@ -20,3 +20,5 @@ export function visibleBudgets(records,month){
  return [...latest.values()];
 }
 export function spentForBudget(records,budget,month){const {start,end}=month?monthBounds(month):budgetBounds(budget.data);return records.filter(r=>r.kind==='transaction'&&!r.deleted&&r.data.type==='expense'&&r.data.category===budget.data.category&&r.data.date>=start&&r.data.date<end).reduce((s,r)=>s+r.data.amount,0);}
+
+export const categoryHasTransactions=(records,category)=>records.some(r=>r.kind==='transaction'&&!r.deleted&&r.data.category===category);

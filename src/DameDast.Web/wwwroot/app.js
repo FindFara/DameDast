@@ -97,6 +97,7 @@ import {
 } from "./calendar.js";
 import {
   categoryList,
+  categoryHasTransactions,
   visibleBudgets,
   categoryInfo,
   validatePlan,
@@ -854,6 +855,7 @@ async function commit(
       throw Error("Remove the investment account before deleting or changing this asset.");
     checkLockedReleaseChange(materialize(state),{kind,id,delete:remove,data});
     if (kind === "transaction" && (current?.data.installmentId || data?.installmentId || current?.data.assetPositionId || data?.assetPositionId)) throw Error("Edit or reverse this payment from its installment.");
+    if (remove && kind === "budget" && categoryHasTransactions(materialize(state),current?.data.category)) throw Error("This budget has transactions.");
     if (remove && kind === "installment" && current?.data.payment) throw Error("Reverse this payment before deleting the installment.");
     if (!remove && kind !== "project" && data?.projectId) data = {...data, projectId: null};
     if (!remove) { data = preserveAssetTypes(current, kind, data); validateData(kind, data, id); }
@@ -928,12 +930,28 @@ async function submitWeightLog(form) {
     showError(failure);
   } finally { controls.forEach(control => control.disabled = false); }
 }
+function budgetCategoryList() {
+  return ofKind('category').map(c=>{
+    const used=categoryHasTransactions(records(),'custom:'+c.id);
+    return `<div class="budget-category-item"><span dir="auto">${esc(c.data.name)}</span><button type="button" class="icon-button" data-action="budget-category-remove" data-id="${c.id}" ${used?`disabled title="${t('This category has transactions.')}"`:''} aria-label="${esc(t('Delete')+' · '+c.data.name)}">${icon('trash')}</button></div>`;
+  }).join('');
+}
+function refreshBudgetCategoryOptions() {
+  const select=$("#editor [name=category]");
+  if(select?.tagName==='SELECT'){
+    const selected=select.value;
+    select.replaceChildren(...categoryOptions().map(([value,label])=>new Option(label,value,false,value===selected)));
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  const list=document.querySelector('[data-budget-category-list]');
+  if(list)list.innerHTML=budgetCategoryList();
+}
 function openBudgetCategory() {
   if(editorKind!=="budget" || !$("#editor").open)return;
   const expectedSpace=space;
   let dialog=document.querySelector('#budget-category-dialog');
   if(!dialog){dialog=document.createElement('dialog');dialog.id='budget-category-dialog';document.body.append(dialog);}
-  dialog.innerHTML=`<form><div class="dialog-heading"><h2>${t('Add category')}</h2><button type="button" class="icon-button" data-category-close aria-label="${t('Close')}">${icon('close')}</button></div><label class="field">${t('Category name')}<input name="name" required maxlength="50" dir="auto" autocomplete="off"></label><p class="form-error" role="alert"></p><button class="primary" type="submit">${t('Save')}</button></form>`;
+  dialog.innerHTML=`<form><div class="dialog-heading"><h2>${t('Add category')}</h2><button type="button" class="icon-button" data-category-close aria-label="${t('Close')}">${icon('close')}</button></div><label class="field">${t('Category name')}<input name="name" required maxlength="50" dir="auto" autocomplete="off"></label><p class="form-error" role="alert"></p><button class="primary" type="submit">${t('Save')}</button></form><div class="budget-category-list" data-budget-category-list>${budgetCategoryList()}</div>`;
   dialog.querySelector('[data-category-close]').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=async event=>{
     event.preventDefault();
@@ -1863,6 +1881,22 @@ async function onAction(event) {
     return;
   }
   const { action, id, kind } = element.dataset;
+  if (action === "budget-category-remove") {
+    const category=ofKind('category').find(r=>r.id===id);
+    if(!category)return;
+    const key='custom:'+id;
+    if(categoryHasTransactions(records(),key)){toast('This category has transactions.');return;}
+    if(records().some(r=>r.kind==='monthlyExpense'&&r.data.category===key || r.kind==='allocationPlan'&&r.data.rows.some(row=>row.category===key))){toast('Move records using this category before deleting it.');return;}
+    const budgets=ofKind('budget').filter(b=>b.data.category===key), expectedSpace=space;
+    notify('Delete this category?',t('Its unused budget will also be deleted.'),[{label:'Delete',className:'danger',run:async()=>{
+      if(categoryHasTransactions(records(),key))throw Error('This category has transactions.');
+      for(const b of budgets)await commit('budget',null,b.id,true,b.version,expectedSpace);
+      await commit('category',null,id,true,category.version,expectedSpace);
+      refreshBudgetCategoryOptions();
+      toast('Deleted.');
+    }}]);
+    return;
+  }
   if (action === "budget-category-add") { openBudgetCategory(); return; }
   if (action === "edit-budget-plan") {
     const budgets=visibleBudgets(records(),selectedMonth);
@@ -1877,9 +1911,10 @@ async function onAction(event) {
   if (action === "delete-budget-category") {
     const selected=ofKind("budget").find(b=>b.id===id);
     if(!selected)return;
+    if(categoryHasTransactions(records(),selected.data.category)){toast("This budget has transactions.");return;}
     // Retire older monthly definitions too, so deleting a limit cannot reveal an older one.
     const budgets=ofKind("budget").filter(b=>b.data.category===selected.data.category).sort((a,b)=>Number(a.id===id)-Number(b.id===id)), expectedSpace=space;
-    notify("Delete this budget?",t("Transactions and the category are kept."),[{label:"Delete",className:"danger",run:async()=>{
+    notify("Delete this budget?",t("Deletion syncs to your other devices."),[{label:"Delete",className:"danger",run:async()=>{
       for(const b of budgets)await commit("budget",null,b.id,true,b.version,expectedSpace);
       toast("Deleted.");
     }}]);
@@ -1887,6 +1922,7 @@ async function onAction(event) {
   }
   if (action === "delete-budget-plan") {
     const budgets=ofKind("budget"), expectedSpace=space;
+    if(budgets.some(b=>categoryHasTransactions(records(),b.data.category))){toast("This budget has transactions.");return;}
     notify("Delete all category budgets?",t("Deletion syncs to your other devices."),[{label:"Delete",className:"danger",run:async()=>{
       for(const b of budgets)await commit("budget",null,b.id,true,b.version,expectedSpace);
       toast("Deleted.");

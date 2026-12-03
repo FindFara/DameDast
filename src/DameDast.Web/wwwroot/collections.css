@@ -709,3 +709,10 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 
 .budget-limit-heading .budget-delete-button { color:var(--negative,#c14f65); }
 @media(max-width:599px) { .budget-limit-heading .budget-delete-button { margin-inline-start:auto; } }
+
+.budget-delete-button:disabled,.budget-category-item button:disabled,.budget-summary-actions button:disabled { opacity:.35; cursor:not-allowed; }
+.budget-category-list { display:grid; gap:4px; max-height:240px; overflow:auto; margin-top:16px; }
+.budget-category-list:empty { display:none; }
+.budget-category-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--border); font-size:12px; }
+.budget-category-item > span { min-width:0; overflow-wrap:anywhere; }
+.budget-category-item button { color:var(--negative); flex:none; }

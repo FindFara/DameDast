@@ -36,6 +36,7 @@ import {
 import {
   categoryList,
   categoryInfo,
+  categoryHasTransactions,
   visibleBudgets,
   spentForBudget,
 } from "./planning.js";
@@ -435,7 +436,7 @@ function budgets(c) {
     const spent=spentForBudget(c.records,b,c.month), ratio=b.data.limit?spent/b.data.limit*100:0;
     const category=categoryInfo(c.records,categories,b.data.category);
     return `<article class="budget-limit-card" style="--category-color:${esc(category.color)}">
-      <div class="budget-limit-heading"><span class="budget-category-icon">${icon('budgets')}</span><strong dir="auto">${esc(categoryTitle(c,b.data.category))}</strong><bdi dir="ltr">${pct(ratio)}</bdi><button type="button" class="icon-button" data-action="edit" data-id="${esc(b.id)}" aria-label="${esc(t('Edit')+' · '+categoryTitle(c,b.data.category))}">${icon('edit')}</button><button type="button" class="icon-button budget-delete-button" data-action="delete-budget-category" data-id="${esc(b.id)}" aria-label="${esc(t('Delete')+' · '+categoryTitle(c,b.data.category))}">${icon('trash')}</button></div>
+      <div class="budget-limit-heading"><span class="budget-category-icon">${icon('budgets')}</span><strong dir="auto">${esc(categoryTitle(c,b.data.category))}</strong><bdi dir="ltr">${pct(ratio)}</bdi><button type="button" class="icon-button" data-action="edit" data-id="${esc(b.id)}" aria-label="${esc(t('Edit')+' · '+categoryTitle(c,b.data.category))}">${icon('edit')}</button><button type="button" class="icon-button budget-delete-button" data-action="delete-budget-category" ${categoryHasTransactions(c.records,b.data.category)?`disabled title="${esc(t('This budget has transactions.'))}"`:""} data-id="${esc(b.id)}" aria-label="${esc(t('Delete')+' · '+categoryTitle(c,b.data.category))}">${icon('trash')}</button></div>
       <div class="budget-usage-track" role="progressbar" aria-label="${esc(categoryTitle(c,b.data.category))}" aria-valuemin="0" aria-valuemax="${b.data.limit}" aria-valuenow="${Math.min(spent,b.data.limit)}" aria-valuetext="${esc(money(spent)+' / '+money(b.data.limit))}"><span class="${ratio>100?'over':''}" style="width:${Math.min(100,ratio)}%"></span></div>
       <div class="budget-limit-caption"><bdi dir="ltr">${number(spent)} / ${number(b.data.limit)}</bdi><small>${t('toman')}</small></div>
     </article>`;
@@ -448,7 +449,7 @@ function budgets(c) {
       <span class="budget-status">${t(remaining<0?'Over budget':'Within budget')}</span>
       <div class="budget-spent"><bdi dir="ltr">${number(used)}</bdi> <small>${t('toman')}</small></div>
       <div class="budget-summary-amounts"><div><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi></strong></div><div class="${remaining<0?'negative':''}"><span>${t('Remaining')}</span><strong><bdi dir="ltr">${number(remaining)}</bdi></strong></div></div>
-      <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan">${icon('trash')}${t('Delete')}</button>`:''}</div></div>
+      <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan" ${list.some(b=>categoryHasTransactions(c.records,b.data.category))?`disabled title="${esc(t('This budget has transactions.'))}"`:""}>${icon('trash')}${t('Delete')}</button>`:''}</div></div>
     </section>
     <section class="budget-limits-section"><h2>${t('Category limits')}</h2><div class="budget-limits-grid">${rows||`<p class="small-note">${t('No budgets')}</p>`}</div></section>`;
 }

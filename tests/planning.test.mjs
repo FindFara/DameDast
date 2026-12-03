@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fromJalali,jalaliParts,monthOf,inMonth,monthBounds,addSolarMonths,solarText,budgetBounds} from '../src/DameDast.Web/wwwroot/calendar.js';
 import {setLanguage} from '../src/DameDast.Web/wwwroot/i18n.js';
-import {visibleBudgets,spentForBudget,allocate,validatePlan,comparePlan,recurringForMonth,categoryList} from '../src/DameDast.Web/wwwroot/planning.js';
+import {categoryHasTransactions,visibleBudgets,spentForBudget,allocate,validatePlan,comparePlan,recurringForMonth,categoryList} from '../src/DameDast.Web/wwwroot/planning.js';
 import {categories} from '../src/DameDast.Web/wwwroot/finance.js';
 const record=(kind,data,id=crypto.randomUUID())=>({kind,data,id,version:1,deleted:false});
 
@@ -44,4 +44,13 @@ test('standing budgets use the latest legacy limit once and repeat across months
  assert.deepEqual(visibleBudgets([...rows,standing],'1406-01'),[standing]);
  assert.equal(spentForBudget(rows,standing,'1405-09'),40);
  assert.equal(rows[1].data.limit,100);
+});
+
+test('budget deletion eligibility checks every month and transaction type but ignores deleted records',()=>{
+ const income=record('transaction',{category:'Home',type:'income',date:'2020-01-01',amount:1});
+ const expense=record('transaction',{category:'Home',type:'expense',date:'2026-12-01',amount:1});
+ assert.equal(categoryHasTransactions([income],'Home'),true);
+ assert.equal(categoryHasTransactions([expense],'Home'),true);
+ assert.equal(categoryHasTransactions([{...income,deleted:true}],'Home'),false);
+ assert.equal(categoryHasTransactions([income],'Shopping'),false);
 });
