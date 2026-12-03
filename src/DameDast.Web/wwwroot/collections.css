@@ -643,3 +643,14 @@
 .market-more[open] > summary svg { transform:rotate(-90deg); }
 .market-more[open] > summary { margin-bottom:8px; }
 @media(max-width:899px) { .collection-page .market-groups { grid-template-columns:minmax(0,1fr); }.market-group .market-row-price { font-size:17px; } }
+
+.collection-page .market-explorer-tools { flex-direction:row; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.collection-page #market-search { flex:0 1 300px; width:300px; min-width:160px; max-width:100%; }
+.collection-page .market-categories { flex:0 1 auto; }
+.asset-sort-heading { display:inline-flex; align-items:center; gap:5px; }
+.asset-sort-controls { display:inline-flex; align-items:center; gap:2px; }
+.asset-sort-controls button { display:grid; place-items:center; width:24px; height:26px; padding:3px; border:0; border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+.asset-sort-controls svg { width:15px; height:15px; }
+.asset-sort-controls button:hover,.asset-sort-controls button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
+.asset-sort-controls button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+@media(max-width:599px) { .collection-page #market-search { flex-basis:100%; width:100%; }.collection-page .market-categories { width:100%; } }

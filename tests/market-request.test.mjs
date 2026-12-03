@@ -12,6 +12,9 @@ const context={page:'market',space:'guest',records:[],marketCategory:'all',marke
 test('each market group contains only its instruments and filtering keeps separate containers',()=>{
   let document=parseHTML(renderPage(context)).document;
   assert.equal(document.querySelectorAll('[data-market-group]').length,5);
+  assert.equal(document.querySelectorAll('.asset-metric').length,0);
+  assert.ok(document.querySelector('.market-explorer-tools #market-search'));
+  assert.ok(document.querySelector('.market-explorer-tools .market-categories'));
   for(const group of document.querySelectorAll('[data-market-group]')) {
     const symbols=[...group.querySelectorAll('[data-action="market-symbol"]')].map(button=>button.dataset.symbol);
     assert.deepEqual(symbols,instruments.filter(i=>i.category===group.dataset.marketGroup).map(i=>i.symbol));

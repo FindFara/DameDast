@@ -62,3 +62,19 @@ test('removing the type picker also ignores old filters and cash comes from ever
  const source=filtered.querySelector('.asset-holdings-title template').innerHTML;
  assert.match(source,/releasing it transfers the amount/);
 });
+
+test('holdings sort total value and signed profit numerically with unknown profit last',()=>{
+ setLanguage('en');
+ const loss=position(2);loss.data.lots[0].costToman='1000';
+ const all=[...records,loss,position(3,false)];
+ const names=(field,direction)=>{
+  const doc=parseHTML(assetDashboardPage({...context,records:all,assetSort:{field,direction}},helpers)).document;
+  assert.equal(doc.querySelectorAll('[data-action="asset-sort"]').length,4);
+  assert.equal(doc.querySelector('[aria-sort="'+(direction==='asc'?'ascending':'descending')+'"] [aria-pressed="true"]').dataset.field,field);
+  return [...doc.querySelectorAll('.asset-holdings-table tbody tr')].map(tr=>tr.querySelector('strong').textContent);
+ };
+ assert.deepEqual(names('valueCents','asc'),['Cash assets','Locked','Borrower','Holding 0','Holding 1','Holding 2','Holding 3']);
+ assert.deepEqual(names('valueCents','desc'),['Holding 3','Holding 2','Holding 1','Holding 0','Borrower','Locked','Cash assets']);
+ assert.deepEqual(names('profitCents','asc'),['Holding 2','Holding 0','Holding 1','Holding 3','Cash assets','Borrower','Locked']);
+ assert.deepEqual(names('profitCents','desc'),['Holding 1','Holding 0','Holding 2','Holding 3','Cash assets','Borrower','Locked']);
+});

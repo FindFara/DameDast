@@ -1607,6 +1607,8 @@ Object.assign(fa, {
  "Administration": "مدیریت",
  "Show more": "نمایش بیشتر",
  "Delete all category budgets?": "همهٔ سقف‌های بودجه حذف شوند؟",
+ "Ascending": "صعودی",
+ "Descending": "نزولی",
  "Within budget": "در محدوده بودجه",
  "Over budget": "بیش از بودجه",
  "Category limits": "سقف دسته‌بندی‌ها",

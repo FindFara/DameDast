@@ -164,6 +164,7 @@ const financeDrafts = new Map();
 let dashboardAmountsVisible = false;
 let assetKey = "",
   assetPeriod = 30,
+  assetSort = null,
   assetCurves = {},
   assetHistoryLoading = false,
   assetGeneration = 0;
@@ -283,6 +284,7 @@ const context = () => ({
   planner: planner.state,
   assetKey,
   assetPeriod,
+  assetSort,
   assetCurves,
   assetHistoryLoading,
   page,
@@ -2255,6 +2257,16 @@ async function onAction(event) {
     render();
     document.querySelector("#asset-performance")?.scrollIntoView({behavior:"smooth",block:"start"});
     void loadAssetHistory();
+    return;
+  }
+  if (action === "asset-sort") {
+    if (!["valueCents","profitCents"].includes(element.dataset.field) || !["asc","desc"].includes(element.dataset.direction)) return;
+    assetSort = {field:element.dataset.field,direction:element.dataset.direction};
+    const scroll=document.querySelector('.asset-table-scroll')?.scrollLeft || 0;
+    render();
+    const table=document.querySelector('.asset-table-scroll');
+    if(table)table.scrollLeft=scroll;
+    document.querySelector(`[data-action="asset-sort"][data-field="${assetSort.field}"][data-direction="${assetSort.direction}"]`)?.focus({preventScroll:true});
     return;
   }
   if (action === "asset-period") {
