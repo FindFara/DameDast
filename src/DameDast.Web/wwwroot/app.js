@@ -1,3 +1,4 @@
+import { filterAssetMarketOptions } from "./assets-ui.js";
 import {assetCategory} from './asset-categories.js';
 import {installContextHelp} from './context-help.js';
 import {validateLockedRelease,checkLockedReleaseChange} from "./locked-assets.js";
@@ -2557,7 +2558,11 @@ document.addEventListener("change", (event) => {
     render(); return;
   }
 
-  if(event.target.name==='allocationCategory')event.target.dataset.categoryExplicit=event.target.value?'true':'false';
+  if(event.target.name==='allocationCategory') {
+    event.target.dataset.categoryExplicit=event.target.value?'true':'false';
+    filterAssetMarketOptions(event.target.closest("form"));
+    updateAssetPreview();
+  }
   if (event.target.name === "marketSymbol") {
     const instrument = marketInstruments.find(
         (i) => i.symbol === event.target.value,
@@ -3058,7 +3063,7 @@ function collectAssetLots() {
   }));
 }
 function collectAssetPositionForm(values,previous) {
-  const data={...values,name:values.name.trim(),sourceKey:previous?.sourceKey || null,marketSymbol:values.marketSymbol || null,allocationCategory:values.allocationCategory || null,lots:collectAssetLots(),valuations:parseAssetValuations(values.valuationsText)};
+  const data={...values,name:values.name.trim(),sourceKey:previous?.sourceKey || null,marketSymbol:values.marketSymbol || null,allocationCategory:values.allocationCategory || null,lots:collectAssetLots(),valuations:values.valuationsText === undefined ? structuredClone(previous?.valuations || []) : parseAssetValuations(values.valuationsText)};
   if(previous?.imported)data.imported=importedAssetFromForm(values,previous.imported);
   else if(values.currentValue?.trim())data.valuations=[...data.valuations.filter(v=>v.date!==today()),{date:today(),valueToman:normalizeDecimal(values.currentValue,2)}];
   for(const key of Object.keys(data))if(['currentValue','valuationsText','importedQuantity','importedLocked'].includes(key)||key.startsWith('lot-date-'))delete data[key];

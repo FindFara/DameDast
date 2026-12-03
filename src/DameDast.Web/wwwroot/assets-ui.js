@@ -7,7 +7,7 @@ import { t, localizedNumber, getLanguage } from "./i18n.js";
 import { money, escapeHtml as esc, today } from "./finance.js";
 import { tehranParts } from "./organizer.js";
 import { groupedNumeric } from "./number-inputs.js";
-import { dateControl, solarText, solarNumeric } from "./calendar.js";
+import { dateControl, solarText } from "./calendar.js";
 const amount = (cents) =>
   cents == null ? "—" : groupedNumeric(assetWholeToman(cents), getLanguage());
 const statusLabels = {
@@ -126,5 +126,27 @@ export function assetEditorFields(
   const holding=p.imported;
   const importedFields=holding?`<label class="field">${t('Current quantity')}<input name="importedQuantity" inputmode="decimal" dir="ltr" value="${esc(holding.quantity??'')}"></label><label class="field">${t('Locked value (toman)')}<input name="importedLocked" inputmode="decimal" dir="ltr" value="${esc(holding.lockedToman??'')}"></label>`:'';
   if(holding&&p.currentValue==null)p.currentValue=holding.valueToman;
-  return `${includeName?`<label class="field">${t("Asset name")}<input name="name" value="${esc(p.name)}" required maxlength="80" dir="auto"></label>`:""}${importedFields}${includeName ? `<label class="field">${t("Investment account")}<select name="investmentAccountId"><option value="">${t("No account withdrawal")}</option>${accounts.map(([id,name])=>`<option value="${esc(id)}" ${p.purchase?.accountId===id?'selected':''}>${esc(name)}</option>`).join('')}</select></label>` : ""}<label class="field">${t('Asset category')}<select name="allocationCategory" required data-category-explicit="${!!p.allocationCategory}"><option value="">${t('Choose asset category')}</option>${assetCategories.map(([key,label])=>`<option value="${key}" ${assetCategory(p)===key?'selected':''}>${t(label)}</option>`).join('')}</select></label><label class="field">${t("Current value (toman)")}<input name="currentValue" inputmode="decimal" dir="ltr" value="${esc(p.currentValue ?? '')}"></label><label class="field">${t("Asset type / market price")}<select name="marketSymbol"><option value="">${t("Captured / manual value")}</option>${instruments.map((i) => `<option value="${i.symbol}" ${i.symbol === p.marketSymbol ? "selected" : ""}>${esc(getLanguage() === "fa" ? i.nameFa : i.name)} · ${t(i.unit)}</option>`).join("")}</select></label><div id="asset-live-preview" class="asset-live-preview" role="status"></div><div class="checklist-editor-head"><strong>${t("Open purchases")}</strong><button type="button" class="text-button" data-action="asset-lot-add">+ ${t("Add purchase")}</button></div><div id="asset-lots">${(p.lots.length || holding ? p.lots : [{ id: crypto.randomUUID(), quantity: p.quantity || "1", costToman: "", boughtOn: today() }]).map(assetLotRow).join("")}</div><details class="asset-valuation-editor"><summary>${t("Dated manual valuations")}</summary><textarea name="valuationsText" rows="5" dir="ltr" aria-label="${t("Dated manual valuations")}">${esc(p.valuations.map((v) => `${solarNumeric(v.date)}, ${groupedNumeric(v.valueToman, getLanguage())}`).join("\n"))}</textarea></details>`;
+  const category = assetCategory(p);
+  return `${includeName ? `<label class="field asset-investment-account">${t("Investment account")}<select name="investmentAccountId"><option value="">${t("No account withdrawal")}</option>${accounts.map(([id,name])=>`<option value="${esc(id)}" ${p.purchase?.accountId===id?'selected':''}>${esc(name)}</option>`).join('')}</select></label>` : ""}
+    <label class="field asset-category-field">${t('Asset category')}<select name="allocationCategory" required data-category-explicit="${!!p.allocationCategory}"><option value="">${t('Choose asset category')}</option>${assetCategories.map(([key,label])=>`<option value="${key}" ${category===key?'selected':''}>${t(label)}</option>`).join('')}</select></label>
+    <label class="field asset-market-field">${t("Asset type / market price")}<select name="marketSymbol"><option value="">${t("Captured / manual value")}</option>${instruments.map(i=>`<option value="${i.symbol}" data-asset-category="${assetCategory({marketSymbol:i.symbol}) || ''}" ${category && assetCategory({marketSymbol:i.symbol})!==category?'hidden':''} ${i.symbol===p.marketSymbol?'selected':''}>${esc(getLanguage()==="fa"?i.nameFa:i.name)} · ${t(i.unit)}</option>`).join('')}</select></label>
+    ${includeName?`<label class="field asset-name-field">${t("Asset name")}<input name="name" value="${esc(p.name)}" required maxlength="80" dir="auto"></label>`:""}
+    ${importedFields}
+    <label class="field">${t("Current value (toman)")}<input name="currentValue" inputmode="decimal" dir="ltr" value="${esc(p.currentValue ?? '')}"></label>
+    <div id="asset-live-preview" class="asset-live-preview" role="status"></div>
+    <div class="checklist-editor-head"><strong>${t("Open purchases")}</strong><button type="button" class="text-button" data-action="asset-lot-add">+ ${t("Add purchase")}</button></div>
+    <div id="asset-lots">${(p.lots.length || holding ? p.lots : [{id:crypto.randomUUID(),quantity:p.quantity || "1",costToman:"",boughtOn:today()}]).map(assetLotRow).join('')}</div>`;
+}
+
+export function filterAssetMarketOptions(root) {
+  const category = root.querySelector('[name=allocationCategory]')?.value;
+  const market = root.querySelector('[name=marketSymbol]');
+  if (!market) return;
+  for (const option of market.options) option.hidden = !!(option.value && category && option.dataset.assetCategory !== category);
+  if (market.selectedOptions[0]?.hidden) {
+    market.value = "";
+    const name = root.querySelector('[name=name]');
+    if (name?.dataset.autoName === "1") name.value = "";
+    market.dispatchEvent(new Event("change", {bubbles:true}));
+  }
 }

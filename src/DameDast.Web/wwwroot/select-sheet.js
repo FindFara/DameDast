@@ -22,6 +22,7 @@ export function installSelectSheet() {
   const labelFor=select=>select.getAttribute("aria-label") || (select.labels?.[0] ? [...select.labels[0].childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join("").trim() : "") || select.closest("fieldset")?.querySelector("legend")?.textContent || t("Choose an option");
   function close(restore=true) {
     dialog.hidden=true;
+    returnButton?.parentElement.classList.remove("select-options-open");
     returnButton?.setAttribute("aria-expanded","false");
     const button=returnButton;
     active=null;returnButton=null;
@@ -32,16 +33,21 @@ export function installSelectSheet() {
     const options=filterOptions([...active.options].map((option,index)=>({index,value:option.value,text:option.textContent || "—",hidden:option.hidden,disabled:option.disabled || option.parentElement?.disabled,selected:option.selected})),search.value);
     list.innerHTML=options.map(option=>`<button type="button" role="option" aria-selected="${option.selected}" data-option-index="${option.index}" ${option.disabled?'disabled':''}><span>${esc(option.text)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>`).join("") || `<p class="selection-empty">${t("No matching options")}</p>`;
   }
-  function positionCompact() {
-    const anchor = returnButton.getBoundingClientRect(), popup = dialog.getBoundingClientRect();
-    const left = getLanguage() === "fa" ? anchor.right - popup.width : anchor.left;
-    const top = anchor.bottom + 8 + popup.height <= innerHeight - 12 ? anchor.bottom + 8 : anchor.top - popup.height - 8;
-    dialog.style.left = `${Math.max(12, Math.min(innerWidth - popup.width - 12, left))}px`;
-    dialog.style.top = `${Math.max(12, Math.min(innerHeight - popup.height - 12, top))}px`;
+  function positionOptions() {
+    if (!returnButton || dialog.hidden) return;
+    const anchor = returnButton.getBoundingClientRect();
+    const parent = returnButton.parentElement.getBoundingClientRect();
+    const width = Math.min(Math.max(anchor.width, 240), innerWidth - 24);
+    const left = getLanguage() === "fa" ? anchor.right - width : anchor.left;
+    dialog.style.width = `${width}px`;
+    dialog.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, left)) - parent.left}px`;
+    dialog.style.top = `${anchor.bottom - parent.top + 4}px`;
   }
   function open(select,error="") {
     if(select.disabled)return;
+    returnButton?.parentElement.classList.remove("select-options-open");
     active=select;returnButton=triggers.get(select);
+    returnButton.parentElement.classList.add("select-options-open");
     const compact = false;
     returnButton.after(dialog);
     returnButton.setAttribute("aria-expanded","true");
@@ -57,10 +63,10 @@ export function installSelectSheet() {
     dialog.querySelector("[data-selection-close]").setAttribute("aria-label",t("Close"));
     renderOptions();
     dialog.hidden=false;
-    if(compact)positionCompact();
-    if(!compact && select.options.length>=8)search.focus();
-    else (list.querySelector('[aria-selected="true"]:not(:disabled)') || list.querySelector("button:not(:disabled)"))?.focus();
-    list.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest"});
+    positionOptions();
+    if(!compact && select.options.length>=8)search.focus({preventScroll:true});
+    else (list.querySelector('[aria-selected="true"]:not(:disabled)') || list.querySelector("button:not(:disabled)"))?.focus({preventScroll:true});
+
   }
   function update(select) {
     let button=triggers.get(select);
@@ -122,6 +128,7 @@ export function installSelectSheet() {
   document.addEventListener("keydown",event=>{
     if(active && event.key==="Escape"){event.preventDefault();event.stopPropagation();close();}
   },true);
+  window.addEventListener("resize",positionOptions);
   search.addEventListener("input",renderOptions);
   document.addEventListener("change",event=>{if(event.target.matches("select")&&triggers.has(event.target))update(event.target);});
   document.addEventListener("click",event=>{if(event.target.matches("select")&&triggers.has(event.target)){event.preventDefault();open(event.target);}},true);

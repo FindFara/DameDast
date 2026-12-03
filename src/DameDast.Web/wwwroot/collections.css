@@ -388,21 +388,23 @@
 .asset-category-pending{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;margin-block-end:12px;color:var(--muted)}
 .asset-category-pending .text-button{font-size:12px}
 
-/* Option lists expand beneath their own field. */
+/* Option lists overlay the fields below their trigger. */
 #selection-sheet {
-  position: static;
+  position: absolute;
+  z-index: 100;
   inset: auto;
   width: 100%;
-  max-width: 100%;
+  max-width: calc(100vw - 24px);
   max-height: none;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: none;
+  box-shadow: 0 6px 20px #0002;
 }
+.select-options-open { position: relative; z-index: 100; }
 #selection-sheet[hidden] { display: none; }
 #selection-sheet > header { display: none; }
 #selection-sheet .selection-options { max-height: 180px; overflow-y: auto; overscroll-behavior: contain; }
@@ -422,3 +424,11 @@
 #editor[data-editor-kind="transaction"] .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #editor[data-editor-kind="transaction"] .transaction-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #editor[data-editor-kind="transaction"] .transaction-details > :last-child { grid-column: 1 / -1; }
+
+
+#editor[data-editor-kind="assetPosition"] #dialog-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; }
+#editor[data-editor-kind="assetPosition"] #dialog-fields > .field { grid-column: span 3; }
+#editor[data-editor-kind="assetPosition"] #dialog-fields > :is(.asset-investment-account,.asset-category-field,.asset-market-field) { grid-column: span 2; }
+#editor[data-editor-kind="assetPosition"] #dialog-fields > :is(.asset-name-field,.field:has([data-finance-kind])) { grid-column: 1 / -1; }
+.asset-live-preview:empty { display: none; }
+.asset-live-preview { background: transparent; padding: 0; margin: 0; color: var(--muted); }
