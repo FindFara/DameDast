@@ -1609,6 +1609,8 @@ Object.assign(fa, {
  "Delete all category budgets?": "همهٔ سقف‌های بودجه حذف شوند؟",
  "Ascending": "صعودی",
  "Descending": "نزولی",
+ "Delete this budget?": "این بودجه حذف شود؟",
+ "Transactions and the category are kept.": "تراکنش‌ها و خود دسته‌بندی باقی می‌مانند.",
  "Within budget": "در محدوده بودجه",
  "Over budget": "بیش از بودجه",
  "Category limits": "سقف دسته‌بندی‌ها",

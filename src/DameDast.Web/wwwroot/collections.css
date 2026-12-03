@@ -706,3 +706,6 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 #view .collection-market .market-group .market-row-change { position:absolute; top:7px; left:7px; display:inline-flex; align-items:center; justify-content:center; min-width:35px; min-height:21px; padding:2px 5px; border-radius:5px; background:var(--surface); color:var(--muted); font-size:10px; line-height:1.5; font-weight:600; text-align:center; }
 #view .collection-market .market-group .market-row-change.positive { color:#176a3c; background:#dcf5e6; }
 #view .collection-market .market-group .market-row-change.negative { color:#a42c42; background:#ffe5e9; }
+
+.budget-limit-heading .budget-delete-button { color:var(--negative,#c14f65); }
+@media(max-width:599px) { .budget-limit-heading .budget-delete-button { margin-inline-start:auto; } }

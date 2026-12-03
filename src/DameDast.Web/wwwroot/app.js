@@ -1874,6 +1874,17 @@ async function onAction(event) {
     }}]);
     return;
   }
+  if (action === "delete-budget-category") {
+    const selected=ofKind("budget").find(b=>b.id===id);
+    if(!selected)return;
+    // Retire older monthly definitions too, so deleting a limit cannot reveal an older one.
+    const budgets=ofKind("budget").filter(b=>b.data.category===selected.data.category).sort((a,b)=>Number(a.id===id)-Number(b.id===id)), expectedSpace=space;
+    notify("Delete this budget?",t("Transactions and the category are kept."),[{label:"Delete",className:"danger",run:async()=>{
+      for(const b of budgets)await commit("budget",null,b.id,true,b.version,expectedSpace);
+      toast("Deleted.");
+    }}]);
+    return;
+  }
   if (action === "delete-budget-plan") {
     const budgets=ofKind("budget"), expectedSpace=space;
     notify("Delete all category budgets?",t("Deletion syncs to your other devices."),[{label:"Delete",className:"danger",run:async()=>{
