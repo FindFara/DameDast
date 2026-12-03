@@ -136,7 +136,7 @@ export const sections = {
     '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   ],
   installments: [
-    "Installments and fixed expenses",
+    "Installments",
     '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m4 0h1"/>',
   ],
   receivables: [
