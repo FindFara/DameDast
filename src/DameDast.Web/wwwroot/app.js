@@ -570,6 +570,8 @@ function openEditor(kind, id = null, type = null, preset = null) {
   if (kind === "transaction" && id) {
     const linked = records().find(r => r.id === id)?.data.installmentId;
     if (linked) { openEditor("installment", linked); return; }
+    const asset = records().find(r => r.id === id)?.data.assetPositionId;
+    if (asset) { openEditor("assetPosition", asset); return; }
   }
   if (kind === developmentKind) {
     developmentEditorSpace = space;
@@ -843,8 +845,10 @@ async function commit(
       throw Error("This record changed. Reopen the form.");
     if (current?.deleted) throw Error("This record changed. Reopen the form.");
     const live = materialize(state).filter(r => !r.deleted);
+    if (current?.kind === "assetPosition" && current.data.purchase && (remove || kind !== "assetPosition"))
+      throw Error("Remove the investment account before deleting or changing this asset.");
     checkLockedReleaseChange(materialize(state),{kind,id,delete:remove,data});
-    if (kind === "transaction" && (current?.data.installmentId || data?.installmentId)) throw Error("Edit or reverse this payment from its installment.");
+    if (kind === "transaction" && (current?.data.installmentId || data?.installmentId || current?.data.assetPositionId || data?.assetPositionId)) throw Error("Edit or reverse this payment from its installment.");
     if (remove && kind === "project" && live.some(r => r.data.projectId === id)) throw Error("Move records out of this project before deleting it.");
     if (remove && kind === "installment" && current?.data.payment) throw Error("Reverse this payment before deleting the installment.");
     if (!remove) { data = preserveAssetTypes(current, kind, data); validateData(kind, data, id); }
@@ -977,7 +981,21 @@ async function submitEditor(event) {
     }
     if (typeof data.title === "string") data.title = data.title.trim();
     if (editorKind === "category") data.name = data.name.trim();
-    if (editorKind === "assetPosition") data=collectAssetPositionForm(data,editing?.data || editorPreset);
+    if (editorKind === "assetPosition") {
+      const accountId = data.investmentAccountId;
+      data=collectAssetPositionForm(data,editing?.data || editorPreset);
+      delete data.investmentAccountId;
+      const previous = editing?.data.purchase;
+      data.purchase = null;
+      if (accountId) {
+        const amount = data.lots.reduce((sum, lot) => sum + Number(lot.costToman || 0), 0);
+        if (!ofKind("account").some(account => account.id === accountId) || !data.lots.length ||
+            data.lots.some(lot => lot.costToman == null) || !Number.isSafeInteger(amount) || amount <= 0)
+          throw Error("Choose an investment account and enter the whole-toman purchase cost.");
+        data.purchase = {accountId, amount, transactionId: previous?.transactionId || crypto.randomUUID(),
+          date: previous?.date || data.lots.at(-1).boughtOn};
+      }
+    }
     if (editorKind === "reminder") {
       data.title = data.title.trim();
       data.body = data.body || "";
@@ -1555,7 +1573,7 @@ async function migrateGuest() {
               ),
               ...source.filter((r) => r.kind === "notificationRead"),
             ]) {
-              if (r.kind === "transaction" && (r.data.installmentId || r.data.lockedAssetId)) continue;
+              if (r.kind === "transaction" && (r.data.installmentId || r.data.lockedAssetId || r.data.assetPositionId)) continue;
               const id = mapping[r.id];
               if (existing.has(id)) continue;
               if (
@@ -3115,9 +3133,7 @@ function updateAssetPreview() {
       );
   } catch {}
   if (!instrument || !quote || (instrument.unit.startsWith("USD") && !fx)) {
-    target.textContent = t(
-      "Choose an asset type to fetch its market price, or enter a manual valuation.",
-    );
+    target.textContent = "";
     return;
   }
   const fxPrice = instrument.unit.startsWith("USD") ? fx.price : null,
@@ -3249,6 +3265,7 @@ document.addEventListener("keydown", event => {
 async function moveToProject(id, nextProject) {
   let r = records().find(r => r.id === id);
   if (r?.data.installmentId) r = records().find(item => item.id === r.data.installmentId);
+  if (r?.data.assetPositionId) r = records().find(item => item.id === r.data.assetPositionId);
   if (r && projectKinds.includes(r.kind)) await commit(r.kind, { ...r.data, projectId: nextProject }, r.id, false, r.version);
 }
 document.addEventListener("submit", event => {

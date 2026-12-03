@@ -10,16 +10,19 @@ export function filterOptions(options, query) {
 export function installSelectSheet() {
   const triggers=new WeakMap();
   let active=null, returnButton=null;
-  const dialog=document.createElement("dialog");
+  const dialog=document.createElement("div");
+  dialog.hidden=true;
   dialog.id="selection-sheet";
   dialog.className="selection-sheet";
   dialog.setAttribute("aria-labelledby","selection-sheet-title");
+  dialog.setAttribute("role","region");
   dialog.innerHTML=`<header><h2 id="selection-sheet-title"></h2><button type="button" class="icon-button" data-selection-close aria-label="${t("Close")}">${closeIcon}</button></header><label class="selection-search"><span class="sr-only">${t("Search options")}</span><input type="search" autocomplete="off" placeholder="${t("Search options")}" aria-label="${t("Search options")}"></label><p class="selection-error" role="alert" hidden></p><div class="selection-options" role="listbox"></div>`;
   document.body.append(dialog);
   const search=dialog.querySelector("input"), list=dialog.querySelector("[role=listbox]");
   const labelFor=select=>select.getAttribute("aria-label") || (select.labels?.[0] ? [...select.labels[0].childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join("").trim() : "") || select.closest("fieldset")?.querySelector("legend")?.textContent || t("Choose an option");
   function close(restore=true) {
-    if(dialog.open)dialog.close();
+    dialog.hidden=true;
+    returnButton?.setAttribute("aria-expanded","false");
     const button=returnButton;
     active=null;returnButton=null;
     if(restore&&button?.isConnected)button.focus({preventScroll:true});
@@ -39,7 +42,9 @@ export function installSelectSheet() {
   function open(select,error="") {
     if(select.disabled)return;
     active=select;returnButton=triggers.get(select);
-    const compact = select.hasAttribute("data-select-compact");
+    const compact = false;
+    returnButton.after(dialog);
+    returnButton.setAttribute("aria-expanded","true");
     dialog.classList.toggle("is-compact", compact);
     dialog.style.removeProperty("left");dialog.style.removeProperty("top");
     dialog.dir=getLanguage()==="fa"?"rtl":"ltr";
@@ -51,7 +56,7 @@ export function installSelectSheet() {
     search.placeholder=t("Search options");search.setAttribute("aria-label",t("Search options"));
     dialog.querySelector("[data-selection-close]").setAttribute("aria-label",t("Close"));
     renderOptions();
-    if(!dialog.open)dialog.showModal();
+    dialog.hidden=false;
     if(compact)positionCompact();
     if(!compact && select.options.length>=8)search.focus();
     else (list.querySelector('[aria-selected="true"]:not(:disabled)') || list.querySelector("button:not(:disabled)"))?.focus();
@@ -66,9 +71,10 @@ export function installSelectSheet() {
         button.innerHTML='<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
         select.after(button);
       }
-      button.setAttribute("aria-haspopup","dialog");
+      button.setAttribute("aria-haspopup","listbox");
+      button.setAttribute("aria-expanded","false");
       triggers.set(select,button);
-      button.addEventListener("click",()=>open(select));
+      button.addEventListener("click",()=>active===select&&!dialog.hidden?close():open(select));
       select.classList.add("unified-native-select");select.tabIndex=-1;select.setAttribute("aria-hidden","true");
       select.addEventListener("invalid",event=>{event.preventDefault();open(select,select.validationMessage || t("Choose an option"));});
     }
@@ -81,7 +87,7 @@ export function installSelectSheet() {
     if(select.required)button.setAttribute("aria-required","true");else button.removeAttribute("aria-required");
   }
   function refresh() {
-    if(active&&!active.isConnected)close(false);
+    if(active&&(!active.isConnected || active.closest("dialog") && !active.closest("dialog").open))close(false);
     for(const select of document.querySelectorAll("select:not([multiple]):not([data-native-select])")) {
       if(!select.closest(".excalidraw"))update(select);
     }
@@ -110,6 +116,12 @@ export function installSelectSheet() {
     const next=event.key==="Home"?0:event.key==="End"?options.length-1:index<0?(event.key==="ArrowDown"?0:options.length-1):(index+(event.key==="ArrowDown"?1:-1)+options.length)%options.length;
     options[next].focus();
   });
+  document.addEventListener("pointerdown",event=>{
+    if(active && !dialog.contains(event.target) && !returnButton?.contains(event.target))close(false);
+  });
+  document.addEventListener("keydown",event=>{
+    if(active && event.key==="Escape"){event.preventDefault();event.stopPropagation();close();}
+  },true);
   search.addEventListener("input",renderOptions);
   document.addEventListener("change",event=>{if(event.target.matches("select")&&triggers.has(event.target))update(event.target);});
   document.addEventListener("click",event=>{if(event.target.matches("select")&&triggers.has(event.target)){event.preventDefault();open(event.target);}},true);

@@ -16,7 +16,7 @@ public static class FinanceRules
     public static readonly string[] Categories = ["Food & drinks", "Shopping", "Transport", "Home", "Health", "Leisure", "Learning", "Salary", "Other income", "Other"];
     public static IReadOnlyList<FinanceRecord> ApplyWithEffects(IReadOnlyList<FinanceRecord> records, Mutation change)
     {
-        var updated = (change.Kind == "locked" ? LockedAssetReleaseRules.Apply(records, change) : InstallmentPaymentRules.Apply(records, change)).ToList();
+        var updated = (change.Kind == "assetPosition" && !change.Delete ? AssetPurchaseRules.Apply(records, change) : change.Kind == "locked" ? LockedAssetReleaseRules.Apply(records, change) : InstallmentPaymentRules.Apply(records, change)).ToList();
         if (change.Kind == "habit" && change.Delete)
             foreach (var log in records.Where(r => !r.Deleted && r.Kind == "habitLog" && Read<HabitLog>(r.Data).HabitId == change.Id))
                 updated.Add(Apply(records, new Mutation(change.OperationId, log.Id, log.Kind, log.Version, true, default)));
@@ -41,6 +41,7 @@ public static class FinanceRules
             throw new FinanceException("A record cannot change its type.");
         if (!paymentEffect)
         {
+            AssetPurchaseRules.CheckChange(records, change);
             InstallmentPaymentRules.CheckChange(records, change);
             LockedAssetReleaseRules.CheckChange(records, change);
         }
@@ -105,6 +106,7 @@ public static class FinanceRules
             case "assetPosition":
                 var position = Read<AssetPosition>(change.Data);
                 AssetRules.Validate(position);
+                AssetPurchaseRules.Validate(records, position, change.Id);
                 if (position.SourceKey is { Length: > 0 } sourceKey && records.Any(x => !x.Deleted && x.Kind == "assetPosition"
                     && x.Id != change.Id && Read<AssetPosition>(x.Data).SourceKey == sourceKey))
                     throw new FinanceException("This asset already has a cost basis.");
@@ -141,7 +143,13 @@ public static class FinanceRules
                 RequireAccount(records, movement.AccountId);
                 if (movement.Type is not ("income" or "expense" or "transfer"))
                     throw new FinanceException("Invalid transaction type.");
-                if (movement.LockedAssetId is { } lockedAssetId)
+                if (movement.AssetPositionId is { } assetPositionId)
+                {
+                    if (movement.Type != "transfer" || movement.DestinationId is not null || movement.InstallmentId is not null || movement.LockedAssetId is not null ||
+                        !records.Any(r => r.Id == assetPositionId && r.Kind == "assetPosition" && !r.Deleted))
+                        throw new FinanceException("Invalid investment transaction.");
+                }
+                else if (movement.LockedAssetId is { } lockedAssetId)
                 {
                     if (movement.Type != "transfer" || movement.DestinationId is not null || movement.InstallmentId is not null
                         || movement.RecurringExpenseId is not null || !records.Any(r => r.Id == lockedAssetId && r.Kind == "locked" && !r.Deleted))

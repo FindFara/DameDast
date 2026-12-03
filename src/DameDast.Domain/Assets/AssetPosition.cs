@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace DameDast.Domain;
 
 public sealed record AssetPosition(string Name, string? SourceKey, string? MarketSymbol, IReadOnlyList<AssetLot> Lots,
-    IReadOnlyList<AssetValuation> Valuations, ImportedAsset? Imported = null, string? AllocationCategory = null);
+    IReadOnlyList<AssetValuation> Valuations, ImportedAsset? Imported = null, string? AllocationCategory = null, AssetPurchase? Purchase = null);
 public sealed record ImportedAsset(string CaptureId, string Provider, string AssetType, string? Symbol, string? Quantity,
     string? ValueToman, string? LockedToman, DateTimeOffset ObservedAt, bool Present = true);
 public sealed record AssetLot(Guid Id, string Quantity, string? CostToman, DateOnly BoughtOn);

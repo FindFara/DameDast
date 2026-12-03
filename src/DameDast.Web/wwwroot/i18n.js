@@ -1589,3 +1589,11 @@ Object.assign(fa, {
   "The username or password is incorrect.": "نام کاربری یا رمز عبور اشتباه است.",
   "Could not complete the request.": "انجام درخواست ممکن نشد."
 });
+
+Object.assign(fa, {
+ "Investment account": "حساب سرمایه‌گذاری",
+ "No account withdrawal": "بدون برداشت از حساب",
+ "Choose an investment account and enter the whole-toman purchase cost.": "حساب سرمایه‌گذاری و بهای خرید به تومان کامل را وارد کن.",
+ "Edit this investment from its asset.": "این سرمایه‌گذاری را از دارایی مربوط به آن ویرایش کن.",
+ "Remove the investment account before deleting or changing this asset.": "قبل از حذف یا تغییر نوع دارایی، حساب سرمایه‌گذاری را از آن بردار."
+});

@@ -387,3 +387,38 @@
 }
 .asset-category-pending{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;margin-block-end:12px;color:var(--muted)}
 .asset-category-pending .text-button{font-size:12px}
+
+/* Option lists expand beneath their own field. */
+#selection-sheet {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  margin: 4px 0 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+#selection-sheet[hidden] { display: none; }
+#selection-sheet > header { display: none; }
+#selection-sheet .selection-options { max-height: 180px; overflow-y: auto; overscroll-behavior: contain; }
+#selection-sheet .selection-options button { min-height: 36px; padding: 7px 9px; font-size: 14px; }
+#selection-sheet .selection-search { margin: 0 0 6px; }
+#selection-sheet .selection-search input { min-height: 36px; }
+#editor[data-editor-kind="assetPosition"] #dialog-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#editor[data-editor-kind="assetPosition"] #dialog-fields > :is(.asset-live-preview, .checklist-editor-head, #asset-lots, details) { grid-column: 1 / -1; }
+#editor[data-editor-kind="assetPosition"] .asset-lot-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; margin-block: 8px; }
+#editor[data-editor-kind="assetPosition"] .field,
+#editor[data-editor-kind="assetPosition"] .field > *,
+#editor[data-editor-kind="transaction"] .field { min-width: 0; }
+#editor[data-editor-kind="transaction"] .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#editor[data-editor-kind="transaction"] .transaction-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#editor[data-editor-kind="transaction"] .transaction-details > :last-child { grid-column: 1 / -1; }

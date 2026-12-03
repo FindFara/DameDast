@@ -624,7 +624,7 @@ export function editorFields(
   if (exerciseExtra !== null) return exerciseExtra;
   const productivityExtra = productivityFields(kindName, d);
   if (productivityExtra !== null) return productivityExtra;
-  if (kindName === "assetPosition") return assetEditorFields(d);
+  if (kindName === "assetPosition") return assetEditorFields(d,{accounts:accountsList});
   const organizerExtra = organizerEditorFields(kindName, d);
   if (organizerExtra !== null) return organizerExtra;
   const extra = planningEditorFields(
@@ -651,12 +651,11 @@ export function editorFields(
         )
         .join("")}</div>` +
       moneyField("Amount (toman)", "amount", d.amount || "") +
-      `<div class="field-grid">${selectField("From account", "accountId", accountsList, d.accountId || accountsList[0]?.[0], false)}${selectField("To account", "destinationId", accountsList, d.destinationId || accountsList[1]?.[0] || accountsList[0]?.[0], false)}</div><div class="transaction-details">${selectField(
-        "Category",
-        "category",
-        categoryOptions,
+      `<div class="field-grid">${selectField("From account", "accountId", accountsList, d.accountId || accountsList[0]?.[0], false)}${selectField(
+        "Category", "category", categoryOptions,
         d.category || (movementType === "income" ? "Salary" : "Food & drinks"),
-      )}${field("Date", "date", d.date || today(), "date", "required " + dateAttrs)}</div>` +
+      )}${selectField("To account", "destinationId", accountsList, d.destinationId || accountsList[1]?.[0] || accountsList[0]?.[0], false)}${field("Date", "date", d.date || today(), "date", "required " + dateAttrs)}</div>` +
+
       note()
     );
   if (kindName === "budget")
