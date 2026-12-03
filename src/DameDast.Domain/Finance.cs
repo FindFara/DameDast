@@ -169,10 +169,10 @@ public static class FinanceRules
                 var budget = Read<Budget>(change.Data);
                 Money(budget.Limit);
                 PlanningRules.RequireCategory(records, budget.Category);
-                if (budget.Calendar is not ("gregory" or "persian") || (budget.Calendar == "persian" ? !SolarCalendar.ValidMonth(budget.Month) : !DateOnly.TryParseExact(budget.Month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
+                if (!budget.Fixed && (budget.Calendar is not ("gregory" or "persian") || (budget.Calendar == "persian" ? !SolarCalendar.ValidMonth(budget.Month ?? "") : !DateOnly.TryParseExact(budget.Month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))))
                     throw new FinanceException("Invalid budget month.");
-                if (records.Where(x => x.Kind == "budget" && !x.Deleted && x.Id != change.Id).Select(x => Read<Budget>(x.Data)).Any(x => x.Calendar == budget.Calendar && x.Month == budget.Month && x.Category == budget.Category))
-                    throw new FinanceException("This category already has a budget for this month.");
+                if (records.Where(x => x.Kind == "budget" && !x.Deleted && x.Id != change.Id).Select(x => Read<Budget>(x.Data)).Any(x => x.Category == budget.Category && (budget.Fixed ? x.Fixed : !x.Fixed && x.Calendar == budget.Calendar && x.Month == budget.Month)))
+                    throw new FinanceException(budget.Fixed ? "This budget already exists." : "This category already has a budget for this month.");
                 break;
             case "goal":
                 var goal = Read<Goal>(change.Data);

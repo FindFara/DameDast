@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fromJalali,jalaliParts,monthOf,inMonth,monthBounds,addSolarMonths,solarText,budgetBounds} from '../src/DameDast.Web/wwwroot/calendar.js';
 import {setLanguage} from '../src/DameDast.Web/wwwroot/i18n.js';
-import {allocate,validatePlan,comparePlan,recurringForMonth,categoryList} from '../src/DameDast.Web/wwwroot/planning.js';
+import {visibleBudgets,spentForBudget,allocate,validatePlan,comparePlan,recurringForMonth,categoryList} from '../src/DameDast.Web/wwwroot/planning.js';
 import {categories} from '../src/DameDast.Web/wwwroot/finance.js';
 const record=(kind,data,id=crypto.randomUUID())=>({kind,data,id,version:1,deleted:false});
 
@@ -31,4 +31,17 @@ test('recurring bills clamp Persian month-end and derive payment state from ledg
 });
 test('custom category labels and IDs stay separate from built-in categories',()=>{
  const id=crypto.randomUUID(),list=categoryList([record('category',{name:'My purpose',color:'#75b29a'},id)],categories);assert.equal(list.find(c=>c.id==='custom:'+id).name,'My purpose');assert.ok(list.some(c=>c.id==='Investment'));
+});
+
+test('standing budgets use the latest legacy limit once and repeat across months',()=>{
+ const old=record('budget',{category:'Home',limit:100,month:'2026-10'},'old');
+ const recent=record('budget',{category:'Home',limit:200,month:'1405-08',calendar:'persian'},'recent');
+ const rows=[recent,old,record('transaction',{type:'expense',category:'Home',amount:30,date:'2026-11-20'}),record('transaction',{type:'expense',category:'Home',amount:40,date:'2026-11-22'}),record('transaction',{type:'income',category:'Home',amount:900,date:'2026-11-22'})];
+ for(const month of ['1405-07','1405-08','1405-09','1406-01'])assert.deepEqual(visibleBudgets(rows,month),[recent]);
+ assert.equal(spentForBudget(rows,recent,'1405-08'),30);
+ assert.equal(spentForBudget(rows,recent,'1405-09'),40);
+ const standing=record('budget',{category:'Home',limit:300,fixed:true,month:null},'standing');
+ assert.deepEqual(visibleBudgets([...rows,standing],'1406-01'),[standing]);
+ assert.equal(spentForBudget(rows,standing,'1405-09'),40);
+ assert.equal(rows[1].data.limit,100);
 });

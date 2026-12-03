@@ -69,6 +69,17 @@ public sealed class MonthlyPlanningTests
     }
 
     [Fact]
+    public void FixedBudgetsNeedNoMonthAndAllowOnlyOneStandingLimitPerCategory()
+    {
+        var legacy = FinanceRules.Apply([], Change("budget", new Budget("Home", 100, "2026-11")));
+        var fixedBudget = FinanceRules.Apply([legacy], Change("budget", new Budget("Home", 200, Fixed: true)));
+        Assert.True(FinanceRules.Read<Budget>(fixedBudget.Data).Fixed);
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([legacy, fixedBudget], Change("budget", new Budget("Home", 300, Fixed: true))));
+        FinanceRules.Apply([legacy, fixedBudget], Change("budget", new Budget("Home", 300, Fixed: true), fixedBudget.Id, fixedBudget.Version));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("budget", new Budget("Home", 100))));
+    }
+
+    [Fact]
     public void NotesAndActualInvestmentValuesHaveBoundedDataAndConsistentDates()
     {
         Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("note", new PersonalNote("Note", new string ('a', 4001), false, new DateOnly(2026, 11, 16)))));

@@ -526,7 +526,7 @@ const fa = {
   "Enter a name and valid balance.": "نام و موجودی اولیه را درست وارد کن.",
   "Choose different accounts.": "حساب مبدأ و مقصد متفاوت باشند.",
   "Choose a date.": "تاریخ را انتخاب کن.",
-  "This budget already exists.": "بودجه این دسته در این ماه وجود دارد.",
+  "This budget already exists.": "بودجه این دسته قبلاً تعریف شده است.",
   "Enter a goal, target and savings.":
     "نام هدف، مبلغ و پس‌انداز را درست وارد کن.",
   "Enter an installment title and valid reminder days.":
@@ -1605,6 +1605,11 @@ Object.assign(fa, {"Choose category": "انتخاب دسته‌بندی"});
 Object.assign(fa, {
  "Sign in to account": "ورود به حساب کاربری",
  "Administration": "مدیریت",
+ "Show more": "نمایش بیشتر",
+ "Delete all category budgets?": "همهٔ سقف‌های بودجه حذف شوند؟",
+ "Within budget": "در محدوده بودجه",
+ "Over budget": "بیش از بودجه",
+ "Category limits": "سقف دسته‌بندی‌ها",
  "Total budget": "کل بودجه",
  "Share of total budget": "سهم از کل بودجه",
  "Create your own project space.": "فضای پروژهٔ خودت را بساز."

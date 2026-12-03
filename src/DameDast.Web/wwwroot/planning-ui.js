@@ -4,7 +4,7 @@ import { closeIcon } from "./ui-icons.js";
 import {t,getLanguage,localizedNumber,percentage,numberLocale} from './i18n.js';
 import {categories,money,escapeHtml as esc,today} from './finance.js';
 import {monthControl,monthLabel,dateControl,solarText,monthOf,shiftMonth} from './calendar.js';
-import {categoryList,categoryInfo,categoryColors,comparePlan,recurringForMonth} from './planning.js';
+import {categoryList,categoryInfo,comparePlan,recurringForMonth} from './planning.js';
 const num=v=>`<bdi dir="ltr">${money(v)}</bdi>`,pct=v=>`<bdi dir="ltr">${new Intl.NumberFormat(numberLocale(),{style:'percent',maximumFractionDigits:2}).format(v/100)}</bdi>`;
 const button=(action,label,attrs='',style='secondary')=>`<button type="button" class="${style}" data-action="${action}" ${attrs}>${t(label)}</button>`;
 const heading=(title,month,action='')=>`<div class="page-heading"><h1>${t(title)}</h1><div class="heading-actions">${month?monthControl(month,'month',true):''}${action}</div></div>`;
@@ -24,7 +24,7 @@ const select=(label,name,values,value)=>`<label class="field">${t(label)}<select
 const amount=(label,name,value='',optional=false)=>input(label,name,value,`inputmode="numeric" class="money-input" ${optional?'':'required'}`);
 export function planEditorRow(row,options){return `<div class="plan-editor-row" data-plan-row><label>${t('Category')}<select data-plan-category required>${options.map(([id,name])=>`<option value="${esc(id)}" ${id===row.category?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label>${t('Percent')}<input data-plan-percent inputmode="decimal" value="${esc(row.percentText??row.basisPoints/100)}" required></label><button type="button" class="icon-button" data-action="plan-row-remove" aria-label="${t('Remove category')}">${closeIcon}</button></div>`;}
 export function planningEditorFields(kind,d,month,accounts,options){
- if(kind==='category')return input('Category name','name',d.name||'','required maxlength="50"')+select('Color','color',categoryColors.map((v,i)=>[v,t('Color')+' '+localizedNumber(i+1)]),d.color||categoryColors[0]);
+ if(kind==='category')return input('Category name','name',d.name||'','required maxlength="50"');
  if(kind==='note')return input('Title','title',d.title||'','required maxlength="80"')+`<label class="field">${t('Content')}<textarea name="body" rows="7" maxlength="4000" dir="auto">${esc(d.body||'')}</textarea></label>`;
  if(kind==='allocationPlan')return `<label class="field">${t('Plan month')}${monthControl(d.month||month)}</label>`+amount('Monthly money (toman)','total',d.total||'')+`<div id="plan-editor-rows">${(d.rows||[{category:options[0]?.[0]||'Food & drinks',basisPoints:10000}]).map(r=>planEditorRow(r,options)).join('')}</div><div class="plan-editor-actions">${button('plan-row-add','Add category','','secondary')}<span id="plan-percent-total" role="status"></span></div>${contextHelp(t('Up to 100%. The rest stays unassigned.'))}`;
  if(kind==='monthlyExpense'){

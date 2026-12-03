@@ -97,6 +97,7 @@ import {
 } from "./calendar.js";
 import {
   categoryList,
+  visibleBudgets,
   categoryInfo,
   validatePlan,
   recurringForMonth,
@@ -789,9 +790,8 @@ function validateData(kind, data, id) {
       ofKind("budget").some(
         (b) =>
           b.id !== id &&
-          (b.data.calendar || "gregory") === (data.calendar || "gregory") &&
-          b.data.month === data.month &&
-          b.data.category === data.category,
+          b.data.category === data.category &&
+          (b.data.fixed || ofKind("budget").find(r=>r.id===id)?.data.category !== data.category),
       )
     )
       throw Error("This budget already exists.");
@@ -981,7 +981,10 @@ async function submitEditor(event) {
       }
     }
     if (typeof data.title === "string") data.title = data.title.trim();
-    if (editorKind === "category") data.name = data.name.trim();
+    if (editorKind === "category") {
+      data.name = data.name.trim();
+      data.color = editing?.data.color || categoryColors[[...data.name].reduce((sum,ch)=>sum+ch.codePointAt(0),0)%5];
+    }
     if (editorKind === "assetPosition") {
       const accountId = data.investmentAccountId;
       data=collectAssetPositionForm(data,editing?.data || editorPreset);
@@ -1014,7 +1017,7 @@ async function submitEditor(event) {
     if (editorKind === "allocationPlan") {
       data.rows = collectPlanRows();
     }
-    if (editorKind === "budget") data.calendar = "persian";
+    if (editorKind === "budget") { data.calendar = "persian"; data.fixed = true; data.month = null; data.updatedAt = new Date().toISOString(); }
     if (editorKind === "monthlyExpense") {
       data = normalizeFixedExpense(data, editing?.data, fixedDateTouched);
     }
@@ -1073,7 +1076,7 @@ async function submitEditor(event) {
     );
     if (editorKind === "bookmark" && editorPreset?.clipId) void acknowledgeClip(editorPreset.clipId);
     if (
-      ["allocationPlan", "budget"].includes(editorKind) &&
+      editorKind === "allocationPlan" &&
       data.calendar !== "gregory"
     )
       selectedMonth = data.month;
@@ -1830,6 +1833,24 @@ async function onAction(event) {
     return;
   }
   const { action, id, kind } = element.dataset;
+  if (action === "edit-budget-plan") {
+    const budgets=visibleBudgets(records(),selectedMonth);
+    notify("Edit", budgets.map(b=>`<label class="field">${esc(categoryInfo(records(),categories,b.data.category).builtin?t(b.data.category):categoryInfo(records(),categories,b.data.category).name)}<input type="text" inputmode="numeric" data-budget-limit="${b.id}" value="${b.data.limit}" required></label>`).join(''), [{label:"Save",className:"primary",run:async()=>{
+      const updates=budgets.map(b=>({record:b,limit:Number(numInput(document.querySelector(`[data-budget-limit="${b.id}"]`).value))}));
+      if(updates.some(u=>!Number.isSafeInteger(u.limit)||u.limit<=0||u.limit>1e12))throw Error("Enter a valid amount.");
+      for(const {record,limit} of updates)await commit("budget",{...record.data,limit,month:null,calendar:"persian",fixed:true,updatedAt:new Date().toISOString()},record.id,false,record.version);
+      toast("Saved.");
+    }}]);
+    return;
+  }
+  if (action === "delete-budget-plan") {
+    const budgets=ofKind("budget"), expectedSpace=space;
+    notify("Delete all category budgets?",t("Deletion syncs to your other devices."),[{label:"Delete",className:"danger",run:async()=>{
+      for(const b of budgets)await commit("budget",null,b.id,true,b.version,expectedSpace);
+      toast("Deleted.");
+    }}]);
+    return;
+  }
   if (action === "finance-tab") {
     const select = $("#editor [data-finance-kind]");
     if (!select || select.value === element.dataset.financeTab) return;

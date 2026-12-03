@@ -384,7 +384,7 @@ function movementList(c, list, full = false) {
   return `<div class="movement-list">${list.map((r) => `<article class="movement-row"><span class="category-icon ${r.data.type}">${icon(r.data.type === "transfer" ? "transactions" : categoryGlyph[r.data.category])}</span><div class="movement-description"><strong dir="auto">${dataText(c, r.data.note || categoryTitle(c, r.data.category))}</strong><small><bdi dir="auto">${dataText(c, accountName(c, r.data.accountId))}</bdi><span class="separator">·</span>${esc(categoryTitle(c, r.data.category))}</small></div><div class="movement-amount"><bdi class="number ${r.data.type === "income" ? "positive" : r.data.type === "expense" ? "negative" : ""}" dir="ltr">${r.data.type === "income" ? "+" : r.data.type === "expense" ? "−" : ""}${amountText(r.data.amount, c)}</bdi><small>${dateText(r.data.date)}</small></div>${full ? `<div class="row-actions"><button class="icon-button" data-action="edit" data-id="${r.id}" aria-label="${t("Edit")}">${icon("edit")}</button><button class="icon-button" data-action="delete" data-id="${r.id}" aria-label="${t("Delete")}">${icon("trash")}</button></div>` : ""}</article>`).join("")}</div>`;
 }
 function progress(c, b) {
-  const spent = spentForBudget(c.records, b),
+  const spent = spentForBudget(c.records, b, c.month),
     percent = (spent / b.data.limit) * 100;
   return `<div class="budget-progress"><div class="progress-heading"><strong>${esc(categoryTitle(c, b.data.category))}</strong>${pct(percent)}</div><div class="progress-track"><div class="progress-fill ${percent > 100 ? "over" : ""}" style="width:${Math.min(percent, 100)}%"></div></div><div class="progress-detail"><span>${number(spent, 0, c)}</span><span>${number(b.data.limit, 0, c)} ${t("toman")}</span></div></div>`;
 }
@@ -428,33 +428,29 @@ function accounts(c) {
 }
 function budgets(c) {
   const list=visibleBudgets(c.records,c.month);
-  const total=list.reduce((sum,budget)=>sum+budget.data.limit,0);
-  const groups=new Map();
-  for(const budget of list) {
-    if(!groups.has(budget.data.category))groups.set(budget.data.category,[]);
-    groups.get(budget.data.category).push(budget);
-  }
-  const rows=[...groups].map(([category,entries])=>{
-    const allocated=entries.reduce((sum,budget)=>sum+budget.data.limit,0);
-    const used=entries.reduce((sum,budget)=>sum+spentForBudget(c.records,budget),0);
-    const remaining=allocated-used;
-    const spentPercent=allocated?Math.max(0,Math.min(100,used/allocated*100)):0;
-    const share=total?allocated/total*100:0;
-    return `<article class="budget-allocation-row">
-      <strong class="budget-category-name" dir="auto">${esc(categoryTitle(c,category))}</strong>
-      <div class="budget-usage">
-        <div class="budget-bar-labels"><span>${t('Budget limit')}<bdi dir="ltr">${number(allocated)}</bdi></span><span class="${remaining<0?'negative':''}">${t('Remaining')}<bdi dir="ltr">${number(remaining)}</bdi></span></div>
-        <div class="budget-usage-track" role="progressbar" aria-label="${esc(t('Spending')+' · '+categoryTitle(c,category))}" aria-valuemin="0" aria-valuemax="${allocated}" aria-valuenow="${Math.min(used,allocated)}" aria-valuetext="${esc(t('Spending')+' '+money(used)+' '+t('toman'))}"><span class="${remaining<0?'over':''}" style="width:${spentPercent}%"></span></div>
-      </div>
-      <bdi class="budget-allocation-share" dir="ltr" aria-label="${esc(t('Share of total budget')+' · '+categoryTitle(c,category))}">${pct(share)}</bdi>
-      <div class="budget-row-edit">${entries.map(budget=>`<button type="button" class="icon-button" data-action="edit" data-id="${esc(budget.id)}" aria-label="${esc(t('Edit')+' · '+categoryTitle(c,category))}" title="${esc(entries.length>1?budget.data.month:t('Edit'))}">${icon('edit')}</button>`).join('')}</div>
+  const total=list.reduce((sum,b)=>sum+b.data.limit,0);
+  const used=list.reduce((sum,b)=>sum+spentForBudget(c.records,b,c.month),0);
+  const remaining=total-used,percent=total?used/total*100:0;
+  const rows=list.map(b=>{
+    const spent=spentForBudget(c.records,b,c.month), ratio=b.data.limit?spent/b.data.limit*100:0;
+    const category=categoryInfo(c.records,categories,b.data.category);
+    return `<article class="budget-limit-card" style="--category-color:${esc(category.color)}">
+      <div class="budget-limit-heading"><span class="budget-category-icon">${icon('budgets')}</span><strong dir="auto">${esc(categoryTitle(c,b.data.category))}</strong><bdi dir="ltr">${pct(ratio)}</bdi><button type="button" class="icon-button" data-action="edit" data-id="${esc(b.id)}" aria-label="${esc(t('Edit')+' · '+categoryTitle(c,b.data.category))}">${icon('edit')}</button></div>
+      <div class="budget-usage-track" role="progressbar" aria-label="${esc(categoryTitle(c,b.data.category))}" aria-valuemin="0" aria-valuemax="${b.data.limit}" aria-valuenow="${Math.min(spent,b.data.limit)}" aria-valuetext="${esc(money(spent)+' / '+money(b.data.limit))}"><span class="${ratio>100?'over':''}" style="width:${Math.min(100,ratio)}%"></span></div>
+      <div class="budget-limit-caption"><bdi dir="ltr">${number(spent)} / ${number(b.data.limit)}</bdi><small>${t('toman')}</small></div>
     </article>`;
   }).join('');
+  const angle=-90+Math.min(1,Math.max(0,percent/100))*180;
   return pageHeading(c,'Budgets','budget')+`<button type="button" data-action="add" data-kind="category" data-budget-category-create>${t('New category')}</button>
-    <section class="asset-dash-panel budget-editor-panel">
-      <div class="budget-overview-header"><h2>${t('Budgets')}</h2><div class="budget-total"><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi> <small>${t('toman')}</small></strong></div></div>
-      ${rows || `<p class="small-note">${t('No budgets')}</p>`}
-    </section>`;
+    <section class="asset-dash-panel budget-summary-card ${remaining<0?'is-over-budget':''}">
+      <div class="budget-gauge" role="img" aria-label="${esc(t('Spending')+' '+pct(percent).replace(/<[^>]*>/g,''))}"><div class="budget-gauge-arc"></div><div class="budget-gauge-needle" style="transform:rotate(${angle}deg)"><i></i></div></div>
+      <strong class="budget-consumption-percent"><bdi dir="ltr">${pct(percent)}</bdi></strong>
+      <span class="budget-status">${t(remaining<0?'Over budget':'Within budget')}</span>
+      <div class="budget-spent"><bdi dir="ltr">${number(used)}</bdi> <small>${t('toman')}</small></div>
+      <div class="budget-summary-amounts"><div><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi></strong></div><div class="${remaining<0?'negative':''}"><span>${t('Remaining')}</span><strong><bdi dir="ltr">${number(remaining)}</bdi></strong></div></div>
+      <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan">${icon('trash')}${t('Delete')}</button>`:''}</div>
+    </section>
+    <section class="budget-limits-section"><h2>${t('Category limits')}</h2><div class="budget-limits-grid">${rows||`<p class="small-note">${t('No budgets')}</p>`}</div></section>`;
 }
 
 function goals(c, embedded = false) {
@@ -572,7 +568,7 @@ function market(c) {
     )}</div></div>${priceChart(c)}<div class="market-meta"><span>${t(selected.priceKind === "nav" ? "Redemption NAV" : selected.priceKind === "close" ? "Closing price" : "Price history")}</span><a href="${esc(selected.sourceUrl)}" target="_blank" rel="noopener" class="text-link">${t("Source")} ↗</a></div></section>${
     `<div class="market-groups">${marketGroups.map(([category,label]) => {
       const items = filtered.filter(i => i.category === category);
-      return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${marketRows(c,items)}</section>` : '';
+      return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${marketRows(c,items.slice(0,4))}${items.length>4?`<details class="market-more"><summary aria-label="${esc(t('Show more'))}"><span>${t('Show more')}</span>${icon('arrow')}</summary>${marketRows(c,items.slice(4))}</details>`:''}</section>` : '';
     }).join('') || `<div class="panel empty">${t('No matching instruments.')}</div>`}</div>`
   }`;
 }
@@ -696,29 +692,7 @@ export function editorFields(
       note()
     );
   if (kindName === "budget")
-    return (
-      (d.month && d.calendar !== "persian"
-        ? `${contextHelp(t("Saving converts this budget to the selected Persian month."))}`
-        : "") +
-      selectField(
-        "Category",
-        "category",
-        categoryOptions,
-        d.category || "Food & drinks",
-      ) +
-      moneyField("Limit (toman)", "limit", d.limit || "") +
-      field(
-        "Budget month",
-        "month",
-        d.calendar === "persian"
-          ? d.month
-          : d.month
-            ? monthOf(d.month + "-01")
-            : month,
-        "month",
-        "required",
-      )
-    );
+    return (editing?`<input type="hidden" name="category" value="${esc(d.category)}"><label class="field">${t('Category')}<strong>${esc(categoryOptions.find(([value])=>value===d.category)?.[1]||d.category)}</strong></label>`:selectField("Category", "category", categoryOptions, d.category || "Food & drinks")) + moneyField("Limit (toman)", "limit", d.limit || "");
   if (kindName === "goal")
     return (
       field(
