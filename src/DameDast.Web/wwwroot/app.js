@@ -1823,6 +1823,15 @@ async function onAction(event) {
     return;
   }
   const { action, id, kind } = element.dataset;
+  if (action === "finance-tab") {
+    const select = $("#editor [data-finance-kind]");
+    if (!select || select.value === element.dataset.financeTab) return;
+    select.value = element.dataset.financeTab;
+    select.dispatchEvent(new Event("change", {bubbles:true}));
+    $("#editor [role=tab][aria-selected=true]")?.focus({preventScroll:true});
+    return;
+  }
+
   if(action==='asset-import-cancel'){assetImportDraft=null;render();return;}
   if(action==='asset-import-save'){
     const draft=assetImportDraft;if(!draft||draft.busy||draft.space!==space)return;
@@ -2411,6 +2420,17 @@ document.addEventListener(
   "click",
   (event) => void onAction(event).catch(showError),
 );
+document.addEventListener("keydown", event => {
+  const tab = event.target.closest?.("[data-finance-tab]");
+  if (!tab || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+  const tabs = [...tab.parentElement.querySelectorAll("[data-finance-tab]")];
+  const index = tabs.indexOf(tab);
+  const direction = getLanguage()==="fa" ? -1 : 1;
+  const step = event.key==="ArrowRight" ? direction : -direction;
+  const next = event.key==="Home" ? 0 : event.key==="End" ? tabs.length-1 : (index+step+tabs.length)%tabs.length;
+  event.preventDefault();
+  tabs[next].click();
+});
 document.addEventListener("submit", submitAccountPassword);
 document.addEventListener("submit", event => {
   if (event.target.id !== "transaction-filters") return;
@@ -2511,7 +2531,7 @@ document.addEventListener("change", (event) => {
 
     let value = null;
     if (previous === 'assetPosition') {
-      draft.lots = collectAssetLots(); draft.valuations = parseAssetValuations(draft.valuationsText);
+      draft.lots = collectAssetLots(); draft.valuations = structuredClone(original?.data.valuations || editorPreset?.valuations || []);
       draft.imported=importedAssetFromForm(draft,original?.data.imported||editorPreset?.imported);
       draft.sourceKey = original?.data.sourceKey || editorPreset?.sourceKey || null;
       draft.marketSymbol = draft.marketSymbol || null;

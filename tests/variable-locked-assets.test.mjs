@@ -61,6 +61,6 @@ test('overall profit is the net sum of known gains and losses even if another as
  const records=[entry('gain','100','150'),entry('loss','100','80'),entry('unknown',null,'999')];
  const {document}=parseHTML(assetDashboardPage({records,now,space:'guest'},helpers));
  assert.equal(document.querySelectorAll('.asset-metric')[2].querySelector('strong bdi').textContent,'30');
- const amounts=[...document.querySelectorAll('tr[data-asset-key] td:nth-child(5) > bdi')].map(e=>Number(e.textContent));
+ const amounts=[...document.querySelectorAll('tr[data-asset-key] td:nth-child(4) > bdi')].map(e=>Number(e.textContent));
  assert.equal(amounts.reduce((sum,value)=>sum+value,0),30);
 });

@@ -14,6 +14,13 @@ export const financeGroup = kind => Object.keys(financeGroups).find(group => fin
 export function financeTypeField(kind, editing = false, sourceKey = null) {
   const group = financeGroup(kind);
   try { if (kind === "assetPosition" && JSON.parse(sourceKey)?.[0] === "locked") return ""; } catch {}
+  if (group === 'assets') {
+    const labels = {assetPosition:'Assets', receivable:'Money lent', locked:'Locked assets'};
+    return `<div class="asset-entry-tabs" role="tablist" aria-label="${t('Type')}">
+      ${financeGroups.assets.map(([value])=>`<button type="button" role="tab" data-action="finance-tab" data-finance-tab="${value}" aria-selected="${value===kind}" tabindex="${value===kind?0:-1}">${t(labels[value])}</button>`).join('')}
+      <select data-finance-kind data-native-select hidden aria-hidden="true" tabindex="-1">${financeGroups.assets.map(([value,label])=>`<option value="${value}" ${value===kind?'selected':''}>${t(label)}</option>`).join('')}</select>
+    </div>`;
+  }
   return group ? `<label class="field">${t('Type')}<select data-finance-kind ${editing && group !== 'assets' ? 'disabled' : ''}>${financeGroups[group].map(([value, label]) => `<option value="${value}" ${value === kind ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>` : '';
 }
 export function paymentEntries(records, month, filters = {}) {

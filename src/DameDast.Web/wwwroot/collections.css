@@ -447,3 +447,51 @@
   min-height: 32px;
   padding: 6px;
 }
+
+/* Shared asset entry tabs and compact fields. */
+.asset-entry-tabs {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.asset-entry-tabs > button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.asset-entry-tabs > button + button::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 50%;
+  width: 1px;
+  height: 16px;
+  transform: translateY(-50%);
+  background: var(--border);
+}
+.asset-entry-tabs > button[aria-selected="true"] { background: var(--surface); color: var(--accent); font-weight: 600; }
+.asset-entry-tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#editor:is([data-editor-kind="assetPosition"],[data-editor-kind="receivable"],[data-editor-kind="locked"]) #dialog-fields > .asset-entry-tabs { grid-column: 1 / -1; }
+#editor:is([data-editor-kind="receivable"],[data-editor-kind="locked"]) #dialog-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+#editor:is([data-editor-kind="receivable"],[data-editor-kind="locked"]) .field,
+#editor:is([data-editor-kind="receivable"],[data-editor-kind="locked"]) .field > * { min-width: 0; }
+#editor:is([data-editor-kind="receivable"],[data-editor-kind="locked"]) #dialog-fields > :is(.field-grid,.locked-valuation-fields,.locked-release-choice,.locked-release-editor,.field:has([name="person"]),.field:has([name="name"]),.field:has([name="note"])) { grid-column: 1 / -1; }
+#editor:is([data-editor-kind="receivable"],[data-editor-kind="locked"]) .field-grid,
+#editor[data-editor-kind="locked"] .locked-valuation-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 8px; }
+#editor[data-editor-kind="locked"] .locked-valuation-fields > :is(.asset-live-preview,.checklist-editor-head,#asset-lots) { grid-column: 1 / -1; }
+#editor[data-editor-kind="locked"] .locked-valuation-fields[hidden] { display: none; }

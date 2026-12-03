@@ -743,7 +743,7 @@ export function editorFields(
         "text",
         'required maxlength="80"',
       ) +
-      `<label class="locked-release-choice"><input type="checkbox" name="variableValue" data-locked-value-toggle ${d.valuation?'checked':''}><span>${t('Variable-value asset')}</span></label>${contextHelp(t('A locked asset can still change in value. Choose its market symbol and record the quantity you hold.'))}<fieldset class="locked-valuation-fields" data-locked-value-fields ${d.valuation?'':'disabled hidden'}>${assetEditorFields(d.valuation || {},{includeName:false})}</fieldset><div data-locked-fixed-value ${d.valuation?'hidden':''}>${moneyField("Locked amount (toman)", "amount", d.amount || "")}</div>` +
+      `<label class="locked-release-choice"><input type="checkbox" name="variableValue" data-locked-value-toggle ${d.valuation?'checked':''}><span>${t('Variable-value asset')}</span></label><fieldset class="locked-valuation-fields" data-locked-value-fields ${d.valuation?'':'disabled hidden'}>${assetEditorFields(d.valuation || {},{includeName:false})}</fieldset><div data-locked-fixed-value ${d.valuation?'hidden':''}>${moneyField("Locked amount (toman)", "amount", d.amount || "")}</div>` +
       field(
         "Release date (optional)",
         "releaseDate",
