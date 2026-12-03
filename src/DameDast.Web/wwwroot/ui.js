@@ -441,14 +441,14 @@ function budgets(c) {
     </article>`;
   }).join('');
   const angle=-90+Math.min(1,Math.max(0,percent/100))*180;
-  return pageHeading(c,'Budgets','budget')+`<button type="button" data-action="add" data-kind="category" data-budget-category-create>${t('New category')}</button>
+  return pageHeading(c,'Budgets','budget')+`
     <section class="asset-dash-panel budget-summary-card ${remaining<0?'is-over-budget':''}">
-      <div class="budget-gauge" role="img" aria-label="${esc(t('Spending')+' '+pct(percent).replace(/<[^>]*>/g,''))}"><div class="budget-gauge-arc"></div><div class="budget-gauge-needle" style="transform:rotate(${angle}deg)"><i></i></div></div>
-      <strong class="budget-consumption-percent"><bdi dir="ltr">${pct(percent)}</bdi></strong>
+      <div class="budget-summary-visual"><div class="budget-gauge" role="img" aria-label="${esc(t('Spending')+' '+pct(percent).replace(/<[^>]*>/g,''))}"><div class="budget-gauge-arc"></div><div class="budget-gauge-needle" style="transform:rotate(${angle}deg)"><i></i></div></div></div>
+      <div class="budget-summary-details"><strong class="budget-consumption-percent"><bdi dir="ltr">${pct(percent)}</bdi></strong>
       <span class="budget-status">${t(remaining<0?'Over budget':'Within budget')}</span>
       <div class="budget-spent"><bdi dir="ltr">${number(used)}</bdi> <small>${t('toman')}</small></div>
       <div class="budget-summary-amounts"><div><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi></strong></div><div class="${remaining<0?'negative':''}"><span>${t('Remaining')}</span><strong><bdi dir="ltr">${number(remaining)}</bdi></strong></div></div>
-      <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan">${icon('trash')}${t('Delete')}</button>`:''}</div>
+      <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan">${icon('trash')}${t('Delete')}</button>`:''}</div></div>
     </section>
     <section class="budget-limits-section"><h2>${t('Category limits')}</h2><div class="budget-limits-grid">${rows||`<p class="small-note">${t('No budgets')}</p>`}</div></section>`;
 }
@@ -692,7 +692,7 @@ export function editorFields(
       note()
     );
   if (kindName === "budget")
-    return (editing?`<input type="hidden" name="category" value="${esc(d.category)}"><label class="field">${t('Category')}<strong>${esc(categoryOptions.find(([value])=>value===d.category)?.[1]||d.category)}</strong></label>`:selectField("Category", "category", categoryOptions, d.category || "Food & drinks")) + moneyField("Limit (toman)", "limit", d.limit || "");
+    return (editing?`<input type="hidden" name="category" value="${esc(d.category)}"><label class="field">${t('Category')}<strong>${esc(categoryOptions.find(([value])=>value===d.category)?.[1]||d.category)}</strong></label>`:`<div class="budget-category-field">${selectField("Category", "category", categoryOptions, d.category || "Food & drinks")}<button type="button" class="secondary" data-action="budget-category-add">${icon("plus")}${t("Add category")}</button></div>`) + moneyField("Limit (toman)", "limit", d.limit || "");
   if (kindName === "goal")
     return (
       field(

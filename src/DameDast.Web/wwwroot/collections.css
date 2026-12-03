@@ -654,3 +654,44 @@
 .asset-sort-controls button:hover,.asset-sort-controls button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
 .asset-sort-controls button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media(max-width:599px) { .collection-page #market-search { flex-basis:100%; width:100%; }.collection-page .market-categories { width:100%; } }
+
+/* The budget gauge shares the dashboard's blue artwork in a compact split card. */
+#view .collection-budgets .budget-summary-card { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-areas:"details visual"; align-items:center; gap:26px; direction:ltr; background:#075b98 url('/investment-funds.webp') center/cover no-repeat; color:#fff; border-color:transparent; --accent:#a4f0d7; }
+.budget-summary-visual { grid-area:visual; min-width:0; }
+.budget-summary-details { grid-area:details; min-width:0; direction:rtl; }
+html[lang=en] .budget-summary-details { direction:ltr; }
+#view .budget-summary-card .budget-gauge { margin:0 auto 8px; width:260px; max-width:100%; height:auto; aspect-ratio:2/1; }
+#view .budget-summary-card .budget-gauge-arc { width:100%; height:auto; aspect-ratio:1; }
+#view .budget-summary-card .budget-gauge-needle { height:75%; }
+#view .budget-summary-card .budget-gauge-needle i { background:#12669d; }
+#view .budget-summary-card .budget-spent small,#view .budget-summary-card .budget-summary-amounts span { color:#ffffffdb; }
+#view .budget-summary-card .budget-summary-amounts { margin-block:16px 10px; }
+#view .budget-summary-card .budget-summary-amounts > div { background:#ffffff15; border:1px solid #ffffff20; padding:12px; }
+#view .budget-summary-card .budget-summary-amounts > div:first-child { background:#6bbcf32b; }
+#view .budget-summary-card .budget-summary-actions .secondary { color:#fff; background:#ffffff18; border-color:#ffffff30; }
+#view .budget-summary-card .budget-summary-actions .danger { color:#ffd2d8; background:#db58782e; border-color:#ffb6c23d; }
+#view .budget-summary-card .negative,#view .budget-summary-card.is-over-budget :is(.budget-status,.budget-consumption-percent) { color:#ffbec7; }
+.budget-category-field { display:flex; align-items:flex-end; gap:10px; margin-bottom:16px; }
+.budget-category-field > .field { flex:1; min-width:0; margin:0; }
+.budget-category-field > button { display:flex; align-items:center; justify-content:center; gap:5px; flex:none; min-height:44px; padding:8px 10px; font-size:12px; }
+.budget-category-field > button svg { width:16px; height:16px; }
+#budget-category-dialog { width:min(400px,calc(100vw - 32px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface-raised); color:var(--ink); }
+#budget-category-dialog::backdrop { background:#172a4140; backdrop-filter:blur(4px); }
+#budget-category-dialog .primary { width:100%; }
+@media(max-width:599px) {
+ #view .collection-budgets .budget-summary-card { grid-template-columns:minmax(0,1fr) 100px; gap:10px; padding:16px 12px; }
+ #view .budget-summary-card .budget-gauge { width:100px; height:54px; }
+ #view .budget-summary-card .budget-gauge-arc { width:100px; height:100px; }
+ #view .budget-summary-card .budget-gauge-needle { height:39px; width:3px; }
+ #view .budget-summary-card .budget-gauge-needle i { width:12px; height:12px; left:-4px; bottom:-4px; border-width:3px; }
+ #view .budget-summary-card .budget-consumption-percent { font-size:26px; }
+ #view .budget-summary-card .budget-status { font-size:11px; margin-block:4px; }
+ #view .budget-summary-card .budget-spent { font-size:14px; }
+ #view .budget-summary-card .budget-summary-amounts { gap:6px; margin-top:12px; }
+ #view .budget-summary-card .budget-summary-amounts > div { padding:9px 5px; border-radius:12px; }
+ #view .budget-summary-card .budget-summary-amounts span { font-size:9px; margin-bottom:5px; }
+ #view .budget-summary-card .budget-summary-amounts strong { font-size:12px; }
+ #view .budget-summary-card .budget-summary-actions { gap:6px; }
+ #view .budget-summary-card .budget-summary-actions button { min-height:36px; gap:4px; padding:5px; font-size:11px; border-radius:10px; }
+ .budget-category-field { gap:6px; }.budget-category-field > button { font-size:11px; padding-inline:8px; }
+}

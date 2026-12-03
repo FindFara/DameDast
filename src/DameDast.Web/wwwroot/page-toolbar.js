@@ -31,7 +31,6 @@ export const pageToolbarConfig = {
   goals: { command: add, icon: "plus" },
   budgets: { commands: [
     {command:'.page-heading [data-kind="budget"]',icon:"plus"},
-    {command:'[data-budget-category-create]',icon:"category"},
   ] },
   reminders: { command: add, icon: "plus" },
   installments: { commands: [{command:add,icon:"plus"},{command:'[data-action="push"]',icon:"bell"}] },

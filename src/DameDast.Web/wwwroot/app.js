@@ -928,6 +928,34 @@ async function submitWeightLog(form) {
     showError(failure);
   } finally { controls.forEach(control => control.disabled = false); }
 }
+function openBudgetCategory() {
+  if(editorKind!=="budget" || !$("#editor").open)return;
+  const expectedSpace=space;
+  let dialog=document.querySelector('#budget-category-dialog');
+  if(!dialog){dialog=document.createElement('dialog');dialog.id='budget-category-dialog';document.body.append(dialog);}
+  dialog.innerHTML=`<form><div class="dialog-heading"><h2>${t('Add category')}</h2><button type="button" class="icon-button" data-category-close aria-label="${t('Close')}">${icon('close')}</button></div><label class="field">${t('Category name')}<input name="name" required maxlength="50" dir="auto" autocomplete="off"></label><p class="form-error" role="alert"></p><button class="primary" type="submit">${t('Save')}</button></form>`;
+  dialog.querySelector('[data-category-close]').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('[type=submit]');
+    const name=form.elements.name.value.trim(),id=crypto.randomUUID();
+    button.disabled=true;
+    try {
+      await commit('category',{name,color:categoryColors[[...name].reduce((sum,ch)=>sum+ch.codePointAt(0),0)%5]},id,false,null,expectedSpace);
+      if($("#editor").open && editorKind==='budget' && space===expectedSpace){
+        const select=$("#editor [name=category]");
+        if(select?.tagName==='SELECT'){
+          select.replaceChildren(...categoryOptions().map(([value,label])=>new Option(label,value,false,value==='custom:'+id)));
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      }
+      dialog.close();
+    } catch(error){form.querySelector('.form-error').textContent=t(error.message);}
+    finally{button.disabled=false;}
+  };
+  dialog.showModal();
+}
+
 async function submitEditor(event) {
   event.preventDefault();
   const button = $("#save-button");
@@ -1835,6 +1863,7 @@ async function onAction(event) {
     return;
   }
   const { action, id, kind } = element.dataset;
+  if (action === "budget-category-add") { openBudgetCategory(); return; }
   if (action === "edit-budget-plan") {
     const budgets=visibleBudgets(records(),selectedMonth);
     notify("Edit", budgets.map(b=>`<label class="field">${esc(categoryInfo(records(),categories,b.data.category).builtin?t(b.data.category):categoryInfo(records(),categories,b.data.category).name)}<input type="text" inputmode="numeric" data-budget-limit="${b.id}" value="${b.data.limit}" required></label>`).join(''), [{label:"Save",className:"primary",run:async()=>{
