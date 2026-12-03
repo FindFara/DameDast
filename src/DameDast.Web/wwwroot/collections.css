@@ -429,7 +429,7 @@
 #editor[data-editor-kind="assetPosition"] #dialog-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; }
 #editor[data-editor-kind="assetPosition"] #dialog-fields > .field { grid-column: span 3; }
 #editor[data-editor-kind="assetPosition"] #dialog-fields > :is(.asset-investment-account,.asset-category-field,.asset-market-field,.field:has([data-finance-kind])) { grid-column: span 3; }
-#editor[data-editor-kind="assetPosition"] #dialog-fields > .asset-name-field { grid-column: 1 / -1; }
+#editor[data-editor-kind="assetPosition"] #dialog-fields > .asset-name-field { grid-column: span 3; }
 .asset-live-preview:empty { display: none; }
 .asset-live-preview { background: transparent; padding: 0; margin: 0; color: var(--muted); }
 

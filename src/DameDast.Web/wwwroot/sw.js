@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v181";
+const CACHE = "damedast-shell-v182";
 const SHELL = [
   "/asset-purchase.js",
   "/asset-categories.js",

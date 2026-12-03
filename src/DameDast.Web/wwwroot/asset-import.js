@@ -14,7 +14,7 @@ function belongsTo(key,snapshot) {
 }
 export function importedAssetFromForm(values,imported,now=new Date()) {
   if(!imported)return null;
-  const quantity=values.importedQuantity?.trim()?normalizeDecimal(values.importedQuantity,18):null,valueToman=values.currentValue?.trim()?normalizeDecimal(values.currentValue,2):null,lockedToman=values.importedLocked?.trim()?normalizeDecimal(values.importedLocked,2):null;
+  const quantity=values.importedQuantity?.trim()?normalizeDecimal(values.importedQuantity,18):null,valueToman=values.currentValue===undefined?imported.valueToman:values.currentValue?.trim()?normalizeDecimal(values.currentValue,2):null,lockedToman=values.importedLocked?.trim()?normalizeDecimal(values.importedLocked,2):null;
   return {...imported,quantity,valueToman,lockedToman,observedAt:quantity!==imported.quantity||valueToman!==imported.valueToman||lockedToman!==imported.lockedToman?new Date(now).toISOString():imported.observedAt};
 }
 export async function selectedAssetSnapshots(snapshots,selected) {
