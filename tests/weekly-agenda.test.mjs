@@ -13,7 +13,7 @@ const task = (id, date, extra = {}) => row(id, "calendarEvent", {
   title: id, kind: "task", startDate: date, endDate: date, done: false, repeat: "none", repeatCalendar: "persian",
   allDay: true, description: "", color: "#72ab95", ...extra,
 });
-test("dashboard week groups scheduled learning, exercise and dated to-dos without unrelated or deleted items", () => {
+test("dashboard week groups learning and dated to-dos while excluding retired exercise records", () => {
   const records = [activity("study", "study", "2026-11-25"), activity("gym", "exercise", "2026-11-26"),
     activity("personal", "plan", "2026-11-27"), activity("essay", "essay", "2026-11-24"),
     activity("words", "vocabulary", "2026-11-23"), activity("lesson", "lesson", "2026-11-22"),
@@ -26,11 +26,11 @@ test("dashboard week groups scheduled learning, exercise and dated to-dos withou
   assert.equal(week[0].date, "2026-11-21");
   assert.equal(week.at(-1).date, "2026-11-27");
   assert.equal(week.find(day => day.today).date, "2026-11-26");
-  assert.equal(entries.length, 8);
-  assert.deepEqual(new Set(entries.map(item => item.area)), new Set(["study", "exercise", "plan", "essay", "vocabulary", "lesson", "todo"]));
+  assert.equal(entries.length, 7);
+  assert.deepEqual(new Set(entries.map(item => item.area)), new Set(["study", "plan", "essay", "vocabulary", "lesson", "todo"]));
   assert.equal(entries.find(item => item.key === "dated").status, "done");
   assert.equal(entries.find(item => item.recordId === "study").status, "overdue");
-  assert.equal(entries.find(item => item.recordId === "gym").status, "planned");
+  assert.equal(entries.find(item => item.recordId === "gym"),undefined);
   assert.equal(entries.find(item => item.recordId === "personal").status, "planned");
 });
 test("weekly statuses follow repeated task occurrences and the actual essay review and word reading records", () => {
@@ -111,4 +111,15 @@ test("habits appear only on selected weekdays after their start date, with their
   assert.equal(weeklyAgenda([habit, log], now).flatMap(day => day.items).find(item => item.date === "2026-11-24").status, "overdue");
   habit.deleted = true;
   assert.equal(weeklyAgenda([habit, log], now).flatMap(day => day.items).length, 0);
+});
+
+test('weekly visibility filters hide only chosen types without deleting source records',()=>{
+ const customId=crypto.randomUUID(),area='custom:'+customId;
+ const records=[activity('study','study','2026-11-25'),task('todo','2026-11-26'),activity('custom',area,'2026-11-26'),row(customId,'learningSection',{name:'<Research>'})];
+ const before=structuredClone(records);
+ const filtered=weeklyAgenda(records,now,['study','todo']).flatMap(d=>d.items);
+ assert.deepEqual(filtered.map(i=>i.recordId),['custom']);assert.deepEqual(records,before);
+ assert.equal(weeklyAgenda(records,now,['study','todo',area]).flatMap(d=>d.items).length,0);
+ const html=weeklyAgendaPanel({records,now,weeklyAgendaHidden:['study','todo']});
+ assert.match(html,/&lt;Research&gt;/);assert.doesNotMatch(html,/undefined/);
 });

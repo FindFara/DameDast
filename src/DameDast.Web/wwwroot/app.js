@@ -204,6 +204,7 @@ let navPins = readPins(pinnablePages);
 let notesView = "grid";
 try { if (localStorage.getItem(scopedStorageKey("damedast-notes-view")) === "list") notesView = "list"; } catch {}
 const settingsGroupsOpen = {};
+let settingsActiveGroup = "appearance";
 let themeDraft = null;
 let dashboardLayoutDraft = null;
 const noteLayout = new ResizeObserver(entries => {
@@ -281,6 +282,7 @@ const context = () => ({
   projectId,
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
+  settingsActiveGroup,
   themeDraft,
   dashboardLayoutDraft,
   notesView,
@@ -532,8 +534,6 @@ function render() {
   notePage.capture();
   language.capture();
   deskTools.capture();
-  for (const group of document.querySelectorAll('#view [data-setting-group]'))
-    settingsGroupsOpen[group.dataset.settingGroup] = group.open;
   const route=resolveLearningRoute(location.hash.slice(1));
   const requested = route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
@@ -1857,6 +1857,13 @@ async function changeLanguage(value) {
 }
 async function onAction(event) {
   if(event.target.closest('[data-payment-all]')) { paymentAll=true;paymentFilters=emptyPaymentFilters();financeFilters.installments='all';paymentPage=1;paymentFilterOpen=false;render();return; }
+  const settingsSection=event.target.closest('[data-settings-section]');
+  if(settingsSection){
+    settingsActiveGroup=settingsSection.dataset.settingsSection;
+    for(const panel of document.querySelectorAll('[data-setting-group]'))panel.hidden=panel.dataset.settingGroup!==settingsActiveGroup;
+    for(const button of document.querySelectorAll('[data-settings-section]'))button.setAttribute('aria-current',button===settingsSection?'page':'false');
+    return;
+  }
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');
   if(filterToggle) {
     paymentFilterOpen=!paymentFilterOpen;
@@ -1988,7 +1995,7 @@ async function onAction(event) {
     return;
   }
   if (action === "dashboard-customize") {
-    settingsGroupsOpen.dashboard = true;
+    settingsActiveGroup = "dashboard";
     location.hash = "settings";
     render(); return;
   }
@@ -2638,7 +2645,7 @@ $("#cancel-button").onclick = () => $("#editor").close();
 $("#google-button").onclick = googleLogin;
 $("#sync-button").onclick = () => void refreshWorkspace();
 $("#theme-button").onclick = () => {
-  settingsGroupsOpen.appearance = true;
+  settingsActiveGroup = "appearance";
   location.hash = "settings";
   render();
 };
@@ -3392,6 +3399,12 @@ document
   });
 document.addEventListener("change", async (event) => {
   const el = event.target;
+  if(el.matches('[data-weekly-agenda-item]')){
+    const hidden=new Set(preferences().weeklyAgendaHidden);
+    if(el.checked)hidden.delete(el.dataset.weeklyAgendaItem);else hidden.add(el.dataset.weeklyAgendaItem);
+    savePreferences({weeklyAgendaHidden:[...hidden]});
+    return;
+  }
   if (el.matches("[data-notification-kind]")) {
     const kinds = new Set(preferences().notificationKinds);
     if (el.checked) kinds.add(el.dataset.notificationKind); else kinds.delete(el.dataset.notificationKind);

@@ -9,7 +9,13 @@ export const calendarVisibilityOptions = [
   ["installment", "Installments"],
   ["goal", "Goals"],
 ];
+export const weeklyAgendaVisibilityOptions = [
+ ['study','Specialized study'],['plan','Personal development'],['essay','Essay'],
+ ['vocabulary','Vocabulary'],['lesson','Language lesson'],['habit','Routines'],['todo','To-do'],
+];
+const validWeeklyArea=kind=>weeklyAgendaVisibilityOptions.some(([allowed])=>allowed===kind)||typeof kind==='string'&&/^custom:[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(kind);
 const defaults = {
+  weeklyAgendaHidden: [],
   dashboardLayout: defaultDashboardLayout(),
   notificationKinds: defaultNotificationKinds(),
   calendar: "persian",
@@ -34,6 +40,10 @@ export function preferences() {
     };
     for (const [field, accepts] of Object.entries(valid))
       if (field in saved && !accepts(saved[field])) delete saved[field];
+    if('weeklyAgendaHidden' in saved){
+      if(!Array.isArray(saved.weeklyAgendaHidden))delete saved.weeklyAgendaHidden;
+      else saved.weeklyAgendaHidden=[...new Set(saved.weeklyAgendaHidden)].filter(validWeeklyArea);
+    }
     if ("calendarItems" in saved) {
       if (!Array.isArray(saved.calendarItems)) delete saved.calendarItems;
       else saved.calendarItems = [...new Set(saved.calendarItems)].filter(kind => calendarVisibilityOptions.some(([allowed]) => allowed === kind));
@@ -50,6 +60,7 @@ export function validatePreferences(value) {
   if (
     !value ||
     (value.digits!==undefined && !["auto","fa","en"].includes(value.digits)) ||
+    (value.weeklyAgendaHidden!==undefined&&(!Array.isArray(value.weeklyAgendaHidden)||value.weeklyAgendaHidden.some(kind=>!validWeeklyArea(kind))||new Set(value.weeklyAgendaHidden).size!==value.weeklyAgendaHidden.length)) ||
     !["persian", "gregory"].includes(value.calendar) ||
     ![0, 1, 6].includes(value.weekStart) ||
     !["friday", "thursday-friday", "saturday-sunday"].includes(value.weekend) ||
@@ -63,7 +74,7 @@ export function validatePreferences(value) {
         new Set(value.calendarItems).size !== value.calendarItems.length))
   )
     throw Error("Invalid preferences.");
-  const current = { ...value, dashboardLayout: normalizeDashboardLayout(value.dashboardLayout), notificationKinds: normalizeNotificationKinds(value.notificationKinds) };
+  const current = { ...value, weeklyAgendaHidden:[...(value.weeklyAgendaHidden||[])], dashboardLayout: normalizeDashboardLayout(value.dashboardLayout), notificationKinds: normalizeNotificationKinds(value.notificationKinds) };
   delete current.mainBackground; // Ignore the retired background override in old settings and backups.
   return current;
 }

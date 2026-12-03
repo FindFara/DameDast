@@ -749,3 +749,16 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 #learning-section-dialog { width:min(400px,calc(100vw - 32px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface-raised); color:var(--ink); }
 #learning-section-dialog::backdrop { background:#172a4140; backdrop-filter:blur(4px); }
 #learning-section-dialog .primary { width:100%; }
+
+.settings-shell { display:grid; grid-template-columns:210px minmax(0,1fr); align-items:start; gap:18px; }
+.settings-submenu { display:flex; flex-direction:column; gap:4px; padding:8px; border:1px solid var(--border); border-radius:18px; background:var(--surface); position:sticky; top:20px; }
+.settings-submenu button { display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:8px 10px; text-align:start; border:0; border-radius:11px; background:transparent; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
+.settings-submenu button svg { width:18px; height:18px; flex:none; }
+.settings-submenu button[aria-current=page] { color:var(--accent); background:var(--accent-soft); font-weight:600; }
+.settings-submenu button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.settings-page.collection-settings .settings-layout.settings-v2 { display:block; min-width:0; }
+.settings-page.collection-settings [data-setting-group][hidden] { display:none!important; }
+.settings-section-heading { display:flex; align-items:center; gap:10px; font-size:15px; padding:18px; margin:0; }
+.settings-section-heading .asset-row-symbol { width:32px; height:32px; }
+.settings-section-heading svg { width:19px; height:19px; }
+@media(max-width:799px) { .settings-shell { grid-template-columns:minmax(0,1fr); gap:12px; }.settings-submenu { position:static; flex-direction:row; overflow-x:auto; min-width:0; padding:6px; border-radius:14px; }.settings-submenu button { width:auto; flex:none; white-space:nowrap; min-height:36px; padding:7px 9px; font-size:11px; }.settings-submenu button svg { width:16px; height:16px; } }

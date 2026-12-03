@@ -1,5 +1,5 @@
 import {contextHelp} from './context-help.js';
-import { chevronIcon } from "./ui-icons.js";
+import {learningSections} from "./development.js";
 import { notificationOptions } from "./notification-preferences.js";
 import { dashboardSettings } from "./dashboard-settings-ui.js";
 import { themeOptions } from "./themes.js";
@@ -7,7 +7,7 @@ import {readNoteSettings} from "./keep-preferences.js";
 import { restoredWorkspaces } from "./backup.js";
 import { t, getLanguage, getTheme, getDigitStyle, numberLocale } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
-import { preferences, calendarVisibilityOptions } from "./preferences.js";
+import { preferences, calendarVisibilityOptions, weeklyAgendaVisibilityOptions } from "./preferences.js";
 import { holidayData } from "./holidays.js";
 export function info(label, text) {
   return contextHelp(t(text), {label:t("About")+" "+t(label)});
@@ -32,10 +32,14 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
   const p = preferences(), notes = readNoteSettings(c.space),
     button = (action, label) => actionButton(action, label, "", "secondary");
   const workspaces = restoredWorkspaces();
-  const groupIcons={workspace:'projects',appearance:'sun',dashboard:'overview',notifications:'bell',notes:'notes',calendar:'calendar',account:'accounts',backups:'download',devices:'connected',demo:'wallet'};
-  const startGroup = (id, label, style = "") => `<details class="panel setting-group ${style}" data-setting-group="${id}" ${c.settingsGroupsOpen?.[id] ? "open" : ""}><summary><span class="settings-group-heading"><span class="asset-row-symbol">${icon(groupIcons[id]||'settings')}</span><span>${t(label)}</span></span>${chevronIcon}</summary><div class="setting-group-content">`;
-  const endGroup = `</div></details>`;
-  return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Workspace", "settings-workspace")}${row("Workspace", "Restore creates a separate local workspace. Switch here to return to your other records.", `<select id="workspace-setting" aria-label="${t("Workspace")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
+  const groupIcons={workspace:'projects',appearance:'sun',dashboard:'overview',week:'calendar',notifications:'bell',notes:'notes',calendar:'calendar',account:'accounts',backups:'download',devices:'connected',demo:'wallet'};
+  const groups=[['appearance','Appearance'],['dashboard','Dashboard layout'],['week','This week'],['notifications','Notification settings'],['notes','Notes settings'],['calendar','Calendar'],['account','Account'],['backups','Backups'],['devices','Data and devices'],...(workspaces.length?[['workspace','Workspace']]:[]),...(c.session.demoEnabled?[['demo','Sample data']]:[])];
+  const selected=c.settingsActiveGroup||Object.keys(c.settingsGroupsOpen||{}).find(id=>c.settingsGroupsOpen[id])||'appearance';
+  const active=groups.some(([id])=>id===selected)?selected:'appearance';
+  const submenu=`<nav class="settings-submenu" aria-label="${t('Settings')}">${groups.map(([id,label])=>`<button type="button" data-settings-section="${id}" aria-controls="settings-panel-${id}" aria-current="${active===id?'page':'false'}">${icon(groupIcons[id]||'settings')}<span>${t(label)}</span></button>`).join('')}</nav>`;
+  const startGroup = (id, label, style = "") => `<section class="panel setting-group ${style}" data-setting-group="${id}" id="settings-panel-${id}" aria-labelledby="settings-title-${id}" ${active===id?'':'hidden'}><h2 class="settings-section-heading" id="settings-title-${id}"><span class="asset-row-symbol">${icon(groupIcons[id]||'settings')}</span>${t(label)}</h2><div class="setting-group-content">`;
+  const endGroup = `</div></section>`;
+  return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-shell">${submenu}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Workspace", "settings-workspace")}${row("Workspace", "Restore creates a separate local workspace. Switch here to return to your other records.", `<select id="workspace-setting" aria-label="${t("Workspace")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
  ${startGroup("appearance", "Appearance")}
  ${row("Language", "Changes the app language and reading direction.", `<select id="language-setting" aria-label="${t("Language")}">${option("en", "English", getLanguage())}${option("fa", getLanguage() === "en" ? "Fa" : "فارسی", getLanguage())}</select>`)}
  ${row("Number display", "Choose Persian or English digits independently of the app language.", `<select id="digit-style-setting" aria-label="${t('Number display')}">${option('auto','Follow app language',getDigitStyle())}${option('fa','Persian digits',getDigitStyle())}${option('en','English digits',getDigitStyle())}</select>`)}
@@ -43,6 +47,8 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
 
  ${endGroup}${startGroup("dashboard", "Dashboard layout")}
  ${dashboardSettings(c.dashboardLayoutDraft || p.dashboardLayout, !!c.dashboardLayoutDraft, icon)}
+ ${endGroup}${startGroup("week", "This week")}
+ <div class="notification-setting-options">${[...weeklyAgendaVisibilityOptions,...learningSections(c.records).map(r=>['custom:'+r.id,r.data.name])].map(([id,label])=>`<label class="notification-setting-option"><span>${esc(id.startsWith('custom:')?label:t(label))}</span><input type="checkbox" role="switch" data-weekly-agenda-item="${id}" ${p.weeklyAgendaHidden.includes(id)?'':'checked'} aria-label="${esc(id.startsWith('custom:')?label:t(label))}"></label>`).join('')}</div>
  ${endGroup}${startGroup("notifications", "Notification settings")}
  <div class="notification-setting-options">${notificationOptions.map(([id,label]) => `<label class="notification-setting-option"><span>${t(label)}</span><input type="checkbox" role="switch" data-notification-kind="${id}" ${p.notificationKinds.includes(id) ? 'checked' : ''} aria-label="${t(label)}"></label>`).join('')}</div>
  ${endGroup}${startGroup("notes", "Notes settings")}
@@ -76,5 +82,5 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Reminders", "Background notifications need permission, sign-in and the .NET reminder service.", button("push", "Enable reminders"))}
  ${row("Device", "Install the same web app on your phone or desktop.", button("install", "Install app"))}
  ${endGroup}
- ${c.session.demoEnabled ? `${startGroup("demo", "Sample data")}<div class="demo-actions">${button("demo", "Try demo")}${c.space === "demo" ? button("reset-demo", "Reset demo") : ""}</div>${endGroup}` : ""}</div></div>`;
+ ${c.session.demoEnabled ? `${startGroup("demo", "Sample data")}<div class="demo-actions">${button("demo", "Try demo")}${c.space === "demo" ? button("reset-demo", "Reset demo") : ""}</div>${endGroup}` : ""}</div></div></div>`;
 }

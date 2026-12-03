@@ -3,10 +3,10 @@ import { habitProgress, habitColors, scheduledHabitDays } from "./productivity.j
 import { plannerItems, shiftDay, weekday } from "./planner.js";
 import { tehranParts } from "./organizer.js";
 
-export function weeklyAgenda(records, now = new Date()) {
+export function weeklyAgenda(records, now = new Date(), hiddenAreas = []) {
   const today = tehranParts(now).date;
   const days = developmentWeek(today);
-  const active = records.filter(r => !r.deleted && !(r.kind === "note" && r.data.status === "trashed"));
+  const active = records.filter(r => !r.deleted && !(r.kind==='developmentEntry'&&r.data.area==='exercise') && !(r.kind === "note" && r.data.status === "trashed"));
   const sources = new Map(active.map(r => [r.id, r]));
   const planned = active.filter(r => ["developmentEntry", "note", "languageEssay", "languageVocabulary"].includes(r.kind) ||
     r.kind === "calendarEvent" && r.data.kind === "task");
@@ -28,5 +28,5 @@ export function weeklyAgenda(records, now = new Date()) {
   }
   entries.sort((a, b) => Number(b.allDay) - Number(a.allDay) ||
     (a.startTime || "").localeCompare(b.startTime || "") || a.key.localeCompare(b.key));
-  return days.map(date => ({ date, today: date === today, items: entries.filter(item => item.date === date) }));
+  return days.map(date => ({ date, today: date === today, items: entries.filter(item => item.date === date&&!hiddenAreas.includes(item.area)) }));
 }

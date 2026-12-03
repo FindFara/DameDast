@@ -1,3 +1,4 @@
+import {parseHTML} from "linkedom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -154,12 +155,15 @@ test("notes show only text and card pins, and keep grid/list views independent o
   assert.doesNotMatch(empty, /data-note-open/);
 });
 
-test("settings groups start closed and retain an explicitly opened group", () => {
-  const html = renderPage({ ...base, page: "settings" });
-  assert.doesNotMatch(html, /<details[^>]*\sopen(?:\s|>)/);
-  const opened = renderPage({ ...base, page: "settings", settingsGroupsOpen: { calendar: true } });
-  assert.match(opened, /data-setting-group="calendar" open/);
-  assert.doesNotMatch(opened, /data-setting-group="appearance" open/);
+test("settings submenu opens Appearance by default and shows one selected section", () => {
+  const initial=parseHTML(renderPage({...base,page:'settings'})).document;
+  assert.equal(initial.querySelectorAll('[data-setting-group]:not([hidden])').length,1);
+  assert.equal(initial.querySelector('[data-setting-group]:not([hidden])').dataset.settingGroup,'appearance');
+  assert.equal(initial.querySelector('.settings-submenu button').dataset.settingsSection,'appearance');
+  assert.ok(initial.querySelector('[data-settings-section=week]'));
+  const selected=parseHTML(renderPage({...base,page:'settings',settingsActiveGroup:'calendar'})).document;
+  assert.equal(selected.querySelector('[data-setting-group]:not([hidden])').dataset.settingGroup,'calendar');
+  assert.equal(selected.querySelector('[data-settings-section=calendar]').getAttribute('aria-current'),'page');
 });
 
 test("dashboard checks move to reminders and the bell, sharing read state and escaping titles", () => {
