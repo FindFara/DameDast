@@ -1,3 +1,4 @@
+import {validatePortfolioDay} from './portfolio-history-store.js';
 import {validateLockedRelease} from "./locked-assets.js";
 import { exerciseKinds, validateExercise } from "./exercise.js";
 import { validatePosition } from './assets.js';
@@ -44,12 +45,14 @@ const kinds = new Set([
   "benchmarkSeries",
   "externalSnapshot",
   "assetPosition",
+  "portfolioDay",
+  "learningSection",
   "workbench",
   "calendarEvent",
   "project", "bookmark", "habit", "habitLog",
 ]);
 export const backupSections = ["all", "notes", "finance"];
-const writingKinds = new Set([...exerciseKinds,developmentKind,...languageKinds,"note", "noteLabel", "reminder", "calendarEvent", "notificationRead", "bookmark", "habit", "habitLog"]);
+const writingKinds = new Set(["learningSection",...exerciseKinds,developmentKind,...languageKinds,"note", "noteLabel", "reminder", "calendarEvent", "notificationRead", "bookmark", "habit", "habitLog"]);
 export function selectBackupRecords(records, section = "all") {
   if (!backupSections.includes(section)) throw Error("Invalid backup section.");
   return records.filter((r) => !r.deleted && (section === "all" || r.kind === "project" || (section === "notes" ? writingKinds.has(r.kind) : !writingKinds.has(r.kind) && r.kind !== "workbench")));
@@ -98,8 +101,9 @@ export function validateBackup(input) {
         (!Number.isSafeInteger(r.data[key]) || Math.abs(r.data[key]) > 1e12)
       )
         throw Error("Invalid backup record.");
+    if(r.kind==='portfolioDay')validatePortfolioDay(r.data);
     if(r.kind==='locked'){validateLockedRelease(input.records,r.data,r.id);if(r.data.valuation)validatePosition(r.data.valuation);}
-    validateDevelopment(r.kind,r.data,undefined,input.records);
+    validateDevelopment(r.kind,r.data,undefined,input.records,r.id);
     validateExercise(r.kind,r.data,input.records,r.id);
     if (languageKinds.includes(r.kind)) validateLanguage(r.kind,r.data,input.records,r.id);
     if (r.kind === "workbench") validateWorkbench(r.data);

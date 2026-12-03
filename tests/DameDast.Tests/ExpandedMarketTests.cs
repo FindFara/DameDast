@@ -11,12 +11,21 @@ public sealed class ExpandedMarketTests
     public void CatalogKeepsDistinctSymbolsAndExplicitUnitsAndProviders()
     {
         var instruments = MarketCatalog.Instruments;
-        Assert.Equal(40, instruments.Count);
-        Assert.Equal(40, instruments.DistinctBy(x => x.Symbol).Count());
+        Assert.Equal(41, instruments.Count);
+        Assert.Equal(41, instruments.DistinctBy(x => x.Symbol).Count());
         Assert.Equal(5, instruments.DistinctBy(x => x.Category).Count());
         Assert.Equal("USD / tonne", instruments.Single(x => x.Symbol == "COPPER").Unit);
         Assert.Equal("crypto-toncoin-irr", instruments.Single(x => x.Symbol == "TON").Key);
+        Assert.Equal("آوان", instruments.Single(x => x.Symbol == "AVAN").Key);
         Assert.Equal("nav", instruments.Single(x => x.Symbol == "MORVARID").PriceKind);
+    }
+
+    [Fact]
+    public void InstrumentLookupSelectsTheExactFundSymbolInsteadOfSimilarStocks()
+    {
+        using var search = JsonDocument.Parse("""{"instrumentSearch":[{"lVal18AFC":"اوان","insCode":"111111"},{"lVal18AFC":"آوان","insCode":"222222"},{"lVal18AFC":"آوان2","insCode":"333333"}]}""");
+        Assert.Equal("222222", MarketService.SelectInstrumentCode(search.RootElement, "آوان"));
+        Assert.Null(MarketService.SelectInstrumentCode(search.RootElement, "Unknown"));
     }
 
     [Fact]

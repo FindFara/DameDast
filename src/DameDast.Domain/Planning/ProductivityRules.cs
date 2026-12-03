@@ -1,6 +1,6 @@
 namespace DameDast.Domain;
 
-public sealed record Project(string Name, string Description = "");
+public sealed record Project(string Name, string Description = "", decimal Income = 0, decimal Expense = 0, int UserCount = 0);
 public sealed record Bookmark(string Title, string Url, string Excerpt, IReadOnlyList<string> Tags, Guid? ProjectId = null);
 public sealed record Habit(string Name, int WeeklyTarget, DateOnly StartDate, string Color = "#367c61", IReadOnlyList<int>? Days = null);
 public sealed record HabitLog(Guid HabitId, DateOnly Date, bool Done = true);
@@ -15,6 +15,10 @@ public static class ProductivityRules
                 var project = FinanceRules.Read<Project>(change.Data);
                 Text(project.Name, 80);
                 if (project.Description is null || project.Description.Length > 4000) throw new FinanceException("Enter a valid description.");
+                if (project.Income < 0 || project.Income > 1_000_000_000_000m || decimal.Truncate(project.Income) != project.Income
+                    || project.Expense < 0 || project.Expense > 1_000_000_000_000m || decimal.Truncate(project.Expense) != project.Expense
+                    || project.UserCount is < 0 or > 1_000_000_000)
+                    throw new FinanceException("Enter valid project totals and user count.");
                 return true;
             case "bookmark":
                 var bookmark = FinanceRules.Read<Bookmark>(change.Data);

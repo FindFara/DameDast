@@ -53,7 +53,7 @@ function assetValueObservations(asset,quotes=[],fx=[],days=30,now=new Date(),inc
 export function assetValueHistory(asset,quotes=[],fx=[],days=30,now=new Date()) {
   return assetValueObservations(asset,quotes,fx,days,now).map(({valueCents,...point})=>({...point,value:Number(valueCents)/100}));
 }
-export function portfolioValueHistory(positions,curves={},days=30,now=new Date()) {
+export function portfolioValueHistory(positions,curves={},days=30,now=new Date(),savedDates=new Set()) {
   if(!positions.length)return [];
   const end=new Date(now).getTime()/1000,since=end-days*86400;
   const histories=positions.map(asset=>assetValueObservations(asset,curves[asset.symbol]||[],curves.USD||[],days,now,true));
@@ -71,6 +71,7 @@ export function portfolioValueHistory(positions,curves={},days=30,now=new Date()
   for(const timestamp of checkpoints){
     while(offset<events.length&&events[offset].timestamp<=timestamp){const point=events[offset++];latest[point.index]=point;}
     const date=tehranParts(timestamp*1000).date;
+    if(savedDates.has(date))continue;
     const active=positions.map((asset,index)=>({asset,index})).filter(({index})=>!inception[index]||inception[index]<=date);
     // Unknown prices stay unknown. A previous value cannot cover a later purchase.
     if(!active.length||active.some(({asset,index})=>!latest[index]||asset.position.lots.some(lot=>lot.boughtOn>latest[index].date&&lot.boughtOn<=date)))continue;

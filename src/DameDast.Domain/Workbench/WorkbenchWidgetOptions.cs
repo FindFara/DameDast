@@ -14,7 +14,7 @@ public static class WorkbenchOptionRules
     public const int MaximumImageDataLength = 120000;
     private static readonly string[] ShortcutPages = ["overview","notes","tasks","calendar","canvas","projects","habits","bookmarks","accounts","transactions","budgets","goals","reminders","assets","market","installments","monthlyPlan","monthlyExpenses","receivables","connected","suggestions","locked","reports","settings"];
 
-    private static readonly string[] MarketSymbols = ["GOLD", "GOLD24", "GOLD_MITHQAL", "SILVER", "COPPER", "USD", "EUR", "GBP", "AED", "TRY", "CHF", "CNY", "BTC", "ETH", "TRX", "SOL", "BNB", "XRP", "DOGE", "ADA", "LTC", "DOT", "TON", "USDT", "METHGHAL", "AGAS", "YAGHOOT", "NOGHRAT", "FOOLAD", "FEMELI", "FARS", "SHASTA", "KHODRO", "KHESAPA", "WEBMELLAT", "VTEJARAT", "SHEPNA", "TAPICO", "MORVARID"];
+    private static readonly string[] MarketSymbols = ["GOLD", "GOLD24", "GOLD_MITHQAL", "SILVER", "COPPER", "USD", "EUR", "GBP", "AED", "TRY", "CHF", "CNY", "BTC", "ETH", "TRX", "SOL", "BNB", "XRP", "DOGE", "ADA", "LTC", "DOT", "TON", "USDT", "METHGHAL", "AGAS", "AVAN", "YAGHOOT", "NOGHRAT", "FOOLAD", "FEMELI", "FARS", "SHASTA", "KHODRO", "KHESAPA", "WEBMELLAT", "VTEJARAT", "SHEPNA", "TAPICO", "MORVARID"];
 
     public static void Validate(string type, WorkbenchWidgetOptions? options)
     {

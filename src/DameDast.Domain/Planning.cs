@@ -19,7 +19,6 @@ public static class PlanningRules
         "transaction" => FinanceRules.Read<Movement>(r.Data).Category == category,
         "budget" => FinanceRules.Read<Budget>(r.Data).Category == category,
         "monthlyExpense" => FinanceRules.Read<MonthlyExpense>(r.Data).Category == category,
-        "allocationPlan" => FinanceRules.Read<AllocationPlan>(r.Data).Rows.Any(x => x.Category == category),
         _ => false
     });
     public static bool TryValidate(IReadOnlyList<FinanceRecord> records, Mutation change)

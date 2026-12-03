@@ -1,3 +1,5 @@
+import {workoutTimerPage} from './exercise-ui.js';
+import {visibleBudgets,spentForBudget} from './planning.js';
 import { selectedMarketSymbols, deskMarketQuote, marketMark } from "./desk-markets.js";
 import {
   defaultWorkbench,
@@ -125,35 +127,14 @@ export function marketsWidget(c, w = {}) {
 }
 
 function allocationWidget(c) {
-  const plan = rowsOf(c, "allocationPlan").find(
-    (r) => r.data.month === c.month,
-  );
-  if (!plan) return empty("Create a monthly plan first.");
-  let at = 0;
-  const tx = rowsOf(c, "transaction").filter(
-    (r) => r.data.type === "expense" && inMonth(r.data.date, c.month),
-  );
-  const slices = plan.data.rows.map((r) => {
-    const info = categoryInfo(c.records, categories, r.category),
-      start = at;
-    at += r.basisPoints / 100;
-    return `${info.color} ${start}% ${at}%`;
-  });
-  if (at < 100) slices.push(`var(--track) ${at}% 100%`);
-  return `<div class="desk-allocation"><div class="desk-donut" style="background:conic-gradient(${slices.join(",")})"><span>${num(plan.data.total)}<small>${t("toman")}</small></span></div><div>${plan.data.rows
-    .map((r) => {
-      const info = categoryInfo(c.records, categories, r.category),
-        spent = tx
-          .filter((t) => t.data.category === r.category)
-          .reduce((s, t) => s + t.data.amount, 0);
-      return row(
-        esc(info.builtin ? t(info.name) : info.name),
-        `${localizedNumber(r.basisPoints / 100, 2)}%`,
-        `${t("Spent")} · ${money(spent)}`,
-      );
-    })
-    .join("")}</div></div>`;
+ const budgets=visibleBudgets(c.records,c.month);
+ if(!budgets.length)return empty('No budgets');
+ return `<div class="desk-allocation">${budgets.map(b=>{
+  const info=categoryInfo(c.records,categories,b.data.category),spent=spentForBudget(c.records,b,c.month);
+  return row(esc(info.builtin?t(info.name):info.name),`${num(spent)} / ${num(b.data.limit)}`);
+ }).join('')}</div>`;
 }
+
 function assetsWidget(c) {
   const entries = assetEntries(
       c.records,
@@ -210,6 +191,7 @@ function remindersWidget(c) {
   );
 }
 const components = {
+  stopwatch:()=>workoutTimerPage({embedded:true}),
   ...Object.fromEntries(toolTypes.map(type => [type, toolMarkup])),
   summary: summaryWidget,
   notes: notesWidget,

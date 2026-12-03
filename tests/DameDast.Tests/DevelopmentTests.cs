@@ -7,6 +7,29 @@ public sealed class DevelopmentTests
 {
     private static Mutation Change(string kind, object data, Guid? id = null, long version = 0) => new(Guid.NewGuid(), id ?? Guid.NewGuid(), kind, version, false, JsonSerializer.SerializeToElement(data, FinanceRules.Json));
     [Fact]
+    public void CustomLearningSectionsPersistAndActivitiesRequireTheirSection()
+    {
+        var section = FinanceRules.Apply([], Change("learningSection", new LearningSection("Research")));
+        var activity = new DevelopmentEntry(new(2026, 12, 3), "custom:" + section.Id, "Read", 20, "", false);
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("developmentEntry", activity)));
+        var saved = FinanceRules.Apply([section], Change("developmentEntry", activity));
+        Assert.Equal(activity.Area, FinanceRules.Read<DevelopmentEntry>(saved.Data).Area);
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([section], Change("learningSection", new LearningSection("Research"))));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("learningSection", new LearningSection(" "))));
+    }
+
+    [Fact]
+    public void ProjectTotalsAndUserCountAreIndependentAndBounded()
+    {
+        var project = new Project("App", "Description", 1000, 300, 42);
+        var saved = FinanceRules.Apply([], Change("project", project));
+        Assert.Equal(project, FinanceRules.Read<Project>(saved.Data));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("project", project with { Income = -1 })));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("project", project with { Expense = 0.1m })));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("project", project with { UserCount = -1 })));
+    }
+
+    [Fact]
     public void ActivitiesAndWorkoutNotesPersistWithVersionProtection()
     {
         var data = new DevelopmentEntry(new(2026,11,28), "study", "System design", 45, "Chapter one", false);

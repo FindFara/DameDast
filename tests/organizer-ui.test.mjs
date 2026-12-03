@@ -63,7 +63,7 @@ test("browser catalog matches the embedded .NET catalog; market search and categ
   );
   setLanguage("en");
   let html = renderPage(base);
-  assert.equal((html.match(/data-action="market-symbol"/g) || []).length, 40);
+  assert.equal((html.match(/data-action="market-symbol"/g) || []).length, 41);
   html = renderPage({ ...base, marketCategory: "crypto" });
   assert.equal((html.match(/data-action="market-symbol"/g) || []).length, 13);
   assert.ok(!html.includes('data-symbol="AGAS"'));

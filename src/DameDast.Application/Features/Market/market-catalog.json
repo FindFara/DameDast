@@ -378,6 +378,20 @@
     "sourceUrl": "https://www.tsetmc.com/instInfo/33887145736684266"
   },
   {
+    "symbol": "AVAN",
+    "name": "Avan Agah",
+    "nameFa": "آوان آگاه",
+    "glyph": "آوان",
+    "category": "funds",
+    "key": "آوان",
+    "unit": "toman / unit",
+    "divisor": 10,
+    "provider": "tsetmc",
+    "insCode": null,
+    "priceKind": "close",
+    "sourceUrl": "https://www.tsetmc.com/"
+  },
+  {
     "symbol": "YAGHOOT",
     "name": "Yaghoot Agah",
     "nameFa": "یاقوت",

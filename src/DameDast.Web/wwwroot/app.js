@@ -1,8 +1,10 @@
+import {tehranParts} from './organizer.js';
+import {portfolioDayChanges,validatePortfolioDay,missingPortfolioDates,currentPortfolioPoint} from './portfolio-history-store.js';
 import { filterAssetMarketOptions } from "./assets-ui.js";
 import {assetCategory} from './asset-categories.js';
 import {installContextHelp} from './context-help.js';
 import {validateLockedRelease,checkLockedReleaseChange} from "./locked-assets.js";
-import { portfolioHistorySymbols } from "./asset-dashboard.js";
+import { portfolioHistorySymbols,portfolioValueHistory } from "./asset-dashboard.js";
 import { openMarketRequest } from "./market-request.js";
 import { showFeedback } from "./feedback.js";
 import { normalizeFixedExpense } from "./fixed-expense-schedule.js";
@@ -17,7 +19,7 @@ import { closeIcon, chevronIcon } from "./ui-icons.js";
 import { defaultDashboardLayout, moveDashboardSection, toggleDashboardSection } from "./dashboard-layout.js";
 import { validateExercise } from "./exercise.js";
 import { ExerciseClock } from "./exercise-clock.js";
-import { developmentKind, validateDevelopment } from "./development.js";
+import { developmentKind, validateDevelopment, learningSections } from "./development.js";
 import { isTheme } from "./themes.js";
 import { developmentArea, developmentFields, toggleDevelopmentFields } from "./development-ui.js";
 import { prepareDevelopmentResources } from "./development-resources.js";
@@ -158,7 +160,7 @@ const profileMenu = new ProfileMenu($("#profile-button"), $("#profile-menu"));
 let connectedFilter = "all";
 const financeFilters = { installments:"all", assets:"all" };
 let assetImportDraft=null,extensionReceiving=false;
-let paymentFilterOpen = false;
+let paymentFilterOpen = false, paymentAll = false;
 let paymentFilters = emptyPaymentFilters(), paymentPage = 1, fixedDateTouched = false;
 let financeRoute = null;
 const financeDrafts = new Map();
@@ -166,6 +168,7 @@ let dashboardAmountsVisible = false;
 let assetKey = "",
   assetPeriod = 30,
   assetSort = null,
+  assetHoldingsTab = "assetPosition",
   assetCurves = {},
   assetHistoryLoading = false,
   assetGeneration = 0;
@@ -286,6 +289,7 @@ const context = () => ({
   assetKey,
   assetPeriod,
   assetSort,
+  assetHoldingsTab,
   assetCurves,
   assetHistoryLoading,
   page,
@@ -300,7 +304,7 @@ const context = () => ({
   typeFilter,
   financeType: financeFilters[page] || "all",
   assetImportDraft:assetImportDraft?.space===space?assetImportDraft:null,
-  paymentFilters, paymentPage, paymentFilterOpen,
+  paymentFilters, paymentPage, paymentFilterOpen, paymentAll,
   transactionFilters,
   transactionFiltersOpen,
   refreshInProgress,
@@ -468,7 +472,6 @@ function renderChrome() {
   $("#mobile-navigation").innerHTML = [
     "overview",
     "workbench",
-    "monthlyPlan",
     "organizer",
     "market",
     "settings",
@@ -531,7 +534,8 @@ function render() {
   deskTools.capture();
   for (const group of document.querySelectorAll('#view [data-setting-group]'))
     settingsGroupsOpen[group.dataset.settingGroup] = group.open;
-  const requested = resolveLearningRoute(location.hash.slice(1));
+  const route=resolveLearningRoute(location.hash.slice(1));
+  const requested = route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
     if (hash in financeFilters) financeFilters[hash] = requested === "monthlyExpenses" ? "monthlyExpense" : requested === "locked" ? "locked" : requested === "receivables" ? "receivable" : "all";
@@ -572,6 +576,7 @@ function render() {
     void loadBenchmarks();
 }
 function openEditor(kind, id = null, type = null, preset = null) {
+  if(kind === "allocationPlan") { openEditor("budget"); return; }
   if (kind === "note") { notePage.open(id, preset); return; }
   if (kind === "transaction" && (type === "transfer" || preset?.type === "transfer" && !preset?.assetPositionId && !preset?.lockedAssetId)) {
     toast("Transfers between accounts are unavailable.", "info");
@@ -669,7 +674,7 @@ function applyMovementType() {
     );
 }
 function validateData(kind, data, id) {
-  validateDevelopment(kind, data, today(), records());
+  validateDevelopment(kind, data, today(), records(),id);
   validateExercise(kind, data, records(), id);
   validateLanguage(kind, data, records(), id);
   validateProductivity(kind, data, records(), id);
@@ -682,6 +687,7 @@ function validateData(kind, data, id) {
     if (ofKind("workbench").some((r) => r.id !== id))
       throw Error("Only one workbench is allowed.");
   }
+  if (kind === "portfolioDay") validatePortfolioDay(data);
   if (kind === "assetPosition") validatePosition(data);
   if (kind === "note" && data.drawing) {
     validateDrawing(data.drawing);
@@ -946,6 +952,25 @@ function refreshBudgetCategoryOptions() {
   const list=document.querySelector('[data-budget-category-list]');
   if(list)list.innerHTML=budgetCategoryList();
 }
+function openLearningSection() {
+  if(editorKind!==developmentKind||!$("#editor").open)return;
+  const expectedSpace=space;
+  let dialog=document.querySelector('#learning-section-dialog');
+  if(!dialog){dialog=document.createElement('dialog');dialog.id='learning-section-dialog';document.body.append(dialog);}
+  dialog.innerHTML=`<form><div class="dialog-heading"><h2>${t('Add section')}</h2><button type="button" class="icon-button" data-section-close aria-label="${t('Close')}">${icon('close')}</button></div><label class="field">${t('Section name')}<input name="name" required maxlength="50" dir="auto"></label><p class="form-error" role="alert"></p><button type="submit" class="primary">${t('Save')}</button></form>`;
+  dialog.querySelector('[data-section-close]').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]');button.disabled=true;
+    try{
+      const id=crypto.randomUUID();await commit('learningSection',{name:form.elements.name.value.trim()},id,false,null,expectedSpace);
+      if(space===expectedSpace&&editorKind===developmentKind&&$("#editor").open){
+        const select=$("#editor [name=area]");select.append(new Option(form.elements.name.value.trim(),'custom:'+id,true,true));select.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      dialog.close();
+    }catch(error){form.querySelector('.form-error').textContent=t(error.message);}
+    finally{button.disabled=false;}
+  };dialog.showModal();
+}
 function openBudgetCategory() {
   if(editorKind!=="budget" || !$("#editor").open)return;
   const expectedSpace=space;
@@ -994,6 +1019,7 @@ async function submitEditor(event) {
       "day",
       "weeklyTarget",
       "minutes",
+      "income", "expense", "userCount",
       "kg",
     ])
       if (name in data) data[name] = Number(numInput(data[name]));
@@ -1005,7 +1031,7 @@ async function submitEditor(event) {
       const file = fileInput.files[0], words = data.developmentWords;
       const entryScope = developmentEditorSpace, entryRecord = editing;
       delete data.developmentFile; delete data.developmentWords;
-      validateDevelopment(editorKind, data, today());
+      validateDevelopment(editorKind, data, today(),records(),editing?.id);
       await prepareDevelopmentResources(data, { file, words, records: records(),
         save: (kind, payload, id, remove, version) => commit(kind, payload, id, remove, version, entryScope),
         attached: id => { resourceInput.value = id; fileInput.value = ""; } });
@@ -1305,6 +1331,7 @@ async function loadMarket() {
         localStorage.setItem("damdast-market", JSON.stringify(data));
       } catch {}
     if (page === "market" && !marketHistoryLoading) void loadHistory();
+    if (page === "assets") void loadAssetHistory();
   } catch {
     marketError = "Market feed unavailable";
     if (marketData) marketData = { ...marketData, stale: true };
@@ -1612,18 +1639,21 @@ async function migrateGuest() {
             state = await loadSpace(space);
             const key = `migration:${space}`,
               mapping = JSON.parse(localStorage.getItem(key) || "{}");
-            for (const r of source) mapping[r.id] ??= crypto.randomUUID();
+            for (const r of source) {
+              const matched=r.kind==='learningSection'?materialize(state).find(x=>!x.deleted&&x.kind==='learningSection'&&x.data.name.trim()===r.data.name.trim()):null;
+              mapping[r.id] ??= matched?.id || crypto.randomUUID();
+            }
             localStorage.setItem(key, JSON.stringify(mapping));
             const existing = new Set(materialize(state).map((r) => r.id));
             for (const r of [
               ...source.filter(
-                (r) => r.kind === "account" || r.kind === "category" || r.kind === "project" || r.kind === "habit" || r.kind === "noteLabel" || r.kind === "languageVocabulary" || r.kind === "languageLesson",
+                (r) => r.kind === "learningSection" || r.kind === "account" || r.kind === "category" || r.kind === "project" || r.kind === "habit" || r.kind === "noteLabel" || r.kind === "languageVocabulary" || r.kind === "languageLesson",
               ),
               ...source.filter((r) => r.kind === "monthlyExpense"),
               ...source.filter(
                 (r) =>
                   ![
-                    "account",
+                    "account", "learningSection",
                     "category",
                     "monthlyExpense",
                     "notificationRead",
@@ -1639,6 +1669,7 @@ async function migrateGuest() {
               if (r.kind === "transaction" && (r.data.installmentId || r.data.lockedAssetId || r.data.assetPositionId)) continue;
               const id = mapping[r.id];
               if (existing.has(id)) continue;
+              if(r.kind==='portfolioDay'&&materialize(state).some(x=>!x.deleted&&x.kind==='portfolioDay'&&x.data.date===r.data.date))continue;
               if (
                 r.kind === "workbench" &&
                 materialize(state).some(
@@ -1666,6 +1697,7 @@ async function migrateGuest() {
                 if (data.destinationId)
                   data.destinationId = mapping[data.destinationId];
               }
+              if(r.kind==="developmentEntry"&&data.area?.startsWith("custom:"))data.area="custom:"+mapping[data.area.slice(7)];
               if (data.category?.startsWith("custom:"))
                 data.category = "custom:" + mapping[data.category.slice(7)];
               if (data.recurringExpenseId) {
@@ -1824,6 +1856,7 @@ async function changeLanguage(value) {
   void updatePushLanguage();
 }
 async function onAction(event) {
+  if(event.target.closest('[data-payment-all]')) { paymentAll=true;paymentFilters=emptyPaymentFilters();financeFilters.installments='all';paymentPage=1;paymentFilterOpen=false;render();return; }
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');
   if(filterToggle) {
     paymentFilterOpen=!paymentFilterOpen;
@@ -1833,7 +1866,7 @@ async function onAction(event) {
   }
   const paging = event.target.closest('[data-payment-page]');
   if (paging) { paymentPage = Number(paging.dataset.paymentPage); render(); return; }
-  if (event.target.closest('[data-payment-reset]')) { paymentFilters = emptyPaymentFilters(); financeFilters.installments='all'; selectedMonth=monthOf(today()); paymentPage = 1; render(); return; }
+  if (event.target.closest('[data-payment-reset]')) { paymentAll=false;paymentFilters = emptyPaymentFilters(); financeFilters.installments='all'; selectedMonth=monthOf(today()); paymentPage = 1; render(); return; }
 
   const portfolioFilter = event.target.closest("[data-portfolio-filter]");
   if (portfolioFilter) {
@@ -1886,7 +1919,7 @@ async function onAction(event) {
     if(!category)return;
     const key='custom:'+id;
     if(categoryHasTransactions(records(),key)){toast('This category has transactions.');return;}
-    if(records().some(r=>r.kind==='monthlyExpense'&&r.data.category===key || r.kind==='allocationPlan'&&r.data.rows.some(row=>row.category===key))){toast('Move records using this category before deleting it.');return;}
+    if(records().some(r=>r.kind==='monthlyExpense'&&r.data.category===key)){toast('Move records using this category before deleting it.');return;}
     const budgets=ofKind('budget').filter(b=>b.data.category===key), expectedSpace=space;
     notify('Delete this category?',t('Its unused budget will also be deleted.'),[{label:'Delete',className:'danger',run:async()=>{
       if(categoryHasTransactions(records(),key))throw Error('This category has transactions.');
@@ -1973,7 +2006,8 @@ async function onAction(event) {
   }
 
   if (action === "learning-week-add") { learningWeek.open(developmentDate, element); return; }
-  if (action === "learning-filter") { learningCategory = ["all", "study", "plan"].includes(element.dataset.category) ? element.dataset.category : "all"; render(); return; }
+  if(action === "learning-section-add"){openLearningSection();return;}
+  if (action === "learning-filter") { learningCategory = ["all", "study", "plan",...learningSections(records()).map(r=>"custom:"+r.id)].includes(element.dataset.category) ? element.dataset.category : "all"; render(); return; }
   if (action === "weight-add") {
     const existing = ofKind("weightEntry").find(r => r.data.date === today());
     openEditor("weightEntry", existing?.id); return;
@@ -2335,6 +2369,13 @@ async function onAction(event) {
     void loadAssetHistory();
     return;
   }
+  if (action === "asset-holdings-tab") {
+    if(!['assetPosition','receivable','locked'].includes(element.dataset.tab))return;
+    assetHoldingsTab=element.dataset.tab;
+    render();
+    document.querySelector(`[data-action="asset-holdings-tab"][data-tab="${assetHoldingsTab}"]`)?.focus({preventScroll:true});
+    return;
+  }
   if (action === "asset-sort") {
     if (!["valueCents","profitCents"].includes(element.dataset.field) || !["asc","desc"].includes(element.dataset.direction)) return;
     assetSort = {field:element.dataset.field,direction:element.dataset.direction};
@@ -2377,9 +2418,7 @@ async function onAction(event) {
         records().some(
           (r) =>
             (["transaction", "budget", "monthlyExpense"].includes(r.kind) &&
-              r.data.category === key) ||
-            (r.kind === "allocationPlan" &&
-              r.data.rows.some((row) => row.category === key)),
+              r.data.category === key),
         )
       ) {
         toast("Move records using this category before deleting it.");
@@ -3214,22 +3253,41 @@ function parseAssetValuations(text) {
       return { date, valueToman: normalizeDecimal(amount.join(","), 2) };
     });
 }
+async function savePortfolioDays(points,expectedSpace) {
+  await withLock(async()=>{
+    if(space!==expectedSpace)return;
+    const next=await loadSpace(expectedSpace);
+    if(space!==expectedSpace)return;
+    const changes=await portfolioDayChanges(materialize(next),points,new Date(Date.now()+serverClockSkew));
+    if(!changes.length)return;
+    next.pending.push(...changes);
+    await saveSpace(expectedSpace,next);state=next;channel?.postMessage({space:expectedSpace});
+  });
+  if(space===expectedSpace&&space.startsWith('google:'))void sync();
+}
 async function loadAssetHistory() {
-  const generation=++assetGeneration,owner={...session},sourceSpace=space,period=assetPeriod;
-  const symbols=portfolioHistorySymbols(assetEntries(records(),assetSnapshots(),marketData));
-  assetCurves={};
-  assetHistoryLoading=symbols.length>0;
-  if(!symbols.length){if(page==='assets')render();return;}
-  render();
+  const generation=++assetGeneration,owner={...session},sourceSpace=space,period=assetPeriod,now=new Date(Date.now()+serverClockSkew);
+  const positions=assetEntries(records(),assetSnapshots(),marketData,now);
+  const missing=missingPortfolioDates(records(),positions,period,now);
+  const fetchPeriod=period===1||!missing.length?1:period;
+  const symbols=portfolioHistorySymbols(positions);
+  assetCurves={};assetHistoryLoading=symbols.length>0;render();
   const curves={};
   try {
     for(let offset=0;offset<symbols.length;offset+=4){
-      const batch=await Promise.all(symbols.slice(offset,offset+4).map(symbol=>loadAssetCurve(symbol,period,owner)));
+      const batch=await Promise.all(symbols.slice(offset,offset+4).map(symbol=>loadAssetCurve(symbol,fetchPeriod,owner)));
       if(generation!==assetGeneration||sourceSpace!==space)return;
       Object.assign(curves,Object.fromEntries(batch));
     }
-    assetCurves=curves;
-  } finally {
+    if(generation!==assetGeneration||sourceSpace!==space)return;
+    const current=assetEntries(records(),assetSnapshots(),marketData,now),today=tehranParts(now).date;
+    const savedDates=new Set(records().filter(r=>r.kind==='portfolioDay'&&r.data.date<today).map(r=>r.data.date));
+    const points=missing.length?portfolioValueHistory(current,curves,period,now,savedDates):[];
+    const live=currentPortfolioPoint(current,now);if(live)points.push(live);
+    await savePortfolioDays(points,sourceSpace);
+    if(generation===assetGeneration&&sourceSpace===space)assetCurves=curves;
+  } catch(error){console.warn('Portfolio history could not be saved.',error);}
+  finally {
     if(generation===assetGeneration&&sourceSpace===space){assetHistoryLoading=false;if(page==='assets')render();}
   }
 }
@@ -3429,7 +3487,7 @@ document.addEventListener('submit', event => {
     const filters=normalizePaymentFilters({from:values.from,to:values.to,minAmount:values.minAmount,maxAmount:values.maxAmount});
     if(!validMonth(values.filterMonth))throw Error("Choose a date.");
     if(!["all","installment","monthlyExpense"].includes(values.filterType))throw Error("Invalid record type.");
-    paymentFilters=filters;
+    paymentAll=false;paymentFilters=filters;
     selectedMonth=values.filterMonth;
     financeFilters.installments=values.filterType;
     paymentPage = 1; render();

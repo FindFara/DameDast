@@ -13,6 +13,7 @@ import {
   developmentMonth,
   developmentProgress,
   learningEntries,
+  learningSections,
 } from "./development.js";
 const tr = (en, fa) => (getLanguage() === "fa" ? fa : en);
 const areas = () => ({
@@ -38,13 +39,13 @@ const add = (date, area, label = tr("Add", "افزودن")) =>
     `data-date="${date}" data-area="${area}"`,
     "primary",
   );
-function entryCard(r, learning = false) {
+function entryCard(r, learning = false, records=[]) {
   const d = r.data, linked = ["essay", "vocabulary"].includes(d.area);
   const completion = button(linked ? "development-resource" : "development-toggle",
     linked ? (d.done ? tr("Completed", "انجام شده") : d.area === "essay" ? tr("Review", "بازبینی") : tr("Read words", "خواندن کلمات")) : d.done ? tr("Mark incomplete", "انجام نشده") : tr("Mark complete", "انجام شد"),
     `data-id="${r.id}" ${linked ? "" : `aria-pressed="${d.done}"`} ${d.date > today() || linked && d.done ? "disabled" : ""}`,
     "text-button development-complete");
-  return `<article class="panel development-entry ${d.done ? "is-done" : ""}"><div class="development-entry-heading"><h3 dir="auto">${esc(d.title)}</h3><span class="badge">${areas()[d.area]}</span></div>${d.notes ? `<p dir="auto">${esc(d.notes)}</p>` : ""}<footer><span>${learning ? `<time datetime="${d.date}">${dateText(d.date, true)}</time>` : d.minutes ? `${n(d.minutes)} ${tr("min", "دقیقه")}` : ""}</span><div>${d.area === "lesson" || linked && d.done ? button("development-resource", tr("Open", "بازکردن"), `data-id="${r.id}"`, "text-button") : ""}${completion}${button("edit", tr("Edit", "ویرایش"), `data-id="${r.id}"`, "text-button")}${button("delete", tr("Delete", "حذف"), `data-id="${r.id}"`, "text-button danger")}</div></footer></article>`;
+  return `<article class="panel development-entry ${d.done ? "is-done" : ""}"><div class="development-entry-heading"><h3 dir="auto">${esc(d.title)}</h3><span class="badge">${esc(areas()[d.area]||learningSections(records).find(r=>'custom:'+r.id===d.area)?.data.name||'')}</span></div>${d.notes ? `<p dir="auto">${esc(d.notes)}</p>` : ""}<footer><span>${learning ? `<time datetime="${d.date}">${dateText(d.date, true)}</time>` : d.minutes ? `${n(d.minutes)} ${tr("min", "دقیقه")}` : ""}</span><div>${d.area === "lesson" || linked && d.done ? button("development-resource", tr("Open", "بازکردن"), `data-id="${r.id}"`, "text-button") : ""}${completion}${button("edit", tr("Edit", "ویرایش"), `data-id="${r.id}"`, "text-button")}${button("delete", tr("Delete", "حذف"), `data-id="${r.id}"`, "text-button danger")}</div></footer></article>`;
 }
 function stats(entries, exercise = false) {
   const p = developmentProgress(entries);
@@ -72,7 +73,7 @@ export function developmentPage(c) {
   const date = c.developmentDate || today(),
     isLearning = c.page === "learning";
   const area = isLearning
-    ? c.learningCategory === "plan" ? "plan" : "study"
+    ? c.learningCategory && c.learningCategory !== "all" ? c.learningCategory : "study"
     : "exercise";
   const filtered = isLearning
     ? learningEntries(c.records, c.learningCategory)
@@ -82,6 +83,7 @@ export function developmentPage(c) {
     ["all", tr("All", "همه")],
     ["study", tr("Specialized study", "مطالعهٔ تخصصی")],
     ["plan", tr("Personal development", "توسعهٔ فردی")],
+    ...learningSections(c.records).map(r=>["custom:"+r.id,esc(r.data.name)]),
   ];
   const filters = isLearning
     ? `<nav class="learning-filters" aria-label="${tr("Activity type", "نوع فعالیت")}">${categories.map(([key, label]) => button("learning-filter", label, `data-category="${key}" aria-pressed="${(c.learningCategory || "all") === key}"`, (c.learningCategory || "all") === key ? "primary" : "secondary")).join("")}</nav>`
@@ -92,7 +94,7 @@ export function developmentPage(c) {
       const pastA = a.data.date < today(), pastB = b.data.date < today();
       return Number(pastA) - Number(pastB) || (pastA ? b.data.date.localeCompare(a.data.date) : a.data.date.localeCompare(b.data.date)) || a.id.localeCompare(b.id);
     });
-    return heading + `<div class="development-entries">${rows.map(row => entryCard(row, true)).join("") || `<div class="panel development-empty">${tr("Nothing planned", "موردی ثبت نشده")}</div>`}</div></section>`;
+    return heading + `<div class="development-entries">${rows.map(row => entryCard(row, true,c.records)).join("") || `<div class="panel development-empty">${tr("Nothing planned", "موردی ثبت نشده")}</div>`}</div></section>`;
   }
   const datebar = `<div class="development-datebar">${button("development-shift", "‹", `data-delta="-1" aria-label="${tr("Previous day", "روز قبل")}"`, "icon-button")}${dateControl("Date", "development-day", date, true)}${button("development-shift", "›", `data-delta="1" aria-label="${tr("Next day", "روز بعد")}"`, "icon-button")}${button("development-today", tr("Today", "امروز"), "", "text-button")}</div>`;
   let calendar;
@@ -116,23 +118,23 @@ export function developmentPage(c) {
   return (
     heading + datebar +
     calendar +
-    `<div class="development-day-heading"><h2>${dateText(date, true)}</h2>${add(date, area, isLearning ? tr("New activity", "فعالیت جدید") : tr("Training", "تمرین"))}</div><div class="development-entries">${dayEntries.map(row => entryCard(row)).join("") || `<div class="panel development-empty">${tr("Nothing planned", "موردی ثبت نشده")}</div>`}</div></section>`
+    `<div class="development-day-heading"><h2>${dateText(date, true)}</h2>${add(date, area, isLearning ? tr("New activity", "فعالیت جدید") : tr("Training", "تمرین"))}</div><div class="development-entries">${dayEntries.map(row => entryCard(row,false,c.records)).join("") || `<div class="panel development-empty">${tr("Nothing planned", "موردی ثبت نشده")}</div>`}</div></section>`
   );
 }
 export function developmentFields(d = {}, records = []) {
-  return `${dateControl("Date", "date", d.date || today(), true)}<label class="field">${tr("Section", "بخش")}<select name="area">${Object.entries(
-    areas(),
+  return `${dateControl("Date", "date", d.date || today(), true)}<div class="learning-section-field"><label class="field">${tr("Section", "بخش")}<select name="area">${Object.entries(
+    {...areas(),...Object.fromEntries(learningSections(records).map(r=>["custom:"+r.id,r.data.name]))},
   )
     .filter(([key]) =>
-      d.area === "exercise" ? key === "exercise" : ["study", "plan"].includes(key) || key === d.area,
+      d.area === "exercise" ? key === "exercise" : ["study", "plan"].includes(key) || key.startsWith("custom:") || key === d.area,
     )
     .map(
       ([key, label]) =>
-        `<option value="${key}" ${key === (d.area || "plan") ? "selected" : ""}>${label}</option>`,
+        `<option value="${key}" ${key === (d.area || "plan") ? "selected" : ""}>${esc(label)}</option>`,
     )
     .join(
       "",
-    )}</select></label><label class="field">${tr("Topic / activity", "موضوع / فعالیت")}<input name="title" dir="auto" required maxlength="120" value="${esc(d.title || "")}"></label><label class="field">${tr("Duration (minutes)", "مدت (دقیقه)")}<input name="minutes" type="number" inputmode="numeric" min="0" max="1440" step="1" required value="${d.minutes || 0}"></label><label class="field">${tr("Notes", "یادداشت")}<textarea name="notes" dir="auto" maxlength="4000" rows="3">${esc(d.notes || "")}</textarea></label><div data-development-words ${["essay", "vocabulary"].includes(d.area) ? "" : "hidden"}><label class="field">${tr("Words · word | meaning | example", "کلمات · کلمه | معنی | مثال")}<textarea name="developmentWords" dir="ltr" rows="6">${esc(
+    )}</select></label><button type="button" class="secondary" data-action="learning-section-add">+ ${tr("Add section", "افزودن بخش")}</button></div><label class="field">${tr("Topic / activity", "موضوع / فعالیت")}<input name="title" dir="auto" required maxlength="120" value="${esc(d.title || "")}"></label><label class="field">${tr("Duration (minutes)", "مدت (دقیقه)")}<input name="minutes" type="number" inputmode="numeric" min="0" max="1440" step="1" required value="${d.minutes || 0}"></label><label class="field">${tr("Notes", "یادداشت")}<textarea name="notes" dir="auto" maxlength="4000" rows="3">${esc(d.notes || "")}</textarea></label><div data-development-words ${["essay", "vocabulary"].includes(d.area) ? "" : "hidden"}><label class="field">${tr("Words · word | meaning | example", "کلمات · کلمه | معنی | مثال")}<textarea name="developmentWords" dir="ltr" rows="6">${esc(
     dailyVocabulary(records, d.date || today())
       .data.words.map((w) => `${w.term} | ${w.meaning} | ${w.example}`)
       .join("\n"),

@@ -60,6 +60,7 @@ export function attentionReport(records, now = new Date()) {
 export function validateProductivity(kind, data, records, id) {
   if (["project", "habit"].includes(kind) && (!data.name?.trim() || data.name.length > 80)) throw Error("Enter a valid title or name.");
   if (kind === "project" && (typeof data.description !== "string" || data.description.length > 4000)) throw Error("Enter a valid description.");
+  if(kind==='project' && ['income','expense','userCount'].some(key=>data[key]!=null&&(!Number.isSafeInteger(data[key])||data[key]<0||data[key]>(key==='userCount'?1e9:1e12))))throw Error('Enter valid project totals and user count.');
   if (kind === "bookmark") {
     let url; try { url = new URL(data.url); } catch {}
     if (!data.title?.trim() || data.title.length > 200 || !url || !["https:", "http:"].includes(url.protocol) || url.username || url.password || data.url.length > 2000 || typeof data.excerpt !== "string" || data.excerpt.length > 4000 || !Array.isArray(data.tags) || data.tags.length > 12 || data.tags.some(tag => typeof tag !== "string" || !tag.trim() || tag.length > 40) || new Set(data.tags).size !== data.tags.length) throw Error("Enter a valid link, excerpt and tags.");

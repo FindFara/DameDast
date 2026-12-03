@@ -237,14 +237,14 @@ export class NotePageController {
                   "Local workspace · saved on this device",
                   "فضای محلی · ذخیره روی این دستگاه",
                 )
-              : tr("Synced", "همگام‌شده");
+              : "";
     const f = this.filters;
     this.root.querySelector(".page-heading h1").textContent = tr(
       "Notes",
       "یادداشت‌ها",
     );
     this.root.querySelector(".keep-filters").innerHTML =
-      `<span class="keep-scope">${tr("Search in", "جست‌وجو در")}: ${tr("Notes", "یادداشت‌ها")}</span>${button("filters", "filter", tr("Filters", "فیلترها"))}${[
+      `${[
         "color",
         "label",
       ]

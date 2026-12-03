@@ -12,19 +12,26 @@ export const developmentAreas = [
   "lesson",
   "plan",
 ];
+export const learningSections=records=>records.filter(r=>!r.deleted&&r.kind==='learningSection');
+export const isLearningArea=(area,records)=>['study','plan'].includes(area)||learningSections(records).some(r=>'custom:'+r.id===area);
 export function validateDevelopment(
   kind,
   data,
   currentDate = today(),
   records = null,
+  id = null,
 ) {
+  if(kind==='learningSection'){
+    if(typeof data.name!=='string'||!data.name.trim()||data.name.length>50||(records&&learningSections(records).some(r=>r.id!==id&&r.data.name.trim()===data.name.trim())))throw Error('Enter a unique section name.');
+    return;
+  }
   if (kind !== developmentKind) return;
   if (
     !data ||
     !validIso(data.date) ||
     data.date < "2000-01-01" ||
     data.date > "2100-12-31" ||
-    !developmentAreas.includes(data.area) ||
+    !(developmentAreas.includes(data.area)||records&&isLearningArea(data.area,records)) ||
     typeof data.title !== "string" ||
     !data.title.trim() ||
     data.title.length > 120 ||
@@ -60,6 +67,7 @@ export function developmentEntries(records, area = null) {
       (r) =>
         !r.deleted &&
         r.kind === developmentKind &&
+        r.data.area !== "exercise" &&
         (!area || r.data.area === area),
     )
     .map((r) => {
@@ -90,7 +98,7 @@ export function developmentEntries(records, area = null) {
     );
 }
 export function learningEntries(records, category = "all") {
-  return developmentEntries(records).filter(r => ["study", "plan"].includes(r.data.area) &&
+  return developmentEntries(records).filter(r => isLearningArea(r.data.area,records) &&
     (category === "all" || r.data.area === category));
 }
 

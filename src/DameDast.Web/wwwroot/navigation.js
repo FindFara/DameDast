@@ -1,12 +1,11 @@
 export const navigationGroups = [
-  { id: "exercise", label: "Exercise", color: "#658e88", items: ["developmentExercise", "workoutPrograms", "workoutTimer", "weightPlan"] },
   { id: "learning", label: "Learning hub", color: "#b78a43", items: ["learning"] },
   { id: "language", label: "Language", color: "#a47bc4", items: ["languageEssays", "languageLessons", "languageVocabulary"] },
   {
     id: "money",
     label: "Money",
     color: "#367c61",
-    items: ["monthlyPlan", "transactions", "accounts", "budgets", "installments"],
+    items: ["transactions", "accounts", "budgets", "installments"],
   },
   {
     id: "planning",

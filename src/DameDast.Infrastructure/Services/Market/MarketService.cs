@@ -12,6 +12,7 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
     private readonly SemaphoreSlim providerSlots = new(4, 4);
     private MarketSnapshot cached = new([], true, null, "Prices have not loaded yet.");
     private DateTimeOffset lastAttempt;
+    private readonly Dictionary<string,string> instrumentCodes = [];
     private readonly Dictionary<string, (DateTimeOffset FetchedAt, IReadOnlyList<PricePoint> Points)> histories = [];
     public static IReadOnlyList<MarketInstrument> Instruments => MarketCatalog.Instruments;
 
@@ -33,7 +34,8 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
                     await providerSlots.WaitAsync(token);
                     try
                     {
-                        using var data = await ReadJsonAsync($"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/{instrument.InsCode}", token);
+                        var code = await InstrumentCodeAsync(instrument, token);
+                        using var data = await ReadJsonAsync($"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/{code}", token);
                         return ParseTsetmcQuote(data.RootElement, instrument);
                     }
                     finally { providerSlots.Release(); }
@@ -74,10 +76,11 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
                 {
                     try
                     {
+                        var code = instrument.Provider == "tsetmc" ? await InstrumentCodeAsync(instrument, cancellationToken) : null;
                         var url = instrument.Provider switch
                         {
                             "coinbase" => $"https://api.exchange.coinbase.com/products/{instrument.Key}/candles?granularity=86400",
-                            "tsetmc" => $"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{instrument.InsCode}/0",
+                            "tsetmc" => $"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{code}/0",
                             _ => $"https://api.tgju.org/v1/market/indicator/summary-table-data/{instrument.Key}"
                         };
                         using var json = await ReadJsonAsync(url, cancellationToken);
@@ -168,6 +171,30 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
                 Math.Abs(change) * (falling ? -1 : 1), asOf, "TGJU", instrument.Category, instrument.PriceKind));
         }
         return result;
+    }
+
+    private async Task<string> InstrumentCodeAsync(MarketInstrument instrument, CancellationToken token)
+    {
+        if (instrument.InsCode is { Length: > 0 } code) return code;
+        if (instrumentCodes.TryGetValue(instrument.Symbol, out var cachedCode)) return cachedCode;
+        using var search = await ReadJsonAsync("https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/" + Uri.EscapeDataString(instrument.Key), token);
+        var selected = SelectInstrumentCode(search.RootElement, instrument.Key)
+            ?? throw new InvalidDataException("Instrument unavailable.");
+        instrumentCodes[instrument.Symbol] = selected;
+        return selected;
+    }
+    public static string? SelectInstrumentCode(JsonElement root, string symbol)
+    {
+        if (!root.TryGetProperty("instrumentSearch", out var rows) || rows.ValueKind != JsonValueKind.Array) return null;
+        static string Normalize(string? value) => (value ?? "").Replace('ي', 'ی').Replace('ك', 'ک').Trim();
+        foreach (var row in rows.EnumerateArray())
+            if (row.TryGetProperty("lVal18AFC", out var name) && Normalize(name.GetString()) == Normalize(symbol)
+                && row.TryGetProperty("insCode", out var id))
+            {
+                var text = id.ValueKind == JsonValueKind.String ? id.GetString() : id.GetRawText();
+                if (text is { Length: >= 5 and <= 25 } && text.All(char.IsAsciiDigit)) return text;
+            }
+        return null;
     }
 
     public static MarketQuote? ParseTsetmcQuote(JsonElement root, MarketInstrument instrument)

@@ -704,8 +704,8 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 #view .collection-market .market-group .market-instrument-row > strong { font-size:12px; line-height:1.6; }
 #view .collection-market .market-group .market-row-price { font-size:15px; line-height:1.6; font-weight:600; }
 #view .collection-market .market-group .market-row-change { position:absolute; top:7px; left:7px; display:inline-flex; align-items:center; justify-content:center; min-width:35px; min-height:21px; padding:2px 5px; border-radius:5px; background:var(--surface); color:var(--muted); font-size:10px; line-height:1.5; font-weight:600; text-align:center; }
-#view .collection-market .market-group .market-row-change.positive { color:#176a3c; background:#dcf5e6; }
-#view .collection-market .market-group .market-row-change.negative { color:#a42c42; background:#ffe5e9; }
+#view .collection-market .market-group .market-row-change.positive { --positive:#176a3c; color:#176a3c; background:#dcf5e6; }
+#view .collection-market .market-group .market-row-change.negative { --negative:#a42c42; color:#a42c42; background:#ffe5e9; }
 
 .budget-limit-heading .budget-delete-button { color:var(--negative,#c14f65); }
 @media(max-width:599px) { .budget-limit-heading .budget-delete-button { margin-inline-start:auto; } }
@@ -716,3 +716,36 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .budget-category-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--border); font-size:12px; }
 .budget-category-item > span { min-width:0; overflow-wrap:anywhere; }
 .budget-category-item button { color:var(--negative); flex:none; }
+
+#view .collection-market .market-group .market-row-change { font-size:11px; font-weight:700; }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change { color:#e3ebe8; background:#293945; border:1px solid #617586; }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.positive { --positive:#aff7ca; color:#aff7ca; background:#143d2b; border-color:#409d6a; }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.negative { --negative:#ffd4dc; color:#ffd4dc; background:#4b1f2c; border-color:#ba6178; }
+
+.asset-holdings-tabs { display:flex; flex-wrap:wrap; gap:4px; }
+.asset-holdings-tabs button { padding:4px 8px; min-height:28px; border:1px solid var(--border); border-radius:8px; color:var(--muted); background:var(--surface-soft); font:inherit; font-size:11px; cursor:pointer; }
+.asset-holdings-tabs button[aria-pressed=true] { color:var(--accent); background:var(--accent-soft); border-color:var(--accent); }
+.asset-holdings-tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.payment-filter-toolbar { justify-content:flex-start; }
+.payment-all-button { display:inline-flex; align-items:center; gap:5px; width:auto; padding-inline:9px; font-size:11px; }
+.payment-all-button[aria-pressed=true] { color:var(--accent); background:var(--accent-soft); }
+
+.project-card-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-block:16px; }
+.project-card-metrics > div { min-width:0; padding:10px 6px; border-radius:12px; background:var(--surface-soft); text-align:center; }
+.project-card-metrics span,.project-card-metrics small { display:block; font-size:10px; color:var(--muted); }
+.project-card-metrics strong { display:block; margin-block:6px; font-size:15px; overflow-wrap:anywhere; }
+.desk-widget-stopwatch .exercise-page { padding:8px; direction:rtl; }
+.desk-widget-stopwatch .exercise-clock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+.desk-widget-stopwatch .exercise-clock { padding:10px; min-width:0; }
+.desk-widget-stopwatch .exercise-clock h2 { font-size:13px; }
+.desk-widget-stopwatch .exercise-clock-digits { font-size:26px; }
+.desk-widget-stopwatch .exercise-clock-actions { flex-wrap:wrap; gap:4px; }
+.desk-widget-stopwatch .exercise-clock-actions button { padding:5px 8px; font-size:11px; }
+
+.learning-section-field { display:flex; align-items:flex-end; gap:8px; margin-bottom:16px; }
+.learning-section-field > .field { flex:1; min-width:0; margin:0; }
+.learning-section-field > button { flex:none; min-height:44px; padding:8px 10px; font-size:12px; }
+#learning-section-dialog { width:min(400px,calc(100vw - 32px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface-raised); color:var(--ink); }
+#learning-section-dialog::backdrop { background:#172a4140; backdrop-filter:blur(4px); }
+#learning-section-dialog .primary { width:100%; }

@@ -11,6 +11,7 @@ export const widgetCatalog = [
   { type: "link", title: "Website link", glyph: "link" },
   { type: "calculator", title: "Calculator", glyph: "calculator" },
   { type: "keyGenerator", title: "Random key", glyph: "key" },
+  { type: "stopwatch", title: "Stopwatch & timer", glyph: "clock" },
   { type: "clock", title: "Clock and date", glyph: "clock" },
   { type: "pet", title: "Desk pet", glyph: "pet" },
   {
@@ -32,9 +33,9 @@ export const widgetCatalog = [
   { type: "markets", title: "Selected prices", page: "market", glyph: "market" },
   {
     type: "allocation",
-    title: "Monthly plan",
-    page: "monthlyPlan",
-    glyph: "monthlyPlan",
+    title: "Budgets",
+    page: "budgets",
+    glyph: "budgets",
   },
   {
     type: "assets",
@@ -56,7 +57,7 @@ export const widgetCatalog = [
   },
 ];
 export const shortcutPages = {
-  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyPlan:"Monthly plan", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", suggestions:"Suggestions", locked:"Locked assets", reports:"Reports", settings:"Settings"
+  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", suggestions:"Suggestions", locked:"Locked assets", reports:"Reports", settings:"Settings"
 };
 export function legacyStandardSize(type) {
   if (type === "shortcut") return { width: 1, height: 1 };
@@ -64,6 +65,7 @@ export function legacyStandardSize(type) {
   return { width: 4, height: ["plainCalendar", "calculator", "keyGenerator", "allocation"].includes(type) ? 3 : 2 };
 }
 export function standardSize(type) {
+  if(type==="stopwatch")return {width:8,height:5};
   if (["shortcut", "pet"].includes(type)) return { width: 2, height: 2 };
   const previous = legacyStandardSize(type);
   return { width: previous.width * 2, height: previous.height * 2 };
@@ -86,7 +88,7 @@ export const deskColorNames = ["Indigo blue", "Canary yellow", "Red", "Matte whi
 export const shortcutColors = {
   overview:"#4f46e5", notes:"#d99b00", tasks:"#219f76", calendar:"#d95769", projects:"#8b5cf6", habits:"#367c61", bookmarks:"#b66c3d",
   accounts:"#3575e5", transactions:"#0f9488", budgets:"#ea8b26", goals:"#cf4f83", reminders:"#9b59b6",
-  assets:"#5968d5", market:"#1f9ca3", installments:"#bf9b27", monthlyPlan:"#516be5", monthlyExpenses:"#cf7244",
+  assets:"#5968d5", market:"#1f9ca3", installments:"#bf9b27", monthlyExpenses:"#cf7244",
   receivables:"#41a37a", connected:"#7887bd", suggestions:"#d59331", locked:"#768398", reports:"#6f82c7", settings:"#697686",
 };
 const validId = (id) =>
@@ -115,6 +117,7 @@ export function canPlace(layout, rect, exceptId = null) {
   );
 }
 export function validateWorkbench(layout) {
+  if(layout?.widgets?.filter(w=>w.type==='stopwatch').length>1)throw Error('Only one stopwatch card is allowed.');
   if (
     !layout ||
     ![1,2,3].includes(layout.version) ||
@@ -276,7 +279,7 @@ export function addWorkbenchWidget(layout,widget) {
 export function defaultWorkbench() {
   const widgets = packStandardWidgets([
     defaultCard(101,"search"), ...["notes","tasks","calendar","projects"].map((page,index)=>defaultCard(102+index,"shortcut",{page})),
-    defaultCard(108,"markets"),defaultCard(1,"clock"),defaultCard(2,"plainCalendar"),defaultCard(107,"googleServices"),defaultCard(3,"summary"),defaultCard(4,"pet"),defaultCard(5,"notes"),defaultCard(6,"tasks")
+    defaultCard(108,"markets"),defaultCard(1,"clock"),defaultCard(2,"plainCalendar"),defaultCard(107,"googleServices"),defaultCard(3,"summary"),defaultCard(4,"pet"),defaultCard(5,"notes"),defaultCard(6,"tasks"),defaultCard(109,"stopwatch")
   ]);
   return standardWorkbench({version:3, columns:DESK_COLUMNS, rows:Math.max(DESK_ROWS,...widgets.map(widget=>widget.y+widget.height)), background:null, widgets});
 }

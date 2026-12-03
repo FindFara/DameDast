@@ -18,9 +18,10 @@ public static class WorkbenchRules
     public const int Rows = 6;
     public static readonly string[] WidgetTypes =
         ["summary", "accounts", "installments", "notes", "canvas", "tasks", "goals", "markets", "allocation", "assets", "receivables", "reminders",
-         "image", "plainCalendar", "link", "calculator", "keyGenerator", "clock", "pet", "search", "googleServices", "shortcut"];
+         "image", "plainCalendar", "link", "calculator", "keyGenerator", "clock", "stopwatch", "pet", "search", "googleServices", "shortcut"];
 
     public static (int Width, int Height) StandardSize(string type) => type switch {
+        "stopwatch" => (8,5),
         "shortcut" => (1,1), "search" => (8,1),
         "plainCalendar" or "calculator" or "keyGenerator" or "allocation" => (4,3), _ => (4,2)
     };
@@ -30,7 +31,7 @@ public static class WorkbenchRules
         if (layout.Version is not (1 or 2 or 3) || layout.Columns != (layout.Version == 3 ? 24 : Columns) ||
             (layout.Version == 1 ? layout.Rows != Rows : layout.Rows < (layout.Version == 3 ? 12 : Rows) || layout.Rows > (layout.Version == 3 ? 864 : 72)) ||
             !ValidColor(layout.Background) || layout.Widgets is null || layout.Widgets.Count > Columns * Rows ||
-            layout.Widgets.Count(widget => widget?.Type == "image") > 4)
+            layout.Widgets.Count(widget => widget?.Type == "image") > 4 || layout.Widgets.Count(widget => widget?.Type == "stopwatch") > 1)
             throw new FinanceException("Invalid workbench layout.");
 
         var ids = new HashSet<Guid>();

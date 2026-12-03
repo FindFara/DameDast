@@ -41,7 +41,6 @@ import {
   spentForBudget,
 } from "./planning.js";
 import {
-  monthlyPlanPage,
   planningEditorFields,
 } from "./planning-ui.js";
 import {
@@ -68,11 +67,7 @@ import {
 } from "./finance.js";
 
 export const sections = {
-  workoutPrograms: ["Workout programs", '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>'],
-  workoutTimer: ["Stopwatch & timer", '<circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 3v8l4 2"/>'],
-  weightPlan: ["Weight plan", '<rect x="3" y="4" width="18" height="17" rx="4"/><path d="M7 8a7 7 0 0 1 10 0l-5 5Z"/>'],
   learning: ["Learning activities", '<path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Z"/>'],
-  developmentExercise: ["Exercise log", '<path d="M3 8v8m4-11v14m10-14v14m4-11v8M7 12h10"/>'],
 
   languageEssays: ["Daily essays", '<path d="M4 3h12l4 4v14H4Zm4 6h8m-8 4h8m-8 4h5"/>'],
   languageLessons: ["Lesson notes", '<path d="M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Zm9 2v16"/>'],
@@ -101,10 +96,6 @@ export const sections = {
   suggestions: [
     "Investment insights",
     '<path d="M3 20h18M5 16l4-6 4 3 6-9m-5 0h5v5"/>',
-  ],
-  monthlyPlan: [
-    "Monthly plan",
-    '<path d="M12 3v9h9A9 9 0 1 1 12 3Zm4 0a8 8 0 0 1 5 5h-5Z"/>',
   ],
   monthlyExpenses: [
     "Monthly expenses",
@@ -265,15 +256,13 @@ function amountCard(label, value, style = "", foot = "", context) {
 }
 export function renderPage(c) {
   const views = {
-    workoutPrograms: workoutProgramsPage, workoutTimer: workoutTimerPage, weightPlan: weightPlanPage,
-    learning: developmentPage, developmentExercise: developmentPage,
+    learning: developmentPage,
     workbench: (c) => workbenchPage(c, icon),
     assets: assets,
     projects: projectsPage,
     habits: habitsPage,
     bookmarks: bookmarksPage,
     suggestions: suggestionsPage,
-    monthlyPlan: monthlyPlanPage,
     notes: (c) => organizerPage(c, () => goals(c, true)),
     organizer: (c) => organizerPage(c, () => goals(c, true)),
     tasks: (c) => organizerPage(c, () => goals(c, true)),

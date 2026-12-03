@@ -35,6 +35,16 @@ public static class FinanceRules
         if (change.Id == Guid.Empty || change.OperationId == Guid.Empty || change.ExpectedVersion < 0)
             throw new FinanceException("Invalid change identifier or version.");
         var current = records.SingleOrDefault(x => x.Id == change.Id);
+        // A date has a deterministic ID. The first finalized value wins across devices.
+        if (current is { Kind: "portfolioDay", Deleted: false } && change.Kind == "portfolioDay" && !change.Delete
+            && (change.ExpectedVersion == 0 || current.Version != change.ExpectedVersion))
+            return current;
+        if (current is { Kind: "portfolioDay", Deleted: false } && change.Kind == "portfolioDay" && !change.Delete)
+        {
+            var previousDay = Read<PortfolioDay>(current.Data);
+            if (previousDay.Finalized || previousDay.Date != Read<PortfolioDay>(change.Data).Date)
+                throw new FinanceException("Recorded portfolio history cannot be changed.");
+        }
         if ((current?.Version ?? 0) != change.ExpectedVersion)
             throw new ConflictException(change.Id);
         if (current is not null && current.Kind != change.Kind && (change.Delete || !AssetTypeRules.IsAsset(current.Kind) || !AssetTypeRules.IsAsset(change.Kind)))
@@ -101,6 +111,15 @@ public static class FinanceRules
                 WorkbenchRules.Validate(Read<WorkbenchLayout>(change.Data));
                 if (records.Any(x => !x.Deleted && x.Kind == "workbench" && x.Id != change.Id))
                     throw new FinanceException("Only one workbench is allowed.");
+                break;
+            case "portfolioDay":
+                var day = Read<PortfolioDay>(change.Data);
+                ValidDate(day.Date);
+                if (day.ValueToman is null || day.ValueToman.Length > 22 || !decimal.TryParse(day.ValueToman, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var dailyValue)
+                    || dailyValue < 0 || dailyValue > 1_000_000_000_000_000_000m || decimal.Round(dailyValue, 2) != dailyValue)
+                    throw new FinanceException("Invalid portfolio day.");
+                if (records.Any(r => !r.Deleted && r.Kind == "portfolioDay" && r.Id != change.Id && Read<PortfolioDay>(r.Data).Date == day.Date))
+                    throw new FinanceException("This portfolio date is already recorded.");
                 break;
             case "assetPosition":
                 var position = Read<AssetPosition>(change.Data);

@@ -42,7 +42,7 @@ test('allocation shows five translated asset classes in bordered cards and consi
 });
 
 test('the asset eye masks money in cards, tables, legends and SVG annotations',()=>{
- setLanguage('en');const html=assetDashboardPage({...context,amountsVisible:false},helpers),{document}=parseHTML(html);
+ setLanguage('en');const html=assetDashboardPage({...context,amountsVisible:false,records:[...records,{id:'saved-day',kind:'portfolioDay',data:{date:'2026-11-29',valueToman:'601',finalized:true}}]},helpers),{document}=parseHTML(html);
  assert.ok(document.querySelector('[data-action="dashboard-privacy"][aria-pressed="false"]'));
  assert.ok(document.querySelector('.asset-hidden-amount'));
  for(const value of ['726','601','401','300.00','301.00'])assert.equal(document.querySelector('.assets-dashboard').textContent.includes(value),false,`Leaked monetary value ${value}`);
@@ -73,8 +73,21 @@ test('holdings sort total value and signed profit numerically with unknown profi
   assert.equal(doc.querySelector('[aria-sort="'+(direction==='asc'?'ascending':'descending')+'"] [aria-pressed="true"]').dataset.field,field);
   return [...doc.querySelectorAll('.asset-holdings-table tbody tr')].map(tr=>tr.querySelector('strong').textContent);
  };
- assert.deepEqual(names('valueCents','asc'),['Cash assets','Locked','Borrower','Holding 0','Holding 1','Holding 2','Holding 3']);
- assert.deepEqual(names('valueCents','desc'),['Holding 3','Holding 2','Holding 1','Holding 0','Borrower','Locked','Cash assets']);
- assert.deepEqual(names('profitCents','asc'),['Holding 2','Holding 0','Holding 1','Holding 3','Cash assets','Borrower','Locked']);
- assert.deepEqual(names('profitCents','desc'),['Holding 1','Holding 0','Holding 2','Holding 3','Cash assets','Borrower','Locked']);
+ assert.deepEqual(names('valueCents','asc'),['Cash assets','Holding 0','Holding 1','Holding 2','Holding 3']);
+ assert.deepEqual(names('valueCents','desc'),['Holding 3','Holding 2','Holding 1','Holding 0','Cash assets']);
+ assert.deepEqual(names('profitCents','asc'),['Holding 2','Holding 0','Holding 1','Holding 3','Cash assets']);
+ assert.deepEqual(names('profitCents','desc'),['Holding 1','Holding 0','Holding 2','Holding 3','Cash assets']);
+});
+
+test('holdings default to assets and tags isolate receivables and locked rows without changing totals',()=>{
+ setLanguage('en');
+ const render=tab=>parseHTML(assetDashboardPage({...context,assetHoldingsTab:tab},helpers)).document;
+ const base=render();assert.equal(base.querySelectorAll('.asset-holdings-tabs button').length,3);
+ assert.equal(base.querySelector('.asset-holdings-tabs [aria-pressed=true]').dataset.tab,'assetPosition');
+ assert.equal(base.querySelectorAll('tbody tr[data-finance-type=receivable],tbody tr[data-finance-type=locked]').length,0);
+ for(const tab of ['receivable','locked']){
+  const doc=render(tab),rows=[...doc.querySelectorAll('tbody tr')];
+  assert.equal(rows.length,1);assert.equal(rows[0].dataset.financeType,tab);
+  assert.equal(doc.querySelector('.asset-metrics').textContent,base.querySelector('.asset-metrics').textContent);
+ }
 });

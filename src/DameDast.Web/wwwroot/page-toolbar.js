@@ -10,12 +10,10 @@ export const pageToolbarConfig = {
     {command:'[data-action="market-request"]',icon:"plus"},
   ]},
   suggestions: {commands:[{command:add,icon:"plus"},{command:'[data-action="benchmarks-refresh"]',icon:"refresh"}]},
-  workoutPrograms: { command: add, icon: "plus" },
   learning: { commands: [
     { command: '.page-heading [data-action="development-add"]', icon: "plus" },
     { command: '.page-heading [data-action="learning-week-add"]', icon: "calendarPlus" },
   ] },
-  developmentExercise: { command: '.page-heading [data-action="development-add"]', icon: "plus" },
   languageEssays: { command: '.page-heading [data-lang-action="new-essay"]', icon: "plus" },
   languageLessons: { command: '.page-heading [data-lang-action="import"]', icon: "upload" },
   languageVocabulary: { command: '.page-heading [data-lang-action="edit-vocabulary"]', icon: "edit" },
@@ -37,7 +35,6 @@ export const pageToolbarConfig = {
   receivables: { command: add, icon: "plus" },
   locked: { command: add, icon: "plus" },
   assets: { command: `${add},.page-heading [data-action="asset-add"]`, icon: "plus" },
-  monthlyPlan: { command: add, icon: "plus" },
   monthlyExpenses: { command: add, icon: "plus" },
 };
 
