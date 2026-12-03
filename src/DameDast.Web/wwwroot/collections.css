@@ -762,3 +762,8 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .settings-section-heading .asset-row-symbol { width:32px; height:32px; }
 .settings-section-heading svg { width:19px; height:19px; }
 @media(max-width:799px) { .settings-shell { grid-template-columns:minmax(0,1fr); gap:12px; }.settings-submenu { position:static; flex-direction:row; overflow-x:auto; min-width:0; padding:6px; border-radius:14px; }.settings-submenu button { width:auto; flex:none; white-space:nowrap; min-height:36px; padding:7px 9px; font-size:11px; }.settings-submenu button svg { width:16px; height:16px; } }
+
+@media(max-width:799px) {
+ .settings-submenu { overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+ .settings-submenu::-webkit-scrollbar { display:none; width:0; height:0; }
+}
