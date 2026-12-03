@@ -7,7 +7,6 @@ import { taskEntries, isDrawingNote } from "./notebook.js";
 import { tehranParts } from "./organizer.js";
 import { recurringForMonth, visibleBudgets } from "./planning.js";
 
-export const projectKinds = ["note", "calendarEvent", "transaction", "goal", "bookmark", "installment"];
 export const habitWeekdays = [[6, "Saturday"], [0, "Sunday"], [1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"], [5, "Friday"]];
 export const scheduledHabitDays = habit => Array.isArray(habit.data.days) ? habit.data.days : [];
 export const habitColors = ["#367c61", "#829bc9", "#bb94c8", "#db9a81"];
@@ -22,10 +21,10 @@ export const normalizeSearch = text => String(text ?? "").normalize("NFKC").repl
 export function searchWorkspace(records, query, pages = []) {
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  const rows = live(records), projects = new Map(rows.filter(r => r.kind === "project").map(r => [r.id, r.data.name]));
+  const rows = live(records);
   return [...rows.filter(r => ["note", "calendarEvent", "transaction", "reminder", "installment", "monthlyExpense", "goal", "project", "bookmark", "habit", "developmentEntry", "workoutProgram"].includes(r.kind) && !isDrawingNote(r)).map(r => ({
     id: r.id, kind: r.kind, title: r.data.title || r.data.name || r.data.note || t(r.data.category),
-    detail: [r.data.body, r.data.description, r.data.notes, r.data.excerpt, r.data.url, ...(r.data.tags || []).map(tag => tag === "Read later" ? "Read later بعداً بخوانم" : tag), ...(r.data.checklist || []).map(x => x.text), projects.get(r.data.projectId)].filter(Boolean).join(" · "), record: r,
+    detail: [r.data.body, r.data.description, r.data.notes, r.data.excerpt, r.data.url, ...(r.data.tags || []).map(tag => tag === "Read later" ? "Read later بعداً بخوانم" : tag), ...(r.data.checklist || []).map(x => x.text)].filter(Boolean).join(" · "), record: r,
   })), ...pages.map(p => ({ ...p, kind: "page", detail: "" }))].filter(row => terms.every(term => normalizeSearch(row.title + " " + row.detail).includes(term)));
 }
 export function habitProgress(records, habit, date = today()) {
@@ -59,7 +58,6 @@ export function attentionReport(records, now = new Date()) {
   return { date, month, previous, increases, overdue, weekStart, weekEnd, payments: payments.sort((a, b) => a.dueDate.localeCompare(b.dueDate)) };
 }
 export function validateProductivity(kind, data, records, id) {
-  if (data.projectId && (!projectKinds.includes(kind) || !records.some(r => !r.deleted && r.data.status!=="trashed" && r.kind === "project" && r.id === data.projectId))) throw Error("Choose an existing project.");
   if (["project", "habit"].includes(kind) && (!data.name?.trim() || data.name.length > 80)) throw Error("Enter a valid title or name.");
   if (kind === "project" && (typeof data.description !== "string" || data.description.length > 4000)) throw Error("Enter a valid description.");
   if (kind === "bookmark") {

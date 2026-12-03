@@ -31,7 +31,6 @@ import {
   monthOf,
   shiftMonth,
   inMonth,
-  budgetBounds,
   validMonth,
 } from "./calendar.js";
 import {
@@ -156,6 +155,9 @@ export const sections = {
   ],
 };
 const extraIcons = {
+  signIn: '<path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/>',
+  signOut: '<path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/>',
+  category: '<path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="7.5" r="1"/>',
   apps: '<circle cx="5" cy="5" r="1.3"/><circle cx="12" cy="5" r="1.3"/><circle cx="19" cy="5" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/><circle cx="5" cy="19" r="1.3"/><circle cx="12" cy="19" r="1.3"/><circle cx="19" cy="19" r="1.3"/>',
   search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
   photo: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
@@ -246,7 +248,7 @@ function pageHeading(c, title, kind = null, createLabel = null) {
   const overview = c.page === "overview";
   const controls = overview
     ? `<div class="dashboard-controls"><button type="button" class="text-button" data-action="dashboard-customize">${t("Dashboard layout")}</button></div>`
-    : ["budgets", "reports", "installments"].includes(c.page) ? monthPicker(c.month) : "";
+    : ["budgets", "reports"].includes(c.page) ? monthPicker(c.month) : "";
   return `<div class="page-heading${overview ? " overview-heading" : ""}"><h1>${t(title)}</h1><div class="heading-actions">${controls}${kind ? `<button class="primary desktop-add" data-action="add" data-kind="${kind}">${icon("plus")}${createLabel ? t(createLabel) : addLabel(kind)}</button>` : ""}</div></div>`;
 }
 function panel(title, content, link = "") {
@@ -426,45 +428,33 @@ function accounts(c) {
 }
 function budgets(c) {
   const list=visibleBudgets(c.records,c.month);
-  const limit=list.reduce((sum,budget)=>sum+budget.data.limit,0);
-  const spent=list.reduce((sum,budget)=>sum+spentForBudget(c.records,budget),0);
-  const stats=collectionMetrics([
-    collectionMetric('Budget limit',number(limit),t('toman'),icon('budgets')),
-    collectionMetric('Spending',number(spent),t('toman'),icon('expense')),
-    collectionMetric('Remaining',number(limit-spent),t('toman'),icon('wallet')),
-  ]);
+  const total=list.reduce((sum,budget)=>sum+budget.data.limit,0);
   const groups=new Map();
   for(const budget of list) {
     if(!groups.has(budget.data.category))groups.set(budget.data.category,[]);
     groups.get(budget.data.category).push(budget);
   }
   const rows=[...groups].map(([category,entries])=>{
+    const allocated=entries.reduce((sum,budget)=>sum+budget.data.limit,0);
     const used=entries.reduce((sum,budget)=>sum+spentForBudget(c.records,budget),0);
-    const total=entries.reduce((sum,budget)=>sum+budget.data.limit,0);
-    return `<article class="budget-category-row"><strong dir="auto">${esc(categoryTitle(c,category))}</strong>
-      <div class="budget-category-limits">${entries.map(budget=>`<div class="budget-limit-entry">
-        <label>${entries.length>1?`<span>${esc(budget.data.calendar==='persian'?monthText(budget.data.month):budget.data.month)}</span>`:''}
-        <input data-budget-entry="${esc(budget.id)}" data-version="${budget.version || 0}" inputmode="numeric" class="money-input" aria-label="${esc(t('Budget limit')+' · '+categoryTitle(c,category))}" value="${esc(budget.data.limit)}" required></label>
-        <button type="button" class="icon-button" data-action="delete" data-id="${esc(budget.id)}" aria-label="${t('Delete')}">${icon('trash')}</button>
-      </div>`).join('')}</div>
-      <span data-caption="${t('Spending')}">${number(used)}</span>
-      <span data-caption="${t('Remaining')}" class="${total<used?'negative':''}">${number(total-used)}</span>
+    const remaining=allocated-used;
+    const spentPercent=allocated?Math.max(0,Math.min(100,used/allocated*100)):0;
+    const share=total?allocated/total*100:0;
+    return `<article class="budget-allocation-row">
+      <strong class="budget-category-name" dir="auto">${esc(categoryTitle(c,category))}</strong>
+      <div class="budget-usage">
+        <div class="budget-bar-labels"><span>${t('Budget limit')}<bdi dir="ltr">${number(allocated)}</bdi></span><span class="${remaining<0?'negative':''}">${t('Remaining')}<bdi dir="ltr">${number(remaining)}</bdi></span></div>
+        <div class="budget-usage-track" role="progressbar" aria-label="${esc(t('Spending')+' · '+categoryTitle(c,category))}" aria-valuemin="0" aria-valuemax="${allocated}" aria-valuenow="${Math.min(used,allocated)}" aria-valuetext="${esc(t('Spending')+' '+money(used)+' '+t('toman'))}"><span class="${remaining<0?'over':''}" style="width:${spentPercent}%"></span></div>
+      </div>
+      <bdi class="budget-allocation-share" dir="ltr" aria-label="${esc(t('Share of total budget')+' · '+categoryTitle(c,category))}">${pct(share)}</bdi>
+      <div class="budget-row-edit">${entries.map(budget=>`<button type="button" class="icon-button" data-action="edit" data-id="${esc(budget.id)}" aria-label="${esc(t('Edit')+' · '+categoryTitle(c,category))}" title="${esc(entries.length>1?budget.data.month:t('Edit'))}">${icon('edit')}</button>`).join('')}</div>
     </article>`;
   }).join('');
-  const choices=categoryList(c.records,categories).filter(category=>!groups.has(category.id));
-  const creator=`<div class="budget-create-row" data-budget-create>
-    <label class="field">${t('Category')}<select name="category"><option value="">${t('Choose category')}</option>${choices.map(category=>`<option value="${esc(category.id)}">${esc(category.builtin?t(category.name):category.name)}</option>`).join('')}</select></label>
-    <label class="field">${t('Budget limit')}<input name="newLimit" inputmode="numeric" class="money-input" aria-label="${t('Budget limit')}" placeholder="${t('toman')}"></label>
-  </div>`;
-  return pageHeading(c,'Budgets')+stats+`<section class="asset-dash-panel budget-editor-panel">
-    <div class="asset-panel-heading"><h2>${t('Budgets')}</h2><small>${t('Amounts in toman')}</small></div>
-    <form data-budget-editor data-month="${esc(c.month)}">
-      ${rows?`<div class="budget-category-head"><span>${t('Category')}</span><span>${t('Budget limit')}</span><span>${t('Spending')}</span><span>${t('Remaining')}</span></div>${rows}`:`<p class="small-note">${t('No budgets')}</p>`}
-      ${creator}
-      <p class="form-error" data-budget-error role="alert" hidden></p>
-      <div class="budget-save-actions"><button type="submit" class="primary">${t('Save')}</button></div>
-    </form>
-  </section>`;
+  return pageHeading(c,'Budgets','budget')+`<button type="button" data-action="add" data-kind="category" data-budget-category-create>${t('New category')}</button>
+    <section class="asset-dash-panel budget-editor-panel">
+      <div class="budget-overview-header"><h2>${t('Budgets')}</h2><div class="budget-total"><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi> <small>${t('toman')}</small></strong></div></div>
+      ${rows || `<p class="small-note">${t('No budgets')}</p>`}
+    </section>`;
 }
 
 function goals(c, embedded = false) {
@@ -536,6 +526,19 @@ export function marketStrip(c) {
     delayed = core.some((q) => Date.now() - Date.parse(q.asOf) > 7200000);
   return `<section class="market-strip" aria-label="${t("Today’s market")}"><div class="section-heading"><h2>${t("Today’s market")}</h2><div class="section-actions"><span class="feed-state ${delayed ? "delayed" : ""}"><i></i>${t(c.marketLoading ? "Loading" : core.length ? (delayed ? "Delayed" : "Live") : "Unavailable")}</span>${arrowLink("View all", "market")}</div></div>${quoteCards(c, true)}</section>`;
 }
+function marketRows(c,items) {
+  return `<div class="market-instrument-list">${items.map(instrument=>{
+    const quote=c.marketData?.quotes?.find(item=>item.symbol===instrument.symbol);
+    const decimals=instrument.priceKind==="close" || instrument.priceKind==="nav" ? 1
+      : instrument.unit.startsWith("USD") ? (quote?.price<1?6:quote?.price<10?4:2) : 0;
+    const change=quote?.priceKind!=="nav"?quote?.changePercent:null;
+    return `<button type="button" class="market-instrument-row" data-action="market-symbol" data-symbol="${instrument.symbol}" aria-pressed="${c.marketSymbol===instrument.symbol}" aria-label="${esc(marketName(instrument))}">
+      <strong dir="auto">${esc(marketName(instrument))}</strong>
+      <span class="market-row-price" title="${esc(t(instrument.unit))}" aria-label="${esc(t('Price')+' · '+t(instrument.unit))}">${quote?number(quote.price,decimals,c):'—'}</span>
+      <bdi dir="ltr" class="market-row-change ${change<0?'negative':change>0?'positive':''}" aria-label="${t('Daily change')}">${change==null?'—':(change>0?'+':'')+localizedNumber(change,2)+(isRtl()?'٪':'%')}</bdi>
+    </button>`;
+  }).join('')}</div>`;
+}
 function market(c) {
   const selected =
       instruments.find((i) => i.symbol === c.marketSymbol) || instruments[0],
@@ -555,7 +558,7 @@ function market(c) {
         .includes(query),
   );
   const count = (c.marketData?.quotes || []).length;
-  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div><button class="secondary" data-action="market-refresh">${icon("refresh")}${t("Refresh")}</button></div>${collectionMetrics([collectionMetric("Quoted instruments",localizedNumber(count)),collectionMetric("Advancing instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent>0).length)),collectionMetric("Declining instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent<0).length))])}<div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><div class="market-request-row"><button type="button" class="secondary" data-action="market-request">${icon("plus")}${t("Request an instrument")}</button></div><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
+  return `<div class="page-heading"><div><h1>${t("Market")}</h1><p class="small-note">${localizedNumber(count)} / ${localizedNumber(instruments.length)} ${t("Quoted instruments")}</p></div><button class="secondary" data-action="market-refresh">${icon("refresh")}${t("Refresh")}</button></div>${collectionMetrics([collectionMetric("Quoted instruments",localizedNumber(count)),collectionMetric("Advancing instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent>0).length)),collectionMetric("Declining instruments",localizedNumber((c.marketData?.quotes||[]).filter(q=>q.changePercent<0).length))])}<div class="market-explorer-tools"><input id="market-search" type="search" value="${esc(c.marketSearch || "")}" placeholder="${t("Search symbols, funds or currencies")}" aria-label="${t("Search market")}"><nav class="market-categories" aria-label="${t("Market categories")}">${[["all", "All"], ...marketGroups].map(([key, label]) => `<button type="button" data-action="market-category" data-category="${key}" class="${(c.marketCategory || "all") === key ? "active" : ""}" aria-pressed="${(c.marketCategory || "all") === key}">${t(label)}</button>`).join("")}</nav></div><button type="button" class="secondary" data-action="market-request">${icon("plus")}${t("Request an instrument")}</button><section class="panel market-focus"><div class="market-chart-heading"><div><span class="eyebrow">${esc(selected.symbol)} · ${t(selected.unit)}</span><h2>${esc(marketName(selected))}</h2></div><div class="segment-control">${[
     [1, "Daily"],
     [7, "Weekly"],
     [30, "Monthly"],
@@ -569,9 +572,9 @@ function market(c) {
     )}</div></div>${priceChart(c)}<div class="market-meta"><span>${t(selected.priceKind === "nav" ? "Redemption NAV" : selected.priceKind === "close" ? "Closing price" : "Price history")}</span><a href="${esc(selected.sourceUrl)}" target="_blank" rel="noopener" class="text-link">${t("Source")} ↗</a></div></section>${
     `<div class="market-groups">${marketGroups.map(([category,label]) => {
       const items = filtered.filter(i => i.category === category);
-      return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${quoteCards(c,false,items)}</section>` : '';
+      return items.length ? `<section class="panel market-group" data-market-group="${category}" aria-labelledby="market-group-${category}"><div class="section-heading"><h2 id="market-group-${category}">${t(label)}</h2><span class="muted">${localizedNumber(items.length)}</span></div>${marketRows(c,items)}</section>` : '';
     }).join('') || `<div class="panel empty">${t('No matching instruments.')}</div>`}</div>`
-  }${contextHelp(t("Each instrument shows its own source, unit and update time. Unavailable prices are never estimated."))}`;
+  }`;
 }
 function priceChart(c) {
   if (c.marketHistoryLoading) return empty("Loading");
@@ -684,11 +687,11 @@ export function editorFields(
             `<button type="button" data-movement-type="${value}" class="${value === movementType ? "selected" : ""}">${t(label)}</button>`,
         )
         .join("")}</div>` +
-      moneyField("Amount (toman)", "amount", d.amount || "") +
+      `<div class="field-grid transaction-amount-date">${moneyField("Amount (toman)", "amount", d.amount || "")}${field("Date", "date", d.date || today(), "date", "required " + dateAttrs)}</div>` +
       `<div class="field-grid">${selectField("From account", "accountId", accountsList, d.accountId || accountsList[0]?.[0], false)}${selectField(
         "Category", "category", categoryOptions,
         d.category || (movementType === "income" ? "Salary" : "Food & drinks"),
-      )}${field("Date", "date", d.date || today(), "date", "required " + dateAttrs)}</div>` +
+      )}</div>` +
 
       note()
     );

@@ -27,8 +27,8 @@ import { languagePages, validateLanguage } from "./language-model.js";
 import {synchronizePageToolbar, resetPageToolbar} from "./page-toolbar.js";
 import {saveNoteSettings} from "./keep-preferences.js";
 import {validateNote,checkLabelName} from "./keep-model.js";
-import { validateProductivity, projectKinds, habitLogId } from "./productivity.js";
-import { projectField, searchResults, recordLabel } from "./productivity-ui.js";
+import { validateProductivity, habitLogId } from "./productivity.js";
+import { searchResults } from "./productivity-ui.js";
 import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
 import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace } from "./account-scope.js";
 import { parseCardNumber } from "./account-card-number.js";
@@ -101,7 +101,6 @@ import {
   validatePlan,
   recurringForMonth,
   categoryColors,
-  visibleBudgets,
 } from "./planning.js";
 import { planEditorRow } from "./planning-ui.js";
 import { parseBenchmarkCsv } from "./backtest.js";
@@ -157,7 +156,7 @@ const profileMenu = new ProfileMenu($("#profile-button"), $("#profile-menu"));
 let connectedFilter = "all";
 const financeFilters = { installments:"all", assets:"all" };
 let assetImportDraft=null,extensionReceiving=false;
-const paymentFilterOpen = {date:false, amount:false};
+let paymentFilterOpen = false;
 let paymentFilters = emptyPaymentFilters(), paymentPage = 1, fixedDateTouched = false;
 let financeRoute = null;
 const financeDrafts = new Map();
@@ -622,7 +621,6 @@ function openEditor(kind, id = null, type = null, preset = null) {
     root.dataset.wordsDirty = "false";
     toggleDevelopmentFields(root);
   }
-  if (projectKinds.includes(kind)) $("#dialog-fields").insertAdjacentHTML("beforeend", projectField(records(), editing?.data.projectId || preset?.projectId));
   $("#dialog-fields").insertAdjacentHTML("afterbegin", financeTypeField(kind, !!editing, editing?.data.sourceKey || preset?.sourceKey));
   formatNumericFields($("#editor"));
   toggleLockedValue();
@@ -839,7 +837,6 @@ async function commit(
   remove = false,
   expectedVersion = null,
   expectedSpace = space,
-  refresh = true,
 ) {
   await withLock(async () => {
     if(space !== expectedSpace) throw Error("Account changed. Reopen the note.");
@@ -850,13 +847,12 @@ async function commit(
     if (expectedVersion !== null && (current?.version || 0) !== expectedVersion)
       throw Error("This record changed. Reopen the form.");
     if (current?.deleted) throw Error("This record changed. Reopen the form.");
-    const live = materialize(state).filter(r => !r.deleted);
     if (current?.kind === "assetPosition" && current.data.purchase && (remove || kind !== "assetPosition"))
       throw Error("Remove the investment account before deleting or changing this asset.");
     checkLockedReleaseChange(materialize(state),{kind,id,delete:remove,data});
     if (kind === "transaction" && (current?.data.installmentId || data?.installmentId || current?.data.assetPositionId || data?.assetPositionId)) throw Error("Edit or reverse this payment from its installment.");
-    if (remove && kind === "project" && live.some(r => r.data.projectId === id)) throw Error("Move records out of this project before deleting it.");
     if (remove && kind === "installment" && current?.data.payment) throw Error("Reverse this payment before deleting the installment.");
+    if (!remove && kind !== "project" && data?.projectId) data = {...data, projectId: null};
     if (!remove) { data = preserveAssetTypes(current, kind, data); validateData(kind, data, id); }
     state.pending.push({
       operationId: crypto.randomUUID(),
@@ -869,7 +865,7 @@ async function commit(
     await persist();
   });
   if(space !== expectedSpace) return;
-  if(refresh)render();
+  render();
   if (space.startsWith("google:")) void sync();
 }
 async function saveLearningWeek(date, titles, ids, expectedSpace) {
@@ -966,7 +962,6 @@ async function submitEditor(event) {
         attached: id => { resourceInput.value = id; fileInput.value = ""; } });
       if (space !== entryScope || editing !== entryRecord || editorKind !== developmentKind || !$("#editor").open) return;
     }
-    if (projectKinds.includes(editorKind)) data.projectId = data.projectId || null;
     if (editorKind === "habit") {
       data.days = new FormData(event.target).getAll("habitDays").map(Number);
       if (!data.days.length) throw Error("Choose at least one weekday.");
@@ -1341,7 +1336,7 @@ async function googleLogin() {
 }
 
 function openPasswordForm(setup) {
-  const title = setup ? "Add username and password" : "Sign in with password";
+  const title = setup ? "Add username and password" : "Sign in to account";
   const dialog = $("#notice");
   notify(title, passwordFormMarkup(setup));
   const form = dialog.querySelector("[data-account-password]");
@@ -1757,7 +1752,6 @@ async function changeLanguage(value) {
       categoryOptions(),
     );
     $("#dialog-fields").insertAdjacentHTML("afterbegin", financeTypeField(editorKind, !!editing, values.sourceKey));
-    if (projectKinds.includes(editorKind)) $("#dialog-fields").insertAdjacentHTML("beforeend", projectField(records(), values.projectId));
     $("#dialog-title").textContent = editing ? t("Edit") : addLabel(editorKind);
     applyMovementType();
     updatePlanTotal();
@@ -1768,18 +1762,15 @@ async function changeLanguage(value) {
 }
 async function onAction(event) {
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');
-  if(filterToggle){
-    const key=filterToggle.dataset.paymentFilterToggle;
-    if(!Object.hasOwn(paymentFilterOpen,key))return;
-    paymentFilterOpen[key]=!paymentFilterOpen[key];
-    filterToggle.setAttribute('aria-expanded',String(paymentFilterOpen[key]));
-    document.getElementById(`payment-filter-${key}`).hidden=!paymentFilterOpen[key];
-    document.querySelector('.payment-filter-actions').hidden=!Object.values(paymentFilterOpen).some(Boolean);
+  if(filterToggle) {
+    paymentFilterOpen=!paymentFilterOpen;
+    filterToggle.setAttribute('aria-expanded',String(paymentFilterOpen));
+    $("#payment-filter-cards").hidden=!paymentFilterOpen;
     return;
   }
   const paging = event.target.closest('[data-payment-page]');
   if (paging) { paymentPage = Number(paging.dataset.paymentPage); render(); return; }
-  if (event.target.closest('[data-payment-reset]')) { paymentFilters = emptyPaymentFilters(); paymentPage = 1; render(); return; }
+  if (event.target.closest('[data-payment-reset]')) { paymentFilters = emptyPaymentFilters(); financeFilters.installments='all'; selectedMonth=monthOf(today()); paymentPage = 1; render(); return; }
 
   const portfolioFilter = event.target.closest("[data-portfolio-filter]");
   if (portfolioFilter) {
@@ -1938,12 +1929,6 @@ async function onAction(event) {
     return;
   }
   if (action === "project-open" || action === "projects-back") { projectId = action === "project-open" ? id : null; render(); return; }
-  if (action === "project-create") {
-    if (kind === "task") planner.dialog(null, { kind: "task", startDate: today(), projectId: id });
-    else openEditor(kind, null, kind === "transaction" ? "expense" : null, { projectId: id });
-    return;
-  }
-  if (action === "project-detach") { await moveToProject(id, null); return; }
   if (action === "habit-toggle") {
     const habit = ofKind("habit").find(r => r.id === id), date = element.dataset.date;
     if (!habit || date > today() || date < habit.data.startDate) return;
@@ -2433,83 +2418,6 @@ document.addEventListener("keydown", event => {
   const next = event.key==="Home" ? 0 : event.key==="End" ? tabs.length-1 : (index+step+tabs.length)%tabs.length;
   event.preventDefault();
   tabs[next].click();
-});
-document.addEventListener("submit", async event => {
-  const form=event.target;
-  if(!form.matches("[data-budget-editor]"))return;
-  event.preventDefault();
-  const button=form.querySelector('button[type="submit"]');
-  if(button.disabled)return;
-  button.disabled=true;
-  const error=form.querySelector("[data-budget-error]");
-  error.hidden=true;
-  const ownerSpace=space;
-  const month=form.dataset.month;
-  try {
-    await withLock(async()=>{
-      if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
-      const loaded=await loadSpace(ownerSpace);
-      if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
-      state=structuredClone(loaded);
-      try {
-        for(const input of form.querySelectorAll("[data-budget-entry]")) {
-          const current=records().find(record=>record.id===input.dataset.budgetEntry && record.kind==="budget" && !record.deleted);
-          if(!current || current.version!==Number(input.dataset.version))throw Error("This record changed. Reopen the form.");
-          const limit=Number(numInput(input.value));
-          if(limit===current.data.limit)continue;
-          const data={...current.data,limit};
-          validateData("budget",data,current.id);
-          state.pending.push({operationId:crypto.randomUUID(),id:current.id,kind:"budget",expectedVersion:current.version,delete:false,data});
-        }
-        const category=form.querySelector('[name="category"]').value;
-        const amount=form.querySelector('[name="newLimit"]').value.trim();
-        if(category || amount) {
-          const id=crypto.randomUUID();
-          const data={category,limit:Number(numInput(amount)),month,calendar:"persian"};
-          validateData("budget",data,id);
-          state.pending.push({operationId:crypto.randomUUID(),id,kind:"budget",expectedVersion:0,delete:false,data});
-        }
-        await persist();
-      } catch(failure) {
-        state=loaded;
-        throw failure;
-      }
-    });
-    if(space!==ownerSpace)return;
-    render();
-    toast("Saved.");
-    if(space.startsWith("google:"))void sync();
-  } catch(failure) {
-    error.textContent=message(failure.message || "Something went wrong.");
-    error.hidden=false;
-  } finally { button.disabled=false; }
-});
-document.addEventListener("damedast:create-category", async event => {
-  const {name,select,resolve,reject}=event.detail;
-  const ownerSpace=space;
-  try {
-    let category=categoryList(records(),categories).find(item=>
-      (item.builtin?t(item.name):item.name).trim().toLocaleLowerCase()===name.toLocaleLowerCase());
-    if (!category) {
-      const id=crypto.randomUUID();
-      await commit("category",{name,color:categoryColors[0]},id,false,0,ownerSpace,false);
-      category={id:"custom:"+id};
-    }
-    if(space!==ownerSpace)throw Error("Account changed. Reopen the note.");
-    const options=categoryOptions();
-    for(const field of document.querySelectorAll('select[name="category"],select[data-plan-category]')) {
-      const value=field.value;
-      const available=field.closest("[data-budget-create]")
-        ? options.filter(([id])=>!visibleBudgets(records(),field.closest("[data-budget-editor]").dataset.month).some(budget=>budget.data.category===id))
-        : options;
-      const placeholder=field.querySelector('option[value=""]')?.cloneNode(true);
-      field.replaceChildren(...(placeholder?[placeholder]:[]),...available.map(([id,label])=>new Option(label,id)));
-      field.value=value;
-    }
-    resolve(category.id);
-  } catch(error) {
-    reject(error);
-  }
 });
 document.addEventListener("submit", submitAccountPassword);
 document.addEventListener("submit", event => {
@@ -3367,18 +3275,6 @@ document.addEventListener("keydown", event => {
   if (event.key === "ArrowDown" && event.target.id === "workspace-search-input") { event.preventDefault(); $("#workspace-search-results button")?.focus(); }
   if (event.key === "Enter" && event.target.id === "workspace-search-input") { event.preventDefault(); $("#workspace-search-results button")?.click(); }
 });
-async function moveToProject(id, nextProject) {
-  let r = records().find(r => r.id === id);
-  if (r?.data.installmentId) r = records().find(item => item.id === r.data.installmentId);
-  if (r?.data.assetPositionId) r = records().find(item => item.id === r.data.assetPositionId);
-  if (r && projectKinds.includes(r.kind)) await commit(r.kind, { ...r.data, projectId: nextProject }, r.id, false, r.version);
-}
-document.addEventListener("submit", event => {
-  if (event.target.id !== "project-attach-form") return;
-  event.preventDefault();
-  const form = event.target;
-  void moveToProject(form.elements.recordId.value, form.dataset.projectId).catch(showError);
-});
 async function installmentPayment(id) {
   const record = ofKind("installment").find(r => r.id === id); if (!record) return;
   if (record.data.paid) {
@@ -3408,9 +3304,17 @@ document.addEventListener('submit', event => {
   if (!event.target.matches('[data-payment-filters]')) return;
   event.preventDefault();
   try {
-    paymentFilters = normalizePaymentFilters(Object.fromEntries(new FormData(event.target)));
+    const values=Object.fromEntries(new FormData(event.target));
+    const filters=normalizePaymentFilters({from:values.from,to:values.to,minAmount:values.minAmount,maxAmount:values.maxAmount});
+    if(!validMonth(values.filterMonth))throw Error("Choose a date.");
+    if(!["all","installment","monthlyExpense"].includes(values.filterType))throw Error("Invalid record type.");
+    paymentFilters=filters;
+    selectedMonth=values.filterMonth;
+    financeFilters.installments=values.filterType;
     paymentPage = 1; render();
-  } catch (error) { showError(error); }
+  } catch (error) {
+    event.target.querySelector("[data-payment-filter-error]").textContent=message(error.message);
+  }
 });
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);

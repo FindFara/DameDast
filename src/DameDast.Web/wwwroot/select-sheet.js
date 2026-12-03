@@ -16,49 +16,9 @@ export function installSelectSheet() {
   dialog.className="selection-sheet";
   dialog.setAttribute("aria-labelledby","selection-sheet-title");
   dialog.setAttribute("role","region");
-  dialog.innerHTML=`<header><h2 id="selection-sheet-title"></h2><button type="button" class="icon-button" data-selection-close aria-label="${t("Close")}">${closeIcon}</button></header><label class="selection-search"><span class="sr-only">${t("Search options")}</span><input type="search" autocomplete="off" placeholder="${t("Search options")}" aria-label="${t("Search options")}"></label><p class="selection-error" role="alert" hidden></p><div class="selection-options" role="listbox"></div><div class="selection-create-category" hidden><label><span class="sr-only">${t("Category name")}</span><input type="text" data-category-name maxlength="50" autocomplete="off" placeholder="${t("Category name")}" aria-label="${t("Category name")}"></label><button type="button" class="text-button" data-create-category>${t("Add category")}</button></div>`;
+  dialog.innerHTML=`<header><h2 id="selection-sheet-title"></h2><button type="button" class="icon-button" data-selection-close aria-label="${t("Close")}">${closeIcon}</button></header><label class="selection-search"><span class="sr-only">${t("Search options")}</span><input type="search" autocomplete="off" placeholder="${t("Search options")}" aria-label="${t("Search options")}"></label><p class="selection-error" role="alert" hidden></p><div class="selection-options" role="listbox"></div>`;
   document.body.append(dialog);
   const search=dialog.querySelector("input"), list=dialog.querySelector("[role=listbox]");
-  const creator=dialog.querySelector(".selection-create-category");
-  const categoryName=creator.querySelector("input");
-  const createButton=creator.querySelector("button");
-  let creatingCategory=false;
-  async function createCategory() {
-    if (!active || creator.hidden || creatingCategory) return;
-    const select=active, name=categoryName.value.trim();
-    const notice=dialog.querySelector(".selection-error");
-    if (!name) {
-      categoryName.focus();
-      return;
-    }
-    creatingCategory=true;
-    createButton.disabled=true;
-    notice.hidden=true;
-    try {
-      const value=await new Promise((resolve,reject)=>select.dispatchEvent(new CustomEvent("damedast:create-category", {
-        bubbles:true, detail:{name,select,resolve,reject}
-      })));
-      if (select.isConnected) {
-        select.value=value;
-        select.dispatchEvent(new Event("input",{bubbles:true}));
-        select.dispatchEvent(new Event("change",{bubbles:true}));
-        update(select);
-      }
-      if (active===select) close();
-    } catch (error) {
-      if (active===select) {
-        notice.textContent=t(error.message || "Could not complete the request.");
-        notice.hidden=false;
-      }
-    } finally {
-      creatingCategory=false;
-      createButton.disabled=false;
-    }
-  }
-  createButton.addEventListener("click",createCategory);
-  categoryName.addEventListener("keydown",event=>{
-    if(event.key==="Enter"){event.preventDefault();event.stopPropagation();void createCategory();}
-  });
   const labelFor=select=>select.getAttribute("aria-label") || (select.labels?.[0] ? [...select.labels[0].childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join("").trim() : "") || select.closest("fieldset")?.querySelector("legend")?.textContent || t("Choose an option");
   function close(restore=true) {
     dialog.hidden=true;
@@ -98,11 +58,6 @@ export function installSelectSheet() {
     list.setAttribute("aria-label",labelFor(select));
     const notice=dialog.querySelector(".selection-error");notice.textContent=error;notice.hidden=!error;
     search.value="";
-    creator.hidden=!select.matches('select[name="category"],select[data-plan-category]');
-    categoryName.value="";
-    categoryName.placeholder=t("Category name");
-    categoryName.setAttribute("aria-label",t("Category name"));
-    createButton.textContent=t("Add category");
     dialog.querySelector(".selection-search").hidden=compact || select.options.length<8;
     search.placeholder=t("Search options");search.setAttribute("aria-label",t("Search options"));
     dialog.querySelector("[data-selection-close]").setAttribute("aria-label",t("Close"));
@@ -161,7 +116,6 @@ export function installSelectSheet() {
   dialog.addEventListener("cancel",event=>{event.preventDefault();close();});
   dialog.addEventListener("keydown",event=>{
     if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
-    if(creator.contains(event.target))return;
     if(event.target===search && !["ArrowDown","ArrowUp"].includes(event.key))return;
     const options=[...list.querySelectorAll("button:not(:disabled)")];if(!options.length)return;
     event.preventDefault();const index=options.indexOf(document.activeElement);

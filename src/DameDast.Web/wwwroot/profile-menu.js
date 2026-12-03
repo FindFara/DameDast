@@ -1,11 +1,12 @@
+import { icon } from "./ui.js";
 import { t } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
 import { accountSpace } from "./account-scope.js";
 
 export function profileMenuMarkup(session) {
   if (accountSpace(session) === "guest")
-    return `<button type="button" data-action="google"><span class="google-g" aria-hidden="true">G</span>${t("Sign in with Google")}</button>${session.passwordLogin ? `<button type="button" data-action="password-login">${t("Sign in with password")}</button>` : ""}`;
-  return `<p><bdi dir="auto">${esc(session.name || t("Google account"))}</bdi></p>${session.isAdmin ? '<a href="/admin">مدیریت / Admin</a>' : ""}<button type="button" data-action="workspace-google">${t("My workspace")}</button>${session.canSetPassword ? `<button type="button" data-action="password-setup">${t("Add username and password")}</button>` : ""}<button type="button" data-action="logout">${t("Sign out")}</button>`;
+    return `<button type="button" data-action="google"><span class="google-g" aria-hidden="true">G</span>${t("Sign in with Google")}</button>${session.passwordLogin ? `<button type="button" data-action="password-login">${icon("signIn")}${t("Sign in to account")}</button>` : ""}`;
+  return `<p><bdi dir="auto">${esc(session.name || t("Google account"))}</bdi></p>${session.isAdmin ? `<a href="/admin">${icon("settings")}${t("Administration")}</a>` : ""}<button type="button" data-action="workspace-google">${icon("home")}${t("My workspace")}</button>${session.canSetPassword ? `<button type="button" data-action="password-setup">${icon("key")}${t("Add username and password")}</button>` : ""}<button type="button" data-action="logout">${icon("signOut")}${t("Sign out")}</button>`;
 }
 
 export function googlePictureUrl(value) {
@@ -55,7 +56,7 @@ export class ProfileMenu {
     const signedIn = accountSpace(session) !== "guest";
     const name = signedIn ? session.name || t("Google account") : t("Workspace");
     const holder = this.button.querySelector("#profile-name");
-    if (holder) holder.innerHTML = `<bdi dir="auto">${esc(name)}</bdi><small>${t(space === "demo" ? "Demo" : signedIn ? "Google account" : "Local")}</small>`;
+    if (holder) holder.innerHTML = `<bdi dir="auto">${esc(name)}</bdi>${space==="demo" || signedIn ? `<small>${t(space==="demo"?"Demo":"Google account")}</small>` : ""}`;
     this.button.title = name;
     const avatar = this.button.querySelector(".avatar");
     if (!avatar) return;

@@ -24,12 +24,12 @@ test('one payment operation updates the installment and chosen balance offline, 
   records=materialize(state);tx=records.filter(r=>r.kind==='transaction'&&!r.deleted);
   assert.equal(tx.length,0);assert.equal(balance(b,tx),9000);
 });
-test('Persian normalized search finds rent across kinds, tags, project membership and page names',()=>{
+test('Persian normalized search finds rent across kinds, tags and independent project names',()=>{
   const project=row('project',{name:'خرید سیستم'});
   const rows=[project,row('note',{title:'يادداشت',body:'اجاره'}),row('reminder',{title:'یادآور اجاره'}),row('transaction',{note:'پرداخت اجاره'}),row('bookmark',{title:'.NET',url:'https://dot.net',excerpt:'Performance',tags:['بعداً بخوانم'],projectId:project.id}),row('note',{title:'اجاره',body:'Gone'},'gone')];rows.at(-1).deleted=true;
   assert.equal(searchWorkspace(rows,'اجاره').length,3);
   assert.equal(searchWorkspace(rows,'یادداشت')[0].kind,'note');
-  assert.equal(searchWorkspace(rows,'خرید سیستم').length,2);
+  assert.equal(searchWorkspace(rows,'خرید سیستم').length,1);
   assert.equal(searchWorkspace(rows,'بعدا بخوانم').length,1);
   assert.equal(searchWorkspace(rows,'تراکنش', [{id:'transactions',title:'تراکنش‌ها'}])[0].kind,'page');
 });

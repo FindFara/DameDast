@@ -95,13 +95,13 @@ public sealed class ProductivityTests
     }
 
     [Fact]
-    public void ProjectsHabitsAndLinksValidateReferencesAndRejectUnsafeOrDuplicateData()
+    public void IndependentProjectsAndHabitsRejectUnsafeOrDuplicateData()
     {
         var project = FinanceRules.Apply([], Change("project", new Project("چمدون")));
         var note = Change("note", new PersonalNote("Packing", "List", false, new DateOnly(2026, 11, 24), ProjectId: project.Id));
-        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], note));
+        Assert.Equal("note", FinanceRules.Apply([], note).Kind);
         var saved = FinanceRules.Apply([project], note);
-        Assert.Throws<FinanceException>(() => FinanceRules.Apply([project, saved], new Mutation(Guid.NewGuid(), project.Id, "project", 1, true, default)));
+        Assert.True(FinanceRules.Apply([project, saved], new Mutation(Guid.NewGuid(), project.Id, "project", 1, true, default)).Deleted);
         var habit = FinanceRules.Apply([], Change("habit", new Habit("Read", 3, new DateOnly(2026, 11, 1))));
         var log = Change("habitLog", new HabitLog(habit.Id, new DateOnly(2026, 11, 24)));
         var logged = FinanceRules.Apply([habit], log);

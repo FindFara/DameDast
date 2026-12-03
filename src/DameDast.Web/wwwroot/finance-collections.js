@@ -4,7 +4,7 @@ import { filterPayments, fixedExpenseEntries, emptyPaymentFilters } from "./paym
 import { calendarFilterField } from "./persian-date-filter.js";
 import { t, localizedNumber } from './i18n.js';
 import { escapeHtml as esc, dueDays } from './finance.js';
-import { inMonth, solarText } from './calendar.js';
+import { inMonth, solarText, monthControl } from './calendar.js';
 
 export const financeGroups = {
   installments: [['installment', 'Installment'], ['monthlyExpense', 'Monthly expense']],
@@ -38,21 +38,31 @@ export function receivableEntries(records) {
 const typeLabel = kind => financeGroups[financeGroup(kind)].find(([value]) => value === kind)[1];
 const typeBadge = kind => `<span class="badge finance-type">${t(typeLabel(kind))}</span>`;
 const title = (c, value) => esc(c.space === 'demo' ? t(value) : value);
-const typeFilter = (group, value) => `<div class="toolbar"><label class="field finance-type-filter">${t('Type')}<select data-finance-filter><option value="all" ${value === 'all' ? 'selected' : ''}>${t('All types')}</option>${financeGroups[group].map(([kind,label]) => `<option value="${kind}" ${value === kind ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label></div>`;
 const selected = (c, entries) => c.financeType && c.financeType !== 'all' ? entries.filter(r => r.kind === c.financeType) : entries;
 const defaultKind = (c, group) => financeGroups[group].some(([kind]) => kind === c.financeType) ? c.financeType : financeGroups[group][0][0];
 const sum = entries => entries.reduce((total,r) => total+r.amount,0);
 const empty = () => `<div class="panel empty"><p>${t('No items for this type.')}</p></div>`;
 
-function paymentFilterForm(filters, c, icon) {
-  const open=c.paymentFilterOpen || {}, anyOpen=open.date || open.amount;
-  const toggle=(key,label,glyph,active)=>`<button type="button" class="payment-filter-toggle${active?' has-filter':''}" data-payment-filter-toggle="${key}" aria-controls="payment-filter-${key}" aria-expanded="${!!open[key]}" title="${t(label)}" aria-label="${t(label)}">${icon(glyph)}<span>${t(key==='date'?'Date':'Amount')}</span></button>`;
-  return `<form class="payment-filter-panel" data-payment-filters><div class="payment-filter-toolbar">${typeFilter('installments',c.financeType || 'all')}<div class="payment-filter-toggles">${toggle('date','Date filters','calendar',filters.from||filters.to)}${toggle('amount','Amount filters','filter',filters.minAmount!==''||filters.maxAmount!=='')}</div></div><div class="payment-filter-sections"><fieldset id="payment-filter-date" ${open.date?'':'hidden'}><legend>${t('Date filters')}</legend><div class="payment-filter-grid">${calendarFilterField('From date','from',filters.from)}${calendarFilterField('To date','to',filters.to)}</div></fieldset><fieldset id="payment-filter-amount" ${open.amount?'':'hidden'}><legend>${t('Amount filters')}</legend><div class="payment-filter-grid"><label class="field">${t('Minimum amount (toman)')}<input name="minAmount" class="money-input" inputmode="numeric" value="${esc(filters.minAmount)}" placeholder="${t('No minimum')}"></label><label class="field">${t('Maximum amount (toman)')}<input name="maxAmount" class="money-input" inputmode="numeric" value="${esc(filters.maxAmount)}" placeholder="${t('No maximum')}"></label></div></fieldset></div><p role="alert" data-payment-filter-error></p><div class="payment-filter-actions" ${anyOpen?'':'hidden'}><button type="submit" class="primary">${t('Search')}</button><button type="button" class="secondary" data-payment-reset>${t('Clear filters')}</button></div></form>`;
+function paymentFilterForm(filters,c,icon) {
+  const active=!!(filters.from||filters.to||filters.minAmount!==''||filters.maxAmount!==''||c.financeType&&c.financeType!=='all');
+  return `<div class="payment-filter-toolbar"><button type="button" class="icon-button payment-filter-button${active?' has-filter':''}" data-payment-filter-toggle aria-controls="payment-filter-cards" aria-expanded="${!!c.paymentFilterOpen}" aria-label="${t('Filters')}" title="${t('Filters')}">${icon('filter')}</button></div>
+    <form class="payment-filter-panel" id="payment-filter-cards" data-payment-filters ${c.paymentFilterOpen?'':'hidden'}>
+      <div class="payment-filter-cards">
+        <fieldset><legend>${t('Month')} / ${t('Year')}</legend>${monthControl(c.month,'filterMonth')}</fieldset>
+        <fieldset><legend>${t('Type')}</legend><label class="sr-only" for="payment-filter-type">${t('Type')}</label><select name="filterType" id="payment-filter-type"><option value="all">${t('All types')}</option>${financeGroups.installments.map(([kind,label])=>`<option value="${kind}" ${c.financeType===kind?'selected':''}>${t(label)}</option>`).join('')}</select></fieldset>
+        <fieldset><legend>${t('Date')}</legend><div class="payment-filter-grid">${calendarFilterField('From date','from',filters.from)}${calendarFilterField('To date','to',filters.to)}</div></fieldset>
+        <fieldset><legend>${t('Amount')}</legend><div class="payment-filter-grid"><label class="field">${t('Minimum amount (toman)')}<input name="minAmount" class="money-input" inputmode="numeric" value="${esc(filters.minAmount)}" placeholder="${t('No minimum')}"></label><label class="field">${t('Maximum amount (toman)')}<input name="maxAmount" class="money-input" inputmode="numeric" value="${esc(filters.maxAmount)}" placeholder="${t('No maximum')}"></label></div></fieldset>
+      </div>
+      <p role="alert" data-payment-filter-error></p>
+      <div class="payment-filter-actions"><button type="submit" class="primary">${t('Search')}</button><button type="button" class="secondary" data-payment-reset>${t('Clear filters')}</button></div>
+    </form>`;
 }
 export function paymentsPage(c, ui) {
   const {pageHeading, amountCard, icon, number, unit, actionButton:button} = ui;
   const filters={...emptyPaymentFilters(),...c.paymentFilters};
-  const entries=filterPayments(selected(c,paymentEntries(c.records,c.month,filters)),filters), unpaid=entries.filter(r=>!r.paid);
+  const matched=filterPayments(selected(c,paymentEntries(c.records,c.month,filters)),filters);
+  const entries=filters.from||filters.to?matched:matched.filter(row=>inMonth(row.date,c.month));
+  const unpaid=entries.filter(r=>!r.paid);
   const pages=Math.max(1,Math.ceil(entries.length/30)), page=Math.min(pages,Math.max(1,c.paymentPage || 1));
 
   const heading = pageHeading(c,'Installments and fixed expenses',defaultKind(c,'installments'),c.financeType && c.financeType !== 'all' ? null : 'New payment');

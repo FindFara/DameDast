@@ -5,7 +5,10 @@ import { preferences } from "./preferences.js";
 const add = '.page-heading [data-action="add"],.page-heading [data-action="task-add"],.page-heading [data-planner-action="new"]';
 // Only the current page actions enter the horizontal strip.
 export const pageToolbarConfig = {
-  market: {command:'.page-heading [data-action="market-refresh"]',icon:"refresh"},
+  market: {commands:[
+    {command:'.page-heading [data-action="market-refresh"]',icon:"refresh"},
+    {command:'[data-action="market-request"]',icon:"plus"},
+  ]},
   suggestions: {commands:[{command:add,icon:"plus"},{command:'[data-action="benchmarks-refresh"]',icon:"refresh"}]},
   workoutPrograms: { command: add, icon: "plus" },
   learning: { commands: [
@@ -26,7 +29,10 @@ export const pageToolbarConfig = {
   habits: { command: add, icon: "plus" },
   bookmarks: { command: add, icon: "plus" },
   goals: { command: add, icon: "plus" },
-  budgets: {},
+  budgets: { commands: [
+    {command:'.page-heading [data-kind="budget"]',icon:"plus"},
+    {command:'[data-budget-category-create]',icon:"category"},
+  ] },
   reminders: { command: add, icon: "plus" },
   installments: { commands: [{command:add,icon:"plus"},{command:'[data-action="push"]',icon:"bell"}] },
   receivables: { command: add, icon: "plus" },

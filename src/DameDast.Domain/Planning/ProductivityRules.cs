@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace DameDast.Domain;
 
 public sealed record Project(string Name, string Description = "");
@@ -9,14 +7,6 @@ public sealed record HabitLog(Guid HabitId, DateOnly Date, bool Done = true);
 
 public static class ProductivityRules
 {
-    public static void ValidateProject(IReadOnlyList<FinanceRecord> records, Mutation change)
-    {
-        if (change.Delete || !change.Data.TryGetProperty("projectId", out var value) || value.ValueKind == JsonValueKind.Null) return;
-        if (change.Kind is not ("note" or "calendarEvent" or "transaction" or "goal" or "bookmark" or "installment")
-            || value.ValueKind != JsonValueKind.String || !value.TryGetGuid(out var id) || !records.Any(r => r.Id == id && r.Kind == "project" && !r.Deleted))
-            throw new FinanceException("Choose an existing project.");
-    }
-
     public static bool TryValidate(IReadOnlyList<FinanceRecord> records, Mutation change)
     {
         switch (change.Kind)

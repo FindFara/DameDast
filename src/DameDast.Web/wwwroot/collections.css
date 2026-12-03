@@ -517,49 +517,90 @@
 #editor[data-editor-kind="locked"] .locked-value-row .solar-date .date-picker-trigger { margin-top: 0; }
 
 
-#selection-sheet .selection-create-category {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding-top: 6px;
-  margin-top: 6px;
-  border-top: 1px solid var(--border);
+/* Transaction amount and date share one aligned row. */
+#editor[data-editor-kind="transaction"] .transaction-amount-date { align-items: end; }
+#editor[data-editor-kind="transaction"] .transaction-amount-date > .field { margin: 0; min-width: 0; }
+#editor[data-editor-kind="transaction"] .transaction-amount-date input:not([type="hidden"]) { height: 46px; min-height: 46px; box-sizing: border-box; }
+#editor[data-editor-kind="transaction"] .transaction-amount-date .date-picker-trigger { margin-top: 0; }
+
+.budget-overview-header { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 12px; }
+.budget-overview-header h2 { font-size: 18px; margin: 0; }
+.budget-total { margin-left: 0; margin-right: auto; display: grid; gap: 4px; text-align: left; min-width: 0; }
+.budget-total > span { color: var(--muted); font-size: 14px; }
+.budget-total strong { font-size: clamp(18px,3vw,26px); overflow-wrap: anywhere; }
+.budget-total small { font-size: 14px; font-weight: 400; }
+.budget-allocation-row { display: grid; grid-template-columns: minmax(90px,1fr) minmax(0,3fr) auto auto; align-items: center; gap: 16px; padding-block: 18px; border-top: 1px solid var(--border); }
+.budget-category-name { overflow-wrap: anywhere; min-width: 0; font-size: 15px; }
+.budget-usage { min-width: 0; }
+.budget-bar-labels { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.budget-bar-labels > span { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.budget-bar-labels > span:last-child { text-align: end; }
+.budget-bar-labels bdi { color: var(--ink); overflow-wrap: anywhere; }
+.budget-bar-labels .negative bdi { color: var(--negative); }
+.budget-usage-track { height: 8px; border-radius: 6px; background: var(--surface-soft); overflow: hidden; }
+.budget-usage-track > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.budget-usage-track > .over { background: var(--negative); }
+.budget-allocation-share { font-size: 16px; white-space: nowrap; }
+.budget-row-edit { display: flex; gap: 4px; }
+@media(max-width:699px) {
+  .budget-allocation-row { grid-template-columns: minmax(70px,.8fr) minmax(0,2fr) auto auto; gap: 8px; padding-block: 16px; }
+  .budget-bar-labels { flex-wrap: wrap; }
+  .budget-bar-labels > span { font-size: 14px; }
+  .budget-allocation-share { font-size: 14px; }
+  .budget-row-edit .icon-button { padding: 6px; width: 30px; min-width: 30px; }
 }
-#selection-sheet .selection-create-category[hidden] { display: none; }
-#selection-sheet .selection-create-category input {
+.profile-menu :is(button,a) > svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.profile-menu .google-g { display: inline-grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; }
+.profile > .profile-chevron { width: 14px; height: 14px; flex-shrink: 0; transition: transform 160ms ease; }
+.profile[aria-expanded="true"] > .profile-chevron { transform: rotate(180deg); }
+@media(prefers-reduced-motion:reduce) { .profile > .profile-chevron { transition: none; } }
+
+
+.market-instrument-list { display: grid; }
+.market-instrument-row {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(56px,.6fr);
+  align-items: center;
+  gap: 12px;
   width: 100%;
   min-width: 0;
-  height: 36px;
-  min-height: 36px;
-  margin: 0;
-  padding: 6px 8px;
-  font-size: 14px;
+  min-height: 52px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  font: inherit;
+  font-size: 15px;
 }
-#selection-sheet .selection-create-category > button { white-space: nowrap; padding: 6px; font-size: 14px; }
+.market-instrument-row:last-child { border-bottom: 0; }
+.market-instrument-row:hover,.market-instrument-row[aria-pressed="true"] { background: var(--accent-soft); }
+.market-instrument-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.market-instrument-row > strong { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.market-row-price { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.market-row-change { text-align: end; white-space: nowrap; font-size: 14px; }
+#view .collection-market .collection-metrics > .asset-metric { background: #075b98 center/cover no-repeat; color: #fff; border-color: transparent; text-align: center; }
+#view .collection-market .collection-metrics > .asset-metric:nth-child(1) { background-image: url('/investment-gold.webp'); }
+#view .collection-market .collection-metrics > .asset-metric:nth-child(2) { background-image: url('/investment-portfo.webp'); }
+#view .collection-market .collection-metrics > .asset-metric:nth-child(3) { background-image: url('/investment-funds.webp'); }
+#view .collection-market .collection-metrics > .asset-metric > div { justify-content: center; }
+#view .collection-market .collection-metrics > .asset-metric :is(span,strong,bdi,svg) { color: #fff; }
+#view .collection-market .collection-metrics > .asset-metric > strong { text-align: center; justify-content: center; }
 
 
-.budget-category-head,.budget-category-row {
-  display: grid;
-  grid-template-columns: minmax(0,1.1fr) minmax(150px,1.4fr) minmax(0,.8fr) minmax(0,.8fr);
-  gap: 12px;
-  align-items: center;
-  padding-block: 12px;
-}
-.budget-category-head { color: var(--muted); font-size: 14px; }
-.budget-category-row { border-top: 1px solid var(--border); }
-.budget-category-row > strong { min-width: 0; overflow-wrap: anywhere; }
-.budget-limit-entry { display: flex; align-items: end; gap: 4px; }
-.budget-limit-entry label { display: grid; gap: 4px; flex: 1; min-width: 0; }
-.budget-limit-entry input,.budget-create-row input { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
-.budget-limit-entry .icon-button { flex-shrink: 0; }
-.budget-category-limits { display: grid; gap: 8px; min-width: 0; }
-.budget-create-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
-.budget-create-row .field { margin: 0; min-width: 0; }
-.budget-create-row .field > * { min-width: 0; }
-.budget-save-actions { display: flex; justify-content: flex-end; padding-top: 16px; }
-@media(max-width:699px) {
-  .budget-category-head { display: none; }
-  .budget-category-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-  .budget-category-row > [data-caption]::before { content: attr(data-caption); display: block; color: var(--muted); font-size: 14px; margin-bottom: 4px; }
-}
+.payment-filter-panel[hidden] { display: none; }
+.payment-filter-toolbar { justify-content: flex-start; margin-block: 0 12px; }
+.payment-filter-button { width: 40px; height: 40px; min-width: 40px; border: 1px solid var(--border); border-radius: 10px; }
+.payment-filter-button svg { width: 18px; height: 18px; }
+.payment-filter-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.payment-filter-cards > fieldset { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.payment-filter-cards legend { padding-inline: 4px; font-size: 14px; color: var(--muted); }
+.payment-filter-cards .solar-month { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.payment-filter-cards .unified-select-trigger,.payment-filter-cards select { min-width: 0; width: 100%; font-size: 14px; }
+.payment-filter-cards .payment-filter-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+.payment-filter-panel .payment-filter-cards :is(input:not([type="hidden"]),.range-date-field button) { font-size: 14px; min-height: 40px; height: 40px; }
+.payment-filter-cards .field { font-size: 14px; }
+.payment-filter-panel .payment-filter-actions button { min-height: 40px; font-size: 14px; }
+@media(max-width:900px) { .payment-filter-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .payment-filter-cards { gap: 8px; }.payment-filter-cards > fieldset { padding: 10px 8px; } }

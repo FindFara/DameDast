@@ -1601,3 +1601,13 @@ Object.assign(fa, {
 Object.assign(fa, {"Transfers between accounts are unavailable.": "انتقال بین حساب‌ها غیرفعال است."});
 
 Object.assign(fa, {"Choose category": "انتخاب دسته‌بندی"});
+
+Object.assign(fa, {
+ "Sign in to account": "ورود به حساب کاربری",
+ "Administration": "مدیریت",
+ "Total budget": "کل بودجه",
+ "Share of total budget": "سهم از کل بودجه",
+ "Create your own project space.": "فضای پروژهٔ خودت را بساز."
+});
+
+Object.assign(fa, {"Daily change": "تغییر امروز"});

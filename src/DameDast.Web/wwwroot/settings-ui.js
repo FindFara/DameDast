@@ -61,7 +61,7 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
  ${c.session.canSetPassword ? passwordFormMarkup(true)
   : !c.session.passwordLogin ? `<p class="small-note">${t("Username and password setup requires the DameDast server.")}</p>`
-  : !c.session.authenticated ? row("Sign in with password", "To set up a username and password, sign in with Google first.", button("password-login", "Sign in with password"))
+  : !c.session.authenticated ? row("Sign in to account", "To set up a username and password, sign in with Google first.", button("password-login", "Sign in to account"))
   : ""}
  ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
  ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}

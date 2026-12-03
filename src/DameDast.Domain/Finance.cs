@@ -49,8 +49,6 @@ public static class FinanceRules
         {
             if (current is null || current.Deleted)
                 throw new FinanceException("Record not found.");
-            if (change.Kind == "project" && records.Any(r => !r.Deleted && r.Data.TryGetProperty("projectId", out var project) && project.ValueKind == JsonValueKind.String && project.TryGetGuid(out var referencedProject) && referencedProject == change.Id))
-                throw new FinanceException("Move records out of this project before deleting it.");
             if (change.Kind == "category" && records.Any(r => PlanningRules.ReferencesCategory(r, "custom:" + change.Id)))
                 throw new FinanceException("Move records using this category before deleting it.");
             if (change.Kind == "languageVocabulary" && records.Any(r => !r.Deleted && r.Kind == "languageEssay" && Read<LanguageEssay>(r.Data).VocabularyId == change.Id))
@@ -87,7 +85,6 @@ public static class FinanceRules
         if (ExerciseRules.TryValidate(records, change)) return;
         if (DevelopmentRules.TryValidate(records, change)) return;
         if (LanguageRules.TryValidate(records, change)) return;
-        ProductivityRules.ValidateProject(records, change);
         if (ProductivityRules.TryValidate(records, change)) return;
         if (OrganizerRules.TryValidate(records, change))
             return;

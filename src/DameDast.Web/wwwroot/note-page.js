@@ -3,7 +3,6 @@ import { closeIcon } from "./ui-icons.js";
 import { escapeHtml as esc, today } from "./finance.js";
 import { t } from "./i18n.js";
 import { textNotes, plainNoteDraft, notePayload } from "./notebook.js";
-import { projectField } from "./productivity-ui.js";
 import { slashCommands, insertNoteBlock, renderNoteBlocks } from "./note-blocks.js";
 
 export const isNoteRoute = hash => /^note\/(new|[\da-f-]{36})$/i.test(hash);
@@ -23,7 +22,7 @@ export class NotePageController {
     for (const form of document.querySelectorAll("[data-note-form]")) {
       if (form.dataset.scope !== this.scope) continue;
       const draft = this.drafts.get(form.dataset.route); if (!draft) continue;
-      draft.title = form.elements.title.value; draft.body = form.elements.body.value; draft.projectId = form.elements.projectId.value || null;
+      draft.title = form.elements.title.value; draft.body = form.elements.body.value;
       try { sessionStorage.setItem(this.storageKey(form.dataset.route), JSON.stringify(draft)); } catch {}
     }
   }
@@ -69,7 +68,7 @@ export class NotePageController {
   }
   pane(route, d, slot) {
     const preview = this.previews.has(route);
-    return `<section class="note-page" data-note-pane="${route}"><header class="note-page-heading"><span>${t("Note")}</span><button type="button" class="text-button" data-note-preview="${route}">${t(preview ? "Write" : "Preview")}</button><button type="submit" form="note-${slot}-form" class="primary" ${this.busy.has(route) ? "disabled" : ""}>${t("Save")}</button></header><form id="note-${slot}-form" data-note-form data-route="${route}" data-scope="${esc(this.scope)}"><label class="sr-only" for="note-${slot}-title">${t("Title")}</label><input id="note-${slot}-title" name="title" class="note-page-title" placeholder="${t("Title")}" value="${esc(d.title)}" maxlength="80" required dir="auto">${projectField(this.c.records, d.projectId)}<label class="sr-only" for="note-${slot}-body">${t("Content")}</label><textarea id="note-${slot}-body" name="body" class="note-page-body" rows="14" maxlength="4000" placeholder="${t("Type / to add a block")}" dir="auto" ${preview ? "hidden" : ""}>${esc(d.body)}</textarea><div class="note-slash-menu" role="menu" hidden></div>${preview ? `<div class="note-rendered" dir="auto">${renderNoteBlocks(d.body)}</div>` : ""}<output role="status"></output><p class="note-page-error" role="alert"></p></form></section>`;
+    return `<section class="note-page" data-note-pane="${route}"><header class="note-page-heading"><span>${t("Note")}</span><button type="button" class="text-button" data-note-preview="${route}">${t(preview ? "Write" : "Preview")}</button><button type="submit" form="note-${slot}-form" class="primary" ${this.busy.has(route) ? "disabled" : ""}>${t("Save")}</button></header><form id="note-${slot}-form" data-note-form data-route="${route}" data-scope="${esc(this.scope)}"><label class="sr-only" for="note-${slot}-title">${t("Title")}</label><input id="note-${slot}-title" name="title" class="note-page-title" placeholder="${t("Title")}" value="${esc(d.title)}" maxlength="80" required dir="auto"><label class="sr-only" for="note-${slot}-body">${t("Content")}</label><textarea id="note-${slot}-body" name="body" class="note-page-body" rows="14" maxlength="4000" placeholder="${t("Type / to add a block")}" dir="auto" ${preview ? "hidden" : ""}>${esc(d.body)}</textarea><div class="note-slash-menu" role="menu" hidden></div>${preview ? `<div class="note-rendered" dir="auto">${renderNoteBlocks(d.body)}</div>` : ""}<output role="status"></output><p class="note-page-error" role="alert"></p></form></section>`;
   }
   attach() {}
   error(error) { this.callbacks.error(error); }
@@ -80,7 +79,7 @@ export class NotePageController {
     this.busy.add(route); form.querySelector(".note-page-error").textContent = "";
     try {
       if (scope !== this.callbacks.context().space) throw Error("This record changed. Reopen the form.");
-      const data = { ...notePayload(base?.data, draft, today()), projectId: draft.projectId };
+      const data = { ...notePayload(base?.data, draft, today()), projectId: null };
       await this.callbacks.save(data, draft.id, draft.baseVersion);
       if (this.scope !== scope) return;
       const saved = this.callbacks.context().records.find(r => r.id === draft.id);

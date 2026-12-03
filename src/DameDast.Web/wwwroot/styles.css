@@ -358,7 +358,7 @@ html[lang="fa"] .brand strong {
   width: 100%;
   min-height: 70px;
 }
-.profile > span:last-child {
+.profile > .profile-chevron {
   margin-inline-start: auto;
   color: var(--muted);
 }
