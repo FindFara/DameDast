@@ -179,6 +179,15 @@ export class LanguageController {
       if (r) this.openLesson(r, action === "read-lesson", button);
       return;
     }
+    if (action === "lesson-direction") {
+      const a = this.active;
+      if (a?.kind !== "languageLesson" || a.mode !== "read") return;
+      a.readingDirection = a.readingDirection === "rtl" ? "ltr" : "rtl";
+      this.dialog.querySelector(".language-markdown").dir = a.readingDirection;
+      button.setAttribute("aria-pressed", String(a.readingDirection === "rtl"));
+      try { localStorage.setItem(`damedast-language-reading:${encodeURIComponent(a.space)}:${a.id}`, a.readingDirection); } catch {}
+      return;
+    }
     if (action === "close") {
       if (!this.saving) {
         this.capture();
@@ -298,6 +307,11 @@ export class LanguageController {
     );
   }
   openLesson(r, read, opener) {
+    let readingDirection = "auto";
+    try {
+      const saved = localStorage.getItem(`damedast-language-reading:${encodeURIComponent(this.callbacks.context().space)}:${r.id}`);
+      if (["rtl", "ltr"].includes(saved)) readingDirection = saved;
+    } catch {}
     const c = this.callbacks.context(),
       a = read
         ? {
@@ -307,6 +321,7 @@ export class LanguageController {
             space: c.space,
             data: r.data,
             mode: "read",
+            readingDirection,
           }
         : this.restoreDraft({
             kind: r.kind,
@@ -318,7 +333,7 @@ export class LanguageController {
     this.show(
       a,
       read
-        ? `<article class="language-markdown">${renderMarkdown(r.data.markdown)}</article>`
+        ? `<article class="language-markdown" dir="${readingDirection}">${renderMarkdown(r.data.markdown)}</article>`
         : `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="auto" required value="${esc(a.data.title)}"></label><label class="field">Markdown<textarea name="markdown" dir="auto" rows="16" maxlength="200000" required>${esc(a.data.markdown)}</textarea></label>`,
       a.data.title,
       opener,
@@ -349,8 +364,9 @@ export class LanguageController {
       });
     }
     this.active = a;
+    this.dialog.classList.toggle("language-reader-fullscreen", a.kind === "languageLesson" && a.mode === "read");
     this.opener = opener;
-    this.dialog.innerHTML = `<form data-language-form><header class="dialog-heading"><h2 id="language-dialog-title" dir="auto">${esc(title)}</h2>${langButton("close", closeIcon, `aria-label="${t("Close")}"`, "icon-button")}</header><div class="language-dialog-body">${content}</div><footer class="language-dialog-footer"><span class="language-save-status" role="status"></span><div class="language-row-actions">${a.mode === "read" ? langButton("download-lesson", tr("Download Markdown", "دریافت Markdown"), `data-id="${a.id}"`) : `<button type="submit" class="primary">${t("Save")}</button>${a.kind === "languageEssay" ? langButton("done-reviewed", tr("Done reviewed", "بازبینی تمام شد"), "hidden", "primary") : ""}`}${langButton("close", t("Close"), "", "secondary")}</div></footer></form>`;
+    this.dialog.innerHTML = `<form data-language-form><header class="dialog-heading"><h2 id="language-dialog-title" dir="auto">${esc(title)}</h2>${a.kind === 'languageLesson' && a.mode === 'read' ? langButton('lesson-direction', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M9 10h11M4 15h16M9 20h11"/></svg>', `aria-label="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" title="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" aria-pressed="${a.readingDirection === 'rtl'}"`, 'icon-button language-reading-direction') : ''}${langButton("close", closeIcon, `aria-label="${t("Close")}"`, "icon-button")}</header><div class="language-dialog-body">${content}</div><footer class="language-dialog-footer"><span class="language-save-status" role="status"></span><div class="language-row-actions">${a.mode === "read" ? langButton("download-lesson", tr("Download Markdown", "دریافت Markdown"), `data-id="${a.id}"`) : `<button type="submit" class="primary">${t("Save")}</button>${a.kind === "languageEssay" ? langButton("done-reviewed", tr("Done reviewed", "بازبینی تمام شد"), "hidden", "primary") : ""}`}${langButton("close", t("Close"), "", "secondary")}</div></footer></form>`;
     if (!this.dialog.open) this.dialog.showModal();
   }
   status(message, error = false) {
