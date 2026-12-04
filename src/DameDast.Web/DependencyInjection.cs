@@ -26,8 +26,16 @@ public static class DependencyInjection
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
             if (System.Net.IPAddress.TryParse(configuration["ReverseProxy:KnownProxy"], out var proxy))
                 options.KnownProxies.Add(proxy);
+            else if (configuration.GetValue<bool>("ReverseProxy:TrustAllProxies"))
+            {
+                // Chabokan terminates TLS at its edge, as in the Chamedoon deployment.
+                // Enable only when the application is reachable exclusively through that edge.
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            }
         });
         AddAuthentication(services, configuration);
         services.AddAuthorization();
