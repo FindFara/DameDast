@@ -240,7 +240,7 @@ function pageHeading(c, title, kind = null, createLabel = null) {
   const overview = c.page === "overview";
   const controls = overview
     ? `<div class="dashboard-controls"><button type="button" class="text-button" data-action="dashboard-customize">${t("Dashboard layout")}</button></div>`
-    : ["budgets", "reports"].includes(c.page) ? monthPicker(c.month) : "";
+    : c.page === "reports" ? monthPicker(c.month) : "";
   return `<div class="page-heading${overview ? " overview-heading" : ""}"><h1>${t(title)}</h1><div class="heading-actions">${controls}${kind ? `<button class="primary desktop-add" data-action="add" data-kind="${kind}">${icon("plus")}${createLabel ? t(createLabel) : addLabel(kind)}</button>` : ""}</div></div>`;
 }
 function panel(title, content, link = "") {
@@ -440,7 +440,7 @@ function budgets(c) {
       <div class="budget-summary-amounts"><div><span>${t('Total budget')}</span><strong><bdi dir="ltr">${number(total)}</bdi></strong></div><div class="${remaining<0?'negative':''}"><span>${t('Remaining')}</span><strong><bdi dir="ltr">${number(remaining)}</bdi></strong></div></div>
       <div class="budget-summary-actions"><button type="button" class="secondary" data-action="${list.length?'edit-budget-plan':'add'}" data-kind="budget">${icon('edit')}${t('Edit')}</button>${list.length?`<button type="button" class="danger" data-action="delete-budget-plan" ${list.some(b=>categoryHasTransactions(c.records,b.data.category))?`disabled title="${esc(t('This budget has transactions.'))}"`:""}>${icon('trash')}${t('Delete')}</button>`:''}</div></div>
     </section>
-    <section class="budget-limits-section"><h2>${t('Category limits')}</h2><div class="budget-limits-grid">${rows||`<p class="small-note">${t('No budgets')}</p>`}</div></section>`;
+    <section class="budget-limits-section"><div class="budget-limits-heading"><h2 dir="auto">${t('Category limits')}</h2><div class="budget-limits-period" dir="${isRtl()?'rtl':'ltr'}">${monthPicker(c.month)}</div></div><div class="budget-limits-grid">${rows||`<p class="small-note">${t('No budgets')}</p>`}</div></section>`;
 }
 
 function goals(c, embedded = false) {
