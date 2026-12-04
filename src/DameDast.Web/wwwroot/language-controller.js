@@ -8,7 +8,6 @@ import {
   validateLanguage,
   parseWordLines,
   rebaseCorrections,
-  reviewedEssay,
   usedWords,
   wordCount,
 } from "./language-model.js";
@@ -17,6 +16,7 @@ import {
   tr,
   langButton,
   wordChips,
+  correctionList,
 } from "./language-ui.js";
 import { LessonReader, lessonReaderMarkup } from "./lesson-annotations.js";
 
@@ -156,9 +156,9 @@ export class LanguageController {
       this.openEssay(this.date, button);
       return;
     }
-    if (action === "open-essay") {
+    if (action === "open-essay" || action === "open-essay-errors") {
       const r = c.records.find((r) => r.id === button.dataset.id);
-      if (r) this.openEssay(r.data.date, button);
+      if (r) { this.openEssay(r.data.date, button); this.setEssayMode(action === "open-essay-errors"); }
       return;
     }
     if (action === "edit-vocabulary") {
@@ -283,7 +283,7 @@ export class LanguageController {
     }
     this.show(
       a,
-      `<div class="language-editor-assignment"><strong dir="ltr">${esc(a.vocabulary.data.title)}</strong><div class="language-word-chips" data-editor-words></div></div><label class="field">${tr("Title", "عنوان")}<input name="title" dir="auto" maxlength="120" value="${esc(a.data.title)}"></label><div class="language-editor-mode">${langButton("write-mode", tr("Write", "نوشتن"))}${langButton("review-mode", tr("Review", "بازبینی"))}<span data-language-count></span></div><label class="field" data-essay-write>${tr("Essay", "انشا")}<textarea name="body" required dir="ltr" lang="en" maxlength="20000" rows="10">${esc(a.data.body)}</textarea></label><section data-essay-review hidden><div class="language-reviewed-text" data-reviewed-body dir="auto"></div><label class="field">${tr("Review notes", "توضیح اشتباهات")}<textarea name="reviewNotes" dir="auto" maxlength="5000" rows="4">${esc(a.data.reviewNotes)}</textarea></label></section>`,
+      `<div data-essay-context><div class="language-editor-assignment"><strong dir="ltr">${esc(a.vocabulary.data.title)}</strong><div class="language-word-chips" data-editor-words></div></div><label class="field">${tr("Title", "عنوان")}<input name="title" dir="auto" maxlength="120" value="${esc(a.data.title)}"></label></div><div class="language-editor-mode" role="tablist" aria-label="${tr("Daily essay", "انشای روزانه")}">${langButton("write-mode", tr("Essay", "انشا"), 'role="tab" id="essay-writing-tab" aria-controls="essay-writing-panel"')}${langButton("review-mode", tr("Mistakes", "اشتباهات"), 'role="tab" id="essay-mistakes-tab" aria-controls="essay-mistakes-panel"')}<span data-language-count></span></div><div role="tabpanel" id="essay-writing-panel" aria-labelledby="essay-writing-tab" data-essay-write><label class="field">${tr("Essay", "انشا")}<textarea name="body" required dir="ltr" lang="en" maxlength="20000" rows="10">${esc(a.data.body)}</textarea></label></div><section role="tabpanel" id="essay-mistakes-panel" aria-labelledby="essay-mistakes-tab" data-essay-review hidden><div class="language-reviewed-text" data-reviewed-body dir="auto"></div><label class="field">${tr("Review notes", "توضیح اشتباهات")}<textarea name="reviewNotes" dir="auto" maxlength="5000" rows="4">${esc(a.data.reviewNotes)}</textarea></label></section>`,
       tr("Daily essay", "انشای روزانه"),
       opener,
     );
@@ -360,6 +360,14 @@ export class LanguageController {
         if (this.opener?.isConnected) this.opener.focus();
         else document.querySelector(".page-toolbar-toggle")?.focus();
       });
+      this.dialog.addEventListener("keydown", event => {
+        const tab=event.target.closest('[role="tab"][data-lang-action$="-mode"]');
+        if(!tab || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const review=event.key==='Home'?false:event.key==='End'?true:this.active.essayMode!=='review';
+        this.setEssayMode(review && this.active.version>0);
+        this.dialog.querySelector(`[data-lang-action="${this.active.essayMode==='review'?'review':'write'}-mode"]`).focus();
+      });
       this.dialog.addEventListener("cancel", (event) => {
         if (this.saving) event.preventDefault();
         else this.capture();
@@ -372,6 +380,7 @@ export class LanguageController {
       });
     }
     this.active = a;
+    this.dialog.classList.toggle("language-essay-fullscreen", a.kind === "languageEssay");
     this.dialog.classList.toggle("language-reader-fullscreen", a.kind === "languageLesson" && a.mode === "read");
     this.opener = opener;
     this.dialog.innerHTML = `<form data-language-form><header class="dialog-heading"><h2 id="language-dialog-title" dir="auto">${esc(title)}</h2>${a.kind === 'languageLesson' && a.mode === 'read' ? langButton('lesson-direction', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M9 10h11M4 15h16M9 20h11"/></svg>', `aria-label="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" title="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" aria-pressed="${a.readingDirection === 'rtl'}"`, 'icon-button language-reading-direction') : ''}${langButton("close", closeIcon, `aria-label="${t("Close")}"`, "icon-button")}</header><div class="language-dialog-body">${content}</div><footer class="language-dialog-footer"><span class="language-save-status" role="status"></span><div class="language-row-actions">${a.mode === "read" ? langButton("download-lesson", tr("Download Markdown", "دریافت Markdown"), `data-id="${a.id}"`) : `<button type="submit" class="primary">${t("Save")}</button>${a.kind === "languageEssay" ? langButton("done-reviewed", tr("Done reviewed", "بازبینی تمام شد"), "hidden", "primary") : ""}`}${langButton("close", t("Close"), "", "secondary")}</div></footer></form>`;
@@ -414,14 +423,16 @@ export class LanguageController {
     this.dialog.querySelector('[data-lang-action="done-reviewed"]').hidden =
       a.essayMode !== "review" || a.data.reviewed;
     this.dialog.querySelector("[data-reviewed-body]").innerHTML =
-      reviewedEssay(a.data.body, a.data.corrections) ||
-      tr("Start writing first.", "ابتدا متن انشا را بنویس.");
+      correctionList(a.data.corrections || []) ||
+      `<p class="muted">${tr("No individual mistakes recorded.", "اشتباه جداگانه‌ای ثبت نشده است.")}</p>`;
   }
   setEssayMode(review) {
     const a = this.active;
     if (review && a.version === 0) return;
     this.capture();
     a.essayMode = review ? "review" : "write";
+    this.dialog.querySelector("[data-essay-context]").hidden = review;
+    this.dialog.querySelector("[name=body]").required = !review;
     this.dialog.querySelector("[data-essay-write]").hidden = review;
     this.dialog.querySelector("[data-essay-review]").hidden = !review;
     this.dialog.querySelector('[data-lang-action="review-mode"]').disabled =
@@ -433,6 +444,10 @@ export class LanguageController {
         "aria-pressed",
         String((b.dataset.langAction === "review-mode") === review),
       );
+    for (const tab of this.dialog.querySelectorAll('[role="tab"][data-lang-action$="-mode"]')) {
+      const selected=(tab.dataset.langAction==='review-mode')===review;
+      tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
+    }
     this.capture();
   }
   async save(doneReviewed = false) {
