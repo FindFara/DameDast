@@ -290,7 +290,15 @@
 .language-essay-fullscreen [name=body] { flex:1; min-height:40dvh; }
 .language-editor-mode [role=tab][aria-selected=true] { color:var(--accent); background:var(--accent-soft); border-color:var(--accent); }
 .language-essay-fullscreen [data-essay-review] { flex:1; }
-.language-essay-fullscreen [name=reviewNotes] { min-height:30dvh; }
+.language-essay-fullscreen [name=reviewNotes] { min-height:100px; max-height:none; overflow:hidden; resize:none; }
+.language-mistakes-card { border:1px solid var(--border); border-radius:14px; padding:18px; }
+.language-mistakes-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.language-mistakes-heading h3 { margin:0; font-size:16px; }
+.language-mistakes-card .language-reviewed-text,.language-review-reading { height:auto; max-height:none; overflow:visible; }
+.language-mistakes-card .language-reviewed-text { border:0; border-radius:0; padding:0; min-height:0; margin:0; }
+.language-mistakes-card .language-reviewed-text:empty { display:none; }
+.language-review-reading { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; font-size:16px; }
+.language-mistakes-card .language-correction:last-child { border-bottom:0; }
 .language-essay-preview { white-space:pre-wrap; }
 .language-dialog.language-reader-fullscreen > form { height:100%; max-height:100dvh; }
 .language-reader-fullscreen .language-dialog-body { flex:1; }
