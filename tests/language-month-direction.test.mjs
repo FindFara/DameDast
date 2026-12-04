@@ -33,7 +33,7 @@ test('calendar selection and + create on the selected day; essays save direction
  const saved=context.records.find(r=>r.kind==='languageEssay');controller.openEssay(day);assert.equal(controller.dialog.querySelector('[data-essay-reading]').dir,'rtl');assert.equal(controller.dialog.querySelectorAll('[role=tab]').length,0);controller.dialog.close();
  controller.openEssay(day,null,'review');controller.setReviewEditing(true);const notes=controller.dialog.querySelector('[name=reviewNotes]');notes.value='Use the right tense.';notes.dispatchEvent(new window.Event('input',{bubbles:true}));notes.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Shift',code:'ShiftRight',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true}));await controller.save();
  controller.openEssay(day,null,'review');assert.equal(controller.dialog.querySelector('[data-review-reading]').dir,'rtl');
- document.body.insertAdjacentHTML('beforeend',controller.render(context));assert.equal(document.querySelectorAll('.language-essay-halves > section').length,2);assert.equal(saved.data.body,'My essay');
+ document.body.insertAdjacentHTML('beforeend',controller.render(context));assert.equal(document.querySelectorAll('.language-essay-entry .language-essay-actions button').length,2);assert.equal(document.querySelector('.language-essay-preview'),null);assert.equal(document.querySelectorAll('.language-essay-actions svg').length,2);assert.equal(saved.data.body,'My essay');
 });
 
 test('Ctrl+Shift direction-only edits are included in note autosave and safe paragraph formatting survives',t=>{
