@@ -407,8 +407,8 @@ function transactions(c) {
   const sortOptions = [["date-desc", "Newest first"], ["date-asc", "Oldest first"], ["amount-desc", "Highest amount"], ["amount-asc", "Lowest amount"]];
   const activeCount = Object.entries(filters).filter(([key,value])=>key!=="sort" && value).length;
   const flow=totals(list),stats=collectionMetrics([collectionMetric('Income',number(flow.income),t('Filtered transactions'),icon('income')),collectionMetric('Spending',number(flow.expense),t('Filtered transactions'),icon('expense')),collectionMetric('Net cash flow',number(flow.income-flow.expense),t('Filtered transactions'),icon('wallet'))]);
+  const filterControl = `<button type="button" class="icon-button payment-filter-button${activeCount ? ' has-filter' : ''}" data-action="transaction-filters-toggle" aria-expanded="${!!c.transactionFiltersOpen}" aria-controls="transaction-filters" aria-label="${t('Filters')}" title="${t('Filters')}">${icon('filter')}</button>`;
   const filterForm = `<div class="payment-filter-toolbar transaction-filter-toolbar">
-    <div class="payment-filter-view-options"><button type="button" class="icon-button payment-filter-button${activeCount ? ' has-filter' : ''}" data-action="transaction-filters-toggle" aria-expanded="${!!c.transactionFiltersOpen}" aria-controls="transaction-filters" aria-label="${t('Filters')}" title="${t('Filters')}">${icon('filter')}</button>${actionButton('csv', 'Export CSV')}</div>
     <div class="payment-filter-actions" ${c.transactionFiltersOpen ? '' : 'hidden'}><button type="submit" form="transaction-filters" class="primary">${t('Search')}</button><button type="reset" form="transaction-filters" class="secondary">${t('Clear filters')}</button></div>
   </div>
   <form id="transaction-filters" class="payment-filter-panel" ${c.transactionFiltersOpen ? '' : 'hidden'}>
@@ -419,7 +419,7 @@ function transactions(c) {
       <fieldset><legend>${t('Amount')}</legend><div class="payment-filter-grid">${amount('Minimum amount', 'minAmount')}${amount('Maximum amount', 'maxAmount')}</div></fieldset>
     </div><p class="transaction-filter-error" role="alert"></p>
   </form>`;
-  return `${pageHeading(c, 'Transactions', 'transaction')}${filterForm}${stats}${panel('Transactions', list.length ? transactionBoard(c,list,{icon,categoryTitle,accountName,dataText}) : empty('No transactions','transaction'), `<span class="badge">${money(list.length)}</span>`)}`;
+  return `${pageHeading(c, 'Transactions', 'transaction')}<div hidden>${actionButton('csv', 'Export CSV')}</div>${stats}${panel('Transactions', filterForm + (list.length ? transactionBoard(c,list,{icon,categoryTitle,accountName,dataText}) : empty('No transactions','transaction')), filterControl)}`;
 }
 
 function accounts(c) {

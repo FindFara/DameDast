@@ -6,8 +6,8 @@ export const cell=(caption,content,attributes='')=>`<td${caption?` data-caption=
 export function tableMarkup(headers,rows,{className='',empty='Nothing here yet.'}={}) {
   return `<div class="collection-table-scroll"><table class="collection-table ${className}"><thead><tr>${headers.map(h=>`<th scope="col">${t(h)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${headers.length}" class="collection-empty">${t(empty)}</td></tr>`}</tbody></table></div>`;
 }
-export function collectionTable(title,headers,rows,{caption='Amounts in toman',count=null,className='',empty}={}) {
-  return `<section class="asset-dash-panel collection-table-panel ${className}"><div class="asset-panel-heading"><div><h2>${t(title)}</h2>${caption?`<small class="asset-table-unit">${t(caption)}</small>`:''}</div>${count!==null?`<small>${localizedNumber(count)} ${t('Rows')}</small>`:''}</div>${tableMarkup(headers,rows,{empty})}</section>`;
+export function collectionTable(title,headers,rows,{caption='Amounts in toman',count=null,className='',empty,headingActions='',beforeTable=''}={}) {
+  return `<section class="asset-dash-panel collection-table-panel ${className}"><div class="asset-panel-heading"><div><h2>${t(title)}</h2>${caption?`<small class="asset-table-unit">${t(caption)}</small>`:''}</div>${headingActions || (count!==null?`<small>${localizedNumber(count)} ${t('Rows')}</small>`:'')}</div>${beforeTable}${tableMarkup(headers,rows,{empty})}</section>`;
 }
 export function collectionMetric(label,value,caption='',symbol='') {
   return `<article class="asset-metric"><div><span>${t(label)}</span>${symbol}</div><strong>${value}</strong>${caption?(caption===t('toman')?`<small>${caption}</small>`:contextHelp(caption)):''}</article>`;
