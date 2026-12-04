@@ -193,34 +193,56 @@
 }
 .language-lessons-list {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin-block: 20px;
 }
-.language-lesson-card {
+.language-page .language-lessons-list > .language-lesson-card {
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  overflow: hidden;
 }
-.language-lesson-card > div:not(.language-row-actions) {
-  flex: 1;
-  min-width: 140px;
-}
+.language-page .language-lessons-list > .language-lesson-card[hidden] { display: none; }
 .language-lesson-card h2 {
-  font-size: 19px;
-  margin: 0 0 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  text-align: center;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.language-lesson-card small {
-  color: var(--muted);
-  overflow-wrap: anywhere;
+.language-lesson-card .language-row-actions { justify-content: center; flex-wrap: nowrap; gap: 4px; }
+.language-lesson-card .language-row-actions .icon-button {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 5px;
+  border-radius: 8px;
 }
-.language-file-badge {
-  background: var(--accent-soft);
-  color: var(--accent);
-  padding: 12px 8px;
-  border-radius: 10px;
-  font-weight: 700;
+.language-lesson-card .icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 1000px) {
+  .language-lessons-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .language-page .language-lessons-list > .language-lesson-card { padding: 12px; gap: 10px; }
+}
+@media (max-width: 359px) {
+  .language-page .language-lessons-list > .language-lesson-card { padding: 5px; gap: 3px; }
+  .language-lesson-card h2 { font-size: 12px; }
 }
 .language-empty {
   text-align: center;

@@ -118,7 +118,7 @@ export class LanguageController {
     let count = 0;
     for (const card of document.querySelectorAll("[data-lesson-card]")) {
       const r = c.records.find((r) => r.id === card.dataset.lessonCard);
-      card.hidden = !`${r?.data.title} ${r?.data.markdown}`
+      card.hidden = !`${r?.data.title} ${r?.data.fileName || ""} ${r?.data.markdown}`
         .toLowerCase()
         .includes(query);
       if (!card.hidden) count++;
