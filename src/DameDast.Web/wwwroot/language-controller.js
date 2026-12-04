@@ -18,7 +18,7 @@ import {
   langButton,
   wordChips,
 } from "./language-ui.js";
-import { renderMarkdown } from "./language-markdown.js";
+import { LessonReader, lessonReaderMarkup } from "./lesson-annotations.js";
 
 export class LanguageController {
   constructor(callbacks) {
@@ -142,6 +142,10 @@ export class LanguageController {
             ? button.dataset.date
             : shiftDay(this.date, action === "previous-day" ? -1 : 1);
       this.callbacks.refresh();
+      return;
+    }
+    if (action === "new-lesson") {
+      this.openLesson({id:crypto.randomUUID(),kind:"languageLesson",version:0,data:{title:"",markdown:"",fileName:""}}, false, button);
       return;
     }
     if (action === "import") {
@@ -319,7 +323,7 @@ export class LanguageController {
             id: r.id,
             version: r.version,
             space: c.space,
-            data: r.data,
+            data: structuredClone(r.data),
             mode: "read",
             readingDirection,
           }
@@ -333,14 +337,16 @@ export class LanguageController {
     this.show(
       a,
       read
-        ? `<article class="language-markdown" dir="${readingDirection}">${renderMarkdown(r.data.markdown)}</article>`
-        : `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="auto" required value="${esc(a.data.title)}"></label><label class="field">Markdown<textarea name="markdown" dir="auto" rows="16" maxlength="200000" required>${esc(a.data.markdown)}</textarea></label>`,
+        ? lessonReaderMarkup(r.data,readingDirection)
+        : `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="auto" required value="${esc(a.data.title)}"></label><label class="field">${tr("Text / Markdown", "متن / Markdown")}<textarea name="markdown" dir="auto" rows="16" maxlength="200000" required>${esc(a.data.markdown)}</textarea></label>`,
       a.data.title,
       opener,
     );
   }
   show(a, content, title, opener) {
     if (this.active) this.capture();
+    this.lessonReader?.destroy();
+    this.lessonReader = null;
     if (!this.dialog) {
       this.dialog = document.createElement("dialog");
       this.dialog.className = "language-dialog";
@@ -348,6 +354,8 @@ export class LanguageController {
       document.body.append(this.dialog);
       this.dialog.addEventListener("close", () => {
         if (this.dialog.open) return;
+        this.lessonReader?.destroy();
+        this.lessonReader = null;
         this.active = null;
         if (this.opener?.isConnected) this.opener.focus();
         else document.querySelector(".page-toolbar-toggle")?.focus();
@@ -367,6 +375,23 @@ export class LanguageController {
     this.dialog.classList.toggle("language-reader-fullscreen", a.kind === "languageLesson" && a.mode === "read");
     this.opener = opener;
     this.dialog.innerHTML = `<form data-language-form><header class="dialog-heading"><h2 id="language-dialog-title" dir="auto">${esc(title)}</h2>${a.kind === 'languageLesson' && a.mode === 'read' ? langButton('lesson-direction', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M9 10h11M4 15h16M9 20h11"/></svg>', `aria-label="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" title="${tr('Right-to-left reading', 'خواندن از راست به چپ')}" aria-pressed="${a.readingDirection === 'rtl'}"`, 'icon-button language-reading-direction') : ''}${langButton("close", closeIcon, `aria-label="${t("Close")}"`, "icon-button")}</header><div class="language-dialog-body">${content}</div><footer class="language-dialog-footer"><span class="language-save-status" role="status"></span><div class="language-row-actions">${a.mode === "read" ? langButton("download-lesson", tr("Download Markdown", "دریافت Markdown"), `data-id="${a.id}"`) : `<button type="submit" class="primary">${t("Save")}</button>${a.kind === "languageEssay" ? langButton("done-reviewed", tr("Done reviewed", "بازبینی تمام شد"), "hidden", "primary") : ""}`}${langButton("close", t("Close"), "", "secondary")}</div></footer></form>`;
+    if (a.kind === "languageLesson" && a.mode === "read") {
+      this.lessonReader = new LessonReader(this.dialog.querySelector('[data-lesson-reader]'), {
+        data:a.data,
+        busy:value => {this.saving=value;},
+        save:async annotations => {
+          const context=this.callbacks.context();
+          const current=context.records.find(r=>!r.deleted && r.id===a.id && r.kind==='languageLesson');
+          if(context.space!==a.space || !current || current.data.markdown!==a.data.markdown) throw Error(tr('The lesson changed. Reopen it.','جزوه تغییر کرده است؛ دوباره بازش کن.'));
+          const data={...current.data,annotations};
+          validateLanguage('languageLesson',data);
+          await this.callbacks.save('languageLesson',data,a.id,false,current.version,a.space);
+          a.data=data;
+          a.version=this.callbacks.context().records.find(r=>r.id===a.id)?.version || current.version;
+          return data;
+        },
+      });
+    }
     if (!this.dialog.open) this.dialog.showModal();
   }
   status(message, error = false) {
@@ -463,6 +488,8 @@ export class LanguageController {
         localStorage.removeItem(a.key);
         this.status(tr("Saved", "ذخیره شد"));
       } else {
+        this.lessonReader?.destroy();
+        this.lessonReader = null;
         this.active = null;
         this.dialog.close();
       }
@@ -482,16 +509,16 @@ export class LanguageController {
   }
   async importFiles(files) {
     if (files.length > 10)
-      throw Error("Import up to 10 Markdown files at a time.");
+      throw Error(tr("Import up to 10 files at a time.", "هر بار حداکثر ۱۰ فایل وارد کن."));
     const scope = this.callbacks.context().space;
     let last;
     for (const file of files) {
-      if (!/\.(md|markdown)$/i.test(file.name) || file.size > 200000)
-        throw Error("Choose a Markdown file under 200 KB.");
+      if (!/\.(md|markdown|txt)$/i.test(file.name) || file.size > 200000)
+        throw Error(tr("Choose a Markdown or text file under 200 KB.", "فایل Markdown یا متنی کمتر از ۲۰۰ کیلوبایت انتخاب کن."));
       const markdown = (await file.text()).replace(/^\uFEFF/, "");
       const title = (
         /^#\s+(.+)$/m.exec(markdown)?.[1] ||
-        file.name.replace(/\.(md|markdown)$/i, "")
+        file.name.replace(/\.(md|markdown|txt)$/i, "")
       ).slice(0, 120);
       const data = { title, markdown, fileName: file.name };
       validateLanguage("languageLesson", data);

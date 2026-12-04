@@ -15,7 +15,7 @@ export const pageToolbarConfig = {
     { command: '.page-heading [data-action="learning-week-add"]', icon: "calendarPlus" },
   ] },
   languageEssays: { command: '.page-heading [data-lang-action="new-essay"]', icon: "plus" },
-  languageLessons: { command: '.page-heading [data-lang-action="import"]', icon: "upload" },
+  languageLessons: { commands: [{command:'.page-heading [data-lang-action="import"]', icon:"upload"}, {command:'.page-heading [data-lang-action="new-lesson"]', icon:"plus"}] },
   languageVocabulary: { command: '.page-heading [data-lang-action="edit-vocabulary"]', icon: "edit" },
   overview: { inline: ".overview-heading .dashboard-controls", command: add, icon:"transactions" },
   notes: { inline: ".keep-app .heading-actions" },

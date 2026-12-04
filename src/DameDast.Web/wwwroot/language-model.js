@@ -1,3 +1,4 @@
+import {validateAnnotations} from "./lesson-annotations.js";
 import { validIso } from "./calendar.js";
 import { escapeHtml as esc } from "./finance.js";
 export const languagePages = [
@@ -114,6 +115,7 @@ export function validateLanguage(kind, data, records = [], id = null) {
   if (kind === "languageLesson") {
     if (!text(data.markdown, 200000) || !text(data.fileName, 200, true))
       throw Error("Choose a Markdown file under 200 KB.");
+    validateAnnotations(data.annotations);
     return;
   }
   if (!validIso(data.date)) throw Error("Choose a valid language date.");

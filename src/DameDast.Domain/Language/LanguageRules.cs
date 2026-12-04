@@ -4,7 +4,8 @@ public sealed record LanguageWord(string Term, string Meaning, string Example = 
 public sealed record LanguageVocabulary(DateOnly Date, string Title, string Topic, IReadOnlyList<LanguageWord> Words, bool Read);
 public sealed record EssayCorrection(Guid Id, int? Start, int? End, string Original, string Replacement, string Explanation);
 public sealed record LanguageEssay(DateOnly Date, string Title, string Body, Guid VocabularyId, IReadOnlyList<LanguageWord> AssignedWords, IReadOnlyList<EssayCorrection> Corrections, bool Reviewed, string ReviewNotes = "");
-public sealed record LanguageLesson(string Title, string Markdown, string FileName);
+public sealed record LessonAnnotation(Guid Id, int Start, string Text, string Prefix = "", string Suffix = "", string Meaning = "");
+public sealed record LanguageLesson(string Title, string Markdown, string FileName, IReadOnlyList<LessonAnnotation>? Annotations = null);
 
 public static class LanguageRules
 {
@@ -27,6 +28,21 @@ public static class LanguageRules
                 RequireText(lesson.Title, 120);
                 RequireText(lesson.Markdown, 200000);
                 RequireText(lesson.FileName, 200, true);
+                if (lesson.Annotations is { } annotations)
+                {
+                    if (annotations.Count > 200 || annotations.Any(a => a is null || a.Id == Guid.Empty || a.Start < 0 || a.Start > 400000)
+                        || annotations.Select(a => a.Id).Distinct().Count() != annotations.Count)
+                        throw new FinanceException("Invalid lesson highlights.");
+                    foreach (var annotation in annotations)
+                    {
+                        RequireText(annotation.Text, 2000);
+                        RequireText(annotation.Prefix, 40, true);
+                        RequireText(annotation.Suffix, 40, true);
+                        RequireText(annotation.Meaning, 500, true);
+                    }
+                    if (annotations.Sum(a => a.Text.Length + a.Meaning.Length) > 40000)
+                        throw new FinanceException("Invalid lesson highlights.");
+                }
                 return true;
             default: return false;
         }

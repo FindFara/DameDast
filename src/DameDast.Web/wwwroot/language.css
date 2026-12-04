@@ -290,6 +290,19 @@
 .language-markdown[dir=rtl],.language-markdown[dir=rtl] :is(h1,h2,h3,h4,h5,h6,p,li,blockquote,table,th,td) { direction:rtl; text-align:right; }
 .language-markdown[dir=ltr],.language-markdown[dir=ltr] :is(h1,h2,h3,h4,h5,h6,p,li,blockquote,table,th,td) { direction:ltr; text-align:left; }
 .language-markdown pre { direction:ltr; text-align:left; }
+.lesson-reading-tools { position:sticky; top:-20px; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 0; background:var(--surface); border-bottom:1px solid var(--border); margin-bottom:16px; }
+.lesson-reading-tools button,.lesson-meaning-editor button { min-height:34px; padding:5px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:13px; }
+.lesson-reading-tools button:disabled { opacity:.4; }
+.lesson-reading-tools [data-lesson-tool=highlight] { background:#ffed86; color:#332b05; }
+.lesson-reading-tools [data-lesson-selection] { flex:1; min-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:13px; }
+.lesson-meaning-editor { margin-block:8px 18px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-soft); }
+.lesson-meaning-editor label { display:grid; gap:6px; font-size:14px; }
+.lesson-meaning-editor textarea { width:100%; min-height:65px; padding:8px; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; font:inherit; }
+.lesson-meaning-editor button { margin-top:8px; }
+.lesson-annotation-error { font-size:13px; color:var(--negative); }
+.lesson-annotation-error:empty { display:none; }
+.language-markdown mark[data-lesson-mark] { background:#ffeb75; color:#29250e; border-radius:3px; box-decoration-break:clone; -webkit-box-decoration-break:clone; cursor:pointer; padding:0 1px; }
+.language-markdown mark[data-lesson-mark]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .language-dialog > form {
   display: flex;
   flex-direction: column;

@@ -47,10 +47,10 @@ export function renderLanguagePage(c, ui) {
     page === "languageLessons"
       ? langButton(
           "import",
-          tr("Import Markdown", "ورود Markdown"),
+          tr("Import file", "ورود فایل"),
           "",
           "primary",
-        )
+        ) + langButton('new-lesson', tr('Write a lesson', 'نوشتن جزوه'), '', 'secondary')
       : page === "languageVocabulary"
         ? langButton(
             "edit-vocabulary",
@@ -80,7 +80,7 @@ export function renderLanguagePage(c, ui) {
     );
     return (
       heading +
-      `<div class="language-tools"><input type="search" data-language-search aria-label="${tr("Search lessons", "جست‌وجوی جزوه‌ها")}" placeholder="${tr("Search lessons", "جست‌وجوی جزوه‌ها")}" value="${esc(ui.search || "")}"><input type="file" data-language-file accept=".md,.markdown,text/markdown,text/plain" multiple hidden></div><div class="language-lessons-list">${lessons.map((r) => `<article class="panel language-lesson-card" data-lesson-card="${r.id}"><div class="language-lesson-name"><h2 dir="auto" title="${esc(r.data.title)}">${esc(r.data.title || r.data.fileName)}</h2>${r.data.fileName ? `<small dir="auto" title="${esc(r.data.fileName)}">${esc(r.data.fileName)}</small>` : ''}</div><div class="language-row-actions">${lessonAction('read-lesson', tr('Read', 'خواندن'), r, '<path d="M12 5v15m0-15C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1Z"/>')}${lessonAction('edit-lesson', tr('Edit', 'ویرایش'), r, '<path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/>')}${lessonAction('delete', tr('Delete', 'حذف'), r, '<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v6m4-6v6"/>')}</div></article>`).join("")}</div><div class="panel language-empty" data-lessons-empty ${lessons.length ? "hidden" : ""}>${tr("No lessons yet.", "هنوز جزوه‌ای نیست.")}${langButton("import", tr("Import Markdown", "ورود Markdown"))}</div><p class="small-note" data-lessons-no-results hidden>${tr("No matching lessons.", "جزوه‌ای پیدا نشد.")}</p></section>`
+      `<div class="language-tools"><input type="search" data-language-search aria-label="${tr("Search lessons", "جست‌وجوی جزوه‌ها")}" placeholder="${tr("Search lessons", "جست‌وجوی جزوه‌ها")}" value="${esc(ui.search || "")}"><input type="file" data-language-file accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden></div><div class="language-lessons-list">${lessons.map((r) => `<article class="panel language-lesson-card" data-lesson-card="${r.id}"><div class="language-lesson-name"><h2 dir="auto" title="${esc(r.data.title)}">${esc(r.data.title || r.data.fileName)}</h2>${r.data.fileName ? `<small dir="auto" title="${esc(r.data.fileName)}">${esc(r.data.fileName)}</small>` : ''}</div><div class="language-row-actions">${lessonAction('read-lesson', tr('Read', 'خواندن'), r, '<path d="M12 5v15m0-15C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1Z"/>')}${lessonAction('edit-lesson', tr('Edit', 'ویرایش'), r, '<path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/>')}${lessonAction('delete', tr('Delete', 'حذف'), r, '<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v6m4-6v6"/>')}</div></article>`).join("")}</div><div class="panel language-empty" data-lessons-empty ${lessons.length ? "hidden" : ""}>${tr("No lessons yet.", "هنوز جزوه‌ای نیست.")}${langButton("import", tr("Import file", "ورود فایل"))}</div><p class="small-note" data-lessons-no-results hidden>${tr("No matching lessons.", "جزوه‌ای پیدا نشد.")}</p></section>`
     );
   }
   const daybar = `<div class="language-daybar">${langButton("previous-day", "‹", `aria-label="${tr("Previous day", "روز قبل")}"`, "icon-button")}${dateControl("Practice date", "language-day", date, true)}${langButton("next-day", "›", `aria-label="${tr("Next day", "روز بعد")}"`, "icon-button")}${langButton("today", tr("Today", "امروز"), "", "text-button")}</div>`;

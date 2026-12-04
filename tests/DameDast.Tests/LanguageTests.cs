@@ -67,4 +67,16 @@ public sealed class LanguageTests
         Assert.Equal(lesson, FinanceRules.Read<LanguageLesson>(saved.Data));
         Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("languageLesson", lesson with { Markdown = new string('x', 200001) })));
     }
+    [Fact]
+    public void LessonHighlightsPreserveMeaningsAndRejectInvalidMetadata()
+    {
+        var annotation = new LessonAnnotation(Guid.NewGuid(), 8, "word", "the ", " here", "واژه");
+        var lesson = new LanguageLesson("Lesson", "# Lesson\n\nthe word here", "lesson.md", [annotation]);
+        var saved = FinanceRules.Apply([], Change("languageLesson", lesson));
+        Assert.Equal(annotation, Assert.Single(FinanceRules.Read<LanguageLesson>(saved.Data).Annotations!));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("languageLesson", lesson with { Annotations = [annotation, annotation] })));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("languageLesson", lesson with { Annotations = [annotation with { Start = -1 }] })));
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("languageLesson", lesson with { Annotations = [annotation with { Meaning = new string('x', 501) }] })));
+    }
+
 }
