@@ -79,4 +79,17 @@ public sealed class LanguageTests
         Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("languageLesson", lesson with { Annotations = [annotation with { Meaning = new string('x', 501) }] })));
     }
 
+    [Fact]
+    public void EssayAndMistakesDirectionsSurviveSerialization()
+    {
+        var vocabulary = Vocabulary();
+        var essay = Essay(vocabulary.Id) with { BodyDirection = "rtl", ReviewDirection = "ltr", TitleDirection = "rtl" };
+        var saved = FinanceRules.Apply([vocabulary], Change("languageEssay", essay));
+        var read = FinanceRules.Read<LanguageEssay>(saved.Data);
+        Assert.Equal("rtl", read.BodyDirection);
+        Assert.Equal("ltr", read.ReviewDirection);
+        Assert.Equal("rtl", read.TitleDirection);
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([vocabulary], Change("languageEssay", essay with { BodyDirection = "invalid" })));
+    }
+
 }

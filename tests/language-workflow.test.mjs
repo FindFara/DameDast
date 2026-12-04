@@ -58,6 +58,7 @@ function fixture(t) {
       ];
     },
   });
+  controller.date="2026-11-26";c.today="2026-11-26";
   const field = (name) => controller.dialog.querySelector(`[name="${name}"]`);
   const type = (name, value) => {
     field(name).value = value;
@@ -76,51 +77,16 @@ function fixture(t) {
   };
 }
 
-test("saving writing opens review; review save stays yellow until Done reviewed, then edits reopen review", async (t) => {
-  const f = fixture(t),
-    ui = f.controller;
-  ui.openEssay("2026-11-26");
-  assert.equal(
-    ui.dialog.querySelector('[data-lang-action="mark-error"]'),
-    null,
-  );
-  assert.equal(
-    ui.dialog.querySelector('[data-lang-action="review-mode"]').disabled,
-    true,
-  );
-  f.type("body", "I is happy.");
-  await ui.save();
-  assert.equal(ui.dialog.open, true);
-  assert.equal(ui.active.essayMode, "review");
-  assert.equal(ui.dialog.querySelector("[data-essay-write]").hidden, true);
-  assert.equal(
-    f.c.records.find((r) => r.kind === "languageEssay").data.reviewed,
-    false,
-  );
-  assert.match(renderLanguagePage(f.c, ui), /language-day-status is-written/);
-  f.type("reviewNotes", "Use am with I. توضیح اشتباه");
-  await ui.save();
-  assert.equal(ui.dialog.open, false);
-  const saved = f.c.records.find((r) => r.kind === "languageEssay");
-  assert.equal(saved.data.reviewNotes, "Use am with I. توضیح اشتباه");
-  assert.equal(saved.data.reviewed, false);
-  ui.openEssay(saved.data.date);
-  assert.equal(ui.active.essayMode, "review");
-  assert.equal(f.field("reviewNotes").value, saved.data.reviewNotes);
-  await ui.save(true);
-  assert.equal(
-    f.c.records.find((r) => r.kind === "languageEssay").data.reviewed,
-    true,
-  );
-  assert.match(renderLanguagePage(f.c, ui), /language-day-status is-reviewed/);
-  ui.openEssay(saved.data.date);
-  ui.setEssayMode(false);
-  f.type("body", "I am happy.");
-  await ui.save();
-  assert.equal(
-    f.c.records.find((r) => r.kind === "languageEssay").data.reviewed,
-    false,
-  );
+test("writing and mistakes save independently and reopen read-only without crossing panes", async t => {
+ const f=fixture(t),ui=f.controller;
+ ui.openEssay("2026-11-26");f.type("body","I is happy.");await ui.save();assert.equal(ui.dialog.open,false);
+ let saved=f.c.records.find(r=>r.kind==='languageEssay');
+ assert.match(renderLanguagePage(f.c,ui),/language-month-day is-complete/);
+ ui.openEssay(saved.data.date,null,'review');assert.equal(ui.active.essayMode,'review');assert.equal(f.field('reviewNotes').readOnly,true);
+ ui.setReviewEditing(true);f.type('reviewNotes','Use am with I. توضیح اشتباه');await ui.save();assert.equal(ui.dialog.open,false);
+ saved=f.c.records.find(r=>r.kind==='languageEssay');assert.equal(saved.data.reviewNotes,'Use am with I. توضیح اشتباه');assert.equal(saved.data.reviewed,false);
+ ui.openEssay(saved.data.date,null,'review');await ui.save(true);assert.equal(f.c.records.find(r=>r.kind==='languageEssay').data.reviewed,true);
+ ui.openEssay(saved.data.date);await ui.action({dataset:{langAction:'edit-essay'}});f.type('body','I am happy.');await ui.save();assert.equal(ui.dialog.open,false);assert.equal(f.c.records.find(r=>r.kind==='languageEssay').data.reviewed,false);
 });
 
 test("failed review saves keep notes and drafts without completing the review", async (t) => {
@@ -129,6 +95,7 @@ test("failed review saves keep notes and drafts without completing the review", 
   ui.openEssay("2026-11-26");
   f.type("body", "I is happy.");
   await ui.save();
+  ui.openEssay("2026-11-26",null,"review");ui.setReviewEditing(true);
   f.type("reviewNotes", "Use am.");
   f.fail();
   await assert.rejects(ui.save(true), /Save failed/);

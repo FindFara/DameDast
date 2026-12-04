@@ -1,3 +1,4 @@
+import {textDirection,validDirection} from "./text-direction.js";
 import { validateReminder } from "./organizer.js";
 import { today, escapeHtml } from "./finance.js";
 
@@ -25,6 +26,7 @@ export const noteContent = (data) =>
     data.title || "",
     data.body || "",
     data.richText || "",
+    textDirection(data.bodyDirection),textDirection(data.titleDirection),
     data.noteType || "text",
     data.checklist || [],
   ]);
@@ -34,6 +36,7 @@ export function normalizeNote(data = {}) {
     title: data.title || "",
     body: data.body || "",
     richText: data.richText || "",
+    bodyDirection:textDirection(data.bodyDirection),titleDirection:textDirection(data.titleDirection),
     noteType: data.noteType || (data.checklist?.length ? "checklist" : "text"),
     checklist: (data.checklist || []).map((item) => ({
       ...item,
@@ -56,6 +59,7 @@ export const emptyNote = (data) =>
   !data.body?.trim() &&
   !(data.checklist || []).some((item) => item.text.trim());
 export function validateNote(data) {
+  if([data.bodyDirection,data.titleDirection].some(value=>value!==undefined&&!validDirection(value)))throw Error("Invalid text direction.");
   if (
     typeof data.title !== "string" ||
     typeof data.body !== "string" ||
@@ -113,6 +117,7 @@ export function noteRevision(data, savedAt = new Date().toISOString()) {
     title: data.title || "",
     body: data.body || "",
     richText: data.richText || "",
+    bodyDirection:textDirection(data.bodyDirection),titleDirection:textDirection(data.titleDirection),
     noteType: data.noteType || "text",
     checklist: structuredClone(data.checklist || []),
   };
@@ -325,8 +330,10 @@ export function sanitizeNoteHtml(html) {
         continue;
       }
       const href = child.tagName === "A" ? child.getAttribute("href") : null;
+      const direction=child.getAttribute("dir") || child.style?.direction;
       for (const attribute of [...child.attributes])
         child.removeAttribute(attribute.name);
+      if(validDirection(direction))child.setAttribute("dir",direction);
       if (href) {
         try {
           const url = new URL(href);

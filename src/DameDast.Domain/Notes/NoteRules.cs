@@ -8,6 +8,8 @@ public static class NoteRules
     public static void Validate(PersonalNote note)
     {
         ValidateText(note.Title, note.Body, note.RichText);
+        if (new[] { note.BodyDirection, note.TitleDirection }.Any(value => value is not ("auto" or "rtl" or "ltr")))
+            throw new FinanceException("Invalid text direction.");
         if (note.Drawing is null && note.WhiteboardId is null && string.IsNullOrWhiteSpace(note.Title)
             && string.IsNullOrWhiteSpace(note.Body) && !(note.Checklist?.Any(x => !string.IsNullOrWhiteSpace(x?.Text)) ?? false))
             throw new FinanceException("Add text or a checklist item before saving.");
@@ -25,6 +27,8 @@ public static class NoteRules
             foreach (var revision in history)
             {
                 ValidateText(revision.Title, revision.Body, revision.RichText);
+                if (new[] { revision.BodyDirection, revision.TitleDirection }.Any(value => value is not ("auto" or "rtl" or "ltr")))
+                    throw new FinanceException("Invalid text direction.");
                 ValidateIndent(revision.Checklist);
                 if (revision.NoteType is not ("text" or "checklist")) throw new FinanceException("Invalid note history.");
             }

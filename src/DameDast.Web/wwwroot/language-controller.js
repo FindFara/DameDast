@@ -3,6 +3,8 @@ import { closeIcon } from "./ui-icons.js";
 import { t } from "./i18n.js";
 import { today, escapeHtml as esc } from "./finance.js";
 import { shiftDay } from "./planner.js";
+import {monthOf,shiftMonth,dateInMonth,jalaliParts,updateCalendarControl} from "./calendar.js";
+import {directionShortcut,textDirection} from "./text-direction.js";
 import {
   dailyVocabulary,
   validateLanguage,
@@ -31,7 +33,11 @@ export class LanguageController {
       if (button) void this.action(button).catch((error) => this.error(error));
     });
     document.addEventListener("input", (event) => this.input(event));
+    document.addEventListener("keydown", event => { if(this.active && event.target.closest?.("[data-language-form]")) directionShortcut(event,input=>this.input({target:input})); });
     document.addEventListener("change", (event) => {
+      if(event.target.closest?.('[data-language-calendar]') && event.target.matches('[data-solar-year],[data-solar-month]')) {
+        const result=updateCalendarControl(event.target);this.date=dateInMonth(result.value,jalaliParts(this.date).day);this.callbacks.refresh();return;
+      }
       if (event.target.matches("[data-language-file]"))
         void this.importFiles([...event.target.files]).catch((error) =>
           this.error(error),
@@ -71,13 +77,18 @@ export class LanguageController {
       a.data.reviewNotes = notes;
       a.data.body = next;
       a.data.title = form.elements.title.value.trim();
+      a.data.bodyDirection=textDirection(form.elements.body.dir,"ltr");
+      a.data.reviewDirection=textDirection(form.elements.reviewNotes.dir);
+      a.data.titleDirection=textDirection(form.elements.title.dir);
     } else if (a.kind === "languageVocabulary") {
       a.data.title = form.elements.title.value.trim();
       a.data.topic = form.elements.topic.value;
       a.wordLines = form.elements.words.value;
+      a.data.titleDirection=textDirection(form.elements.title.dir);a.data.topicDirection=textDirection(form.elements.topic.dir,"ltr");a.data.wordsDirection=textDirection(form.elements.words.dir,"ltr");
     } else {
       a.data.title = form.elements.title.value.trim();
       a.data.markdown = form.elements.markdown.value;
+      a.data.titleDirection=textDirection(form.elements.title.dir);a.data.markdownDirection=textDirection(form.elements.markdown.dir);
     }
     try {
       localStorage.setItem(
@@ -145,6 +156,7 @@ export class LanguageController {
       this.callbacks.refresh();
       return;
     }
+    if(action==='language-month') {this.date=dateInMonth(shiftMonth(monthOf(this.date),Number(button.dataset.step)),jalaliParts(this.date).day);this.callbacks.refresh();return;}
     if (action === "new-lesson") {
       this.openLesson({id:crypto.randomUUID(),kind:"languageLesson",version:0,data:{title:"",markdown:"",fileName:""}}, false, button);
       return;
@@ -154,12 +166,13 @@ export class LanguageController {
       return;
     }
     if (action === "new-essay") {
-      this.openEssay(this.date, button);
+      if(!dailyVocabulary(c.records,this.date).id && !c.records.some(r=>!r.deleted && r.kind==='languageEssay' && r.data.date===this.date))this.openVocabulary(button);
+      else this.openEssay(this.date, button);
       return;
     }
     if (action === "open-essay" || action === "open-essay-errors") {
       const r = c.records.find((r) => r.id === button.dataset.id);
-      if (r) { this.openEssay(r.data.date, button); this.setEssayMode(action === "open-essay-errors"); }
+      if (r) this.openEssay(r.data.date, button, action === "open-essay-errors" ? "review" : "write");
       return;
     }
     if (action === "edit-vocabulary") {
@@ -200,11 +213,8 @@ export class LanguageController {
       }
       return;
     }
+    if(action === "edit-essay") {if(this.active?.kind==='languageEssay' && !this.saving){this.capture();this.active.essayEditing=!this.active.essayEditing;this.updateEssay();if(this.active.essayEditing)this.dialog.querySelector('[name=body]').focus();}return;}
     if (action === "edit-review") { this.setReviewEditing(!this.active?.reviewEditing); return; }
-    if (action === "write-mode" || action === "review-mode") {
-      this.setEssayMode(action === "review-mode");
-      return;
-    }
     if (action === "done-reviewed") {
       await this.save(true);
       return;
@@ -236,7 +246,7 @@ export class LanguageController {
     } catch {}
     return a;
   }
-  openEssay(date, opener) {
+  openEssay(date, opener, pane = "write") {
     const c = this.callbacks.context(),
       record = c.records.find(
         (r) => !r.deleted && r.kind === "languageEssay" && r.data.date === date,
@@ -269,6 +279,8 @@ export class LanguageController {
             reviewNotes: "",
           },
     });
+    a.essayPane=pane;
+    a.essayEditing=a.version===0;
     a.data.vocabularyId = a.vocabulary.id;
     a.data.reviewNotes ??= "";
     // Preserve any unfinished correction from the previous editor as review notes.
@@ -285,12 +297,12 @@ export class LanguageController {
     }
     this.show(
       a,
-      `<div data-essay-context><div class="language-editor-assignment"><strong dir="ltr">${esc(a.vocabulary.data.title)}</strong><div class="language-word-chips" data-editor-words></div></div><label class="field">${tr("Title", "عنوان")}<input name="title" dir="auto" maxlength="120" value="${esc(a.data.title)}"></label></div><div class="language-editor-mode" role="tablist" aria-label="${tr("Daily essay", "انشای روزانه")}">${langButton("write-mode", tr("Essay", "انشا"), 'role="tab" id="essay-writing-tab" aria-controls="essay-writing-panel"')}${langButton("review-mode", tr("Mistakes", "اشتباهات"), 'role="tab" id="essay-mistakes-tab" aria-controls="essay-mistakes-panel"')}<span data-language-count></span></div><div role="tabpanel" id="essay-writing-panel" aria-labelledby="essay-writing-tab" data-essay-write><label class="field">${tr("Essay", "انشا")}<textarea name="body" required dir="ltr" lang="en" maxlength="20000" rows="10">${esc(a.data.body)}</textarea></label></div><section role="tabpanel" id="essay-mistakes-panel" aria-labelledby="essay-mistakes-tab" data-essay-review hidden><div class="language-mistakes-card"><div class="language-mistakes-heading"><h3>${tr("Mistakes", "اشتباهات")}</h3>${langButton('edit-review',tr('Edit text','ویرایش متن'),'aria-expanded="false" aria-controls="essay-review-editor"','text-button')}</div><div class="language-reviewed-text" data-reviewed-body dir="auto"></div><div class="language-review-reading" data-review-reading dir="auto"></div><label class="field" id="essay-review-editor" data-review-editor hidden>${tr("Review notes", "توضیح اشتباهات")}<textarea name="reviewNotes" dir="auto" maxlength="5000" rows="1" readonly>${esc(a.data.reviewNotes)}</textarea></label></div></section>`,
-      tr("Daily essay", "انشای روزانه"),
+      `<div data-essay-context><div class="language-editor-assignment"><strong dir="ltr">${esc(a.vocabulary.data.title)}</strong><div class="language-word-chips" data-editor-words></div></div><label class="field" data-essay-title-editor hidden>${tr('Title','عنوان')}<input name="title" dir="${textDirection(a.data.titleDirection)}" maxlength="120" value="${esc(a.data.title)}" readonly></label></div><div class="language-editor-mode"><span data-language-count></span></div><section id="essay-writing-panel" data-essay-write><div class="language-mistakes-heading"><h3>${tr('Essay','انشا')}</h3>${langButton('edit-essay',tr('Edit text','ویرایش متن'),'','text-button')}</div><div class="language-essay-reading" data-essay-reading dir="${textDirection(a.data.bodyDirection,'ltr')}"></div><label class="field" data-essay-editor hidden>${tr('Essay','انشا')}<textarea name="body" readonly dir="${textDirection(a.data.bodyDirection,'ltr')}" lang="en" maxlength="20000" rows="1">${esc(a.data.body)}</textarea></label></section><section id="essay-mistakes-panel" data-essay-review hidden><div class="language-mistakes-card"><div class="language-mistakes-heading"><h3>${tr("Mistakes", "اشتباهات")}</h3>${langButton('edit-review',tr('Edit text','ویرایش متن'),'aria-expanded="false" aria-controls="essay-review-editor"','text-button')}</div><div class="language-reviewed-text" data-reviewed-body dir="auto"></div><div class="language-review-reading" data-review-reading dir="auto"></div><label class="field" id="essay-review-editor" data-review-editor hidden>${tr("Review notes", "توضیح اشتباهات")}<textarea name="reviewNotes" dir="${textDirection(a.data.reviewDirection)}" maxlength="5000" rows="1" readonly>${esc(a.data.reviewNotes)}</textarea></label></div></section>`,
+      pane==='review'?tr('Mistakes','اشتباهات'):tr('Essay','انشا'),
       opener,
     );
     this.updateEssay();
-    this.setEssayMode(a.version > 0 && a.essayMode !== "write");
+    this.setEssayMode(pane === "review" && a.version > 0);
   }
   openVocabulary(opener) {
     const c = this.callbacks.context(),
@@ -307,13 +319,13 @@ export class LanguageController {
       });
     this.show(
       a,
-      `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="auto" required value="${esc(a.data.title)}"></label><label class="field">${tr("Essay topic", "موضوع انشا")}<textarea name="topic" dir="ltr" maxlength="300" required>${esc(a.data.topic)}</textarea></label><label class="field">${tr("One word per line: word | meaning | example", "هر کلمه در یک خط: کلمه | معنی | مثال")}<textarea name="words" dir="ltr" rows="12" required>${esc(a.wordLines)}</textarea></label>`,
+      `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="${textDirection(a.data.titleDirection)}" required value="${esc(a.data.title)}"></label><label class="field">${tr("Essay topic", "موضوع انشا")}<textarea name="topic" dir="${textDirection(a.data.topicDirection,'ltr')}" maxlength="300" required>${esc(a.data.topic)}</textarea></label><label class="field">${tr("One word per line: word | meaning | example", "هر کلمه در یک خط: کلمه | معنی | مثال")}<textarea name="words" dir="${textDirection(a.data.wordsDirection,'ltr')}" rows="12" required>${esc(a.wordLines)}</textarea></label>`,
       tr("Daily words", "کلمات روز"),
       opener,
     );
   }
   openLesson(r, read, opener) {
-    let readingDirection = "auto";
+    let readingDirection = textDirection(r.data.markdownDirection);
     try {
       const saved = localStorage.getItem(`damedast-language-reading:${encodeURIComponent(this.callbacks.context().space)}:${r.id}`);
       if (["rtl", "ltr"].includes(saved)) readingDirection = saved;
@@ -340,7 +352,7 @@ export class LanguageController {
       a,
       read
         ? lessonReaderMarkup(r.data,readingDirection)
-        : `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="auto" required value="${esc(a.data.title)}"></label><label class="field">${tr("Text / Markdown", "متن / Markdown")}<textarea name="markdown" dir="auto" rows="16" maxlength="200000" required>${esc(a.data.markdown)}</textarea></label>`,
+        : `<label class="field">${tr("Title", "عنوان")}<input name="title" maxlength="120" dir="${textDirection(a.data.titleDirection)}" required value="${esc(a.data.title)}"></label><label class="field">${tr("Text / Markdown", "متن / Markdown")}<textarea name="markdown" dir="${textDirection(a.data.markdownDirection)}" rows="16" maxlength="200000" required>${esc(a.data.markdown)}</textarea></label>`,
       a.data.title,
       opener,
     );
@@ -361,14 +373,6 @@ export class LanguageController {
         this.active = null;
         if (this.opener?.isConnected) this.opener.focus();
         else document.querySelector(".page-toolbar-toggle")?.focus();
-      });
-      this.dialog.addEventListener("keydown", event => {
-        const tab=event.target.closest('[role="tab"][data-lang-action$="-mode"]');
-        if(!tab || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-        event.preventDefault();
-        const review=event.key==='Home'?false:event.key==='End'?true:this.active.essayMode!=='review';
-        this.setEssayMode(review && this.active.version>0);
-        this.dialog.querySelector(`[data-lang-action="${this.active.essayMode==='review'?'review':'write'}-mode"]`).focus();
       });
       this.dialog.addEventListener("cancel", (event) => {
         if (this.saving) event.preventDefault();
@@ -440,7 +444,16 @@ export class LanguageController {
     const button=this.dialog.querySelector('[data-lang-action=edit-review]');
     button.textContent=editing?tr('Read','خواندن'):tr('Edit text','ویرایش متن');
     button.setAttribute('aria-expanded',String(editing));
-    this.dialog.querySelector('button[type=submit]').hidden=a.essayMode==='review' && !editing;
+    const writing=a.essayMode==='write' && !!a.essayEditing;
+    const body=this.dialog.querySelector('[name=body]');body.readOnly=!writing;body.required=writing;
+    this.dialog.querySelector('[name=title]').readOnly=!writing;
+    this.dialog.querySelector('[data-essay-title-editor]').hidden=!writing;
+    this.dialog.querySelector('[data-essay-editor]').hidden=!writing;
+    const reading=this.dialog.querySelector('[data-essay-reading]');reading.hidden=writing;reading.textContent=a.data.body;reading.dir=textDirection(a.data.bodyDirection,'ltr');
+    this.dialog.querySelector('[data-review-reading]').dir=textDirection(a.data.reviewDirection);
+    this.dialog.querySelector('[data-lang-action=edit-essay]').textContent=writing?tr('Read','خواندن'):tr('Edit text','ویرایش متن');
+    this.dialog.querySelector('button[type=submit]').hidden=!writing && !editing;
+    if(writing){body.style.height='auto';body.style.height=Math.max(180,body.scrollHeight+2)+'px';}
     if(editing){input.style.height='auto';input.style.height=Math.max(100,input.scrollHeight+2)+'px';}
   }
   setReviewEditing(editing) {
@@ -458,19 +471,7 @@ export class LanguageController {
     this.dialog.querySelector("[name=body]").required = !review;
     this.dialog.querySelector("[data-essay-write]").hidden = review;
     this.dialog.querySelector("[data-essay-review]").hidden = !review;
-    this.dialog.querySelector('[data-lang-action="review-mode"]').disabled =
-      a.version === 0;
-    this.dialog.querySelector('[data-lang-action="done-reviewed"]').hidden =
-      !review || a.data.reviewed;
-    for (const b of this.dialog.querySelectorAll('[data-lang-action$="-mode"]'))
-      b.setAttribute(
-        "aria-pressed",
-        String((b.dataset.langAction === "review-mode") === review),
-      );
-    for (const tab of this.dialog.querySelectorAll('[role="tab"][data-lang-action$="-mode"]')) {
-      const selected=(tab.dataset.langAction==='review-mode')===review;
-      tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
-    }
+    this.dialog.querySelector('[data-lang-action="done-reviewed"]').hidden = !review || a.data.reviewed;
     this.updateEssay();
     this.capture();
   }
@@ -515,23 +516,7 @@ export class LanguageController {
         a.space,
       );
       localStorage.removeItem(a.key);
-      if (writing) {
-        a.version =
-          this.callbacks.context().records.find((r) => r.id === a.id)
-            ?.version || 0;
-        if (this.callbacks.context().space !== a.space || !a.version) {
-          this.dialog.close();
-          return;
-        }
-        this.setEssayMode(true);
-        localStorage.removeItem(a.key);
-        this.status(tr("Saved", "ذخیره شد"));
-      } else {
-        this.lessonReader?.destroy();
-        this.lessonReader = null;
-        this.active = null;
-        this.dialog.close();
-      }
+      this.lessonReader?.destroy();this.lessonReader=null;this.active=null;this.dialog.close();
     } catch (error) {
       if (doneReviewed) a.data.reviewed = false;
       throw error;
@@ -539,11 +524,7 @@ export class LanguageController {
       this.saving = false;
       for (const el of form.querySelectorAll("input,textarea,button"))
         el.disabled = false;
-      if (a.kind === "languageEssay")
-        this.dialog.querySelector('[data-lang-action="review-mode"]').disabled =
-          a.version === 0;
-      if (writing && this.dialog.open && a.essayMode === "review")
-        this.dialog.querySelector('[data-lang-action="edit-review"]').focus();
+
     }
   }
   async importFiles(files) {

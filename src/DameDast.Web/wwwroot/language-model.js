@@ -1,3 +1,4 @@
+import {validDirection} from "./text-direction.js";
 import {validateAnnotations} from "./lesson-annotations.js";
 import { validIso } from "./calendar.js";
 import { escapeHtml as esc } from "./finance.js";
@@ -110,6 +111,7 @@ const wordsValid = (words) =>
   );
 export function validateLanguage(kind, data, records = [], id = null) {
   if (!languageKinds.includes(kind)) return;
+  if(["bodyDirection","reviewDirection","titleDirection","topicDirection","wordsDirection","markdownDirection"].some(key=>data?.[key]!==undefined&&!validDirection(data[key])))throw Error("Invalid text direction.");
   if (!data || !text(data.title, 120, kind === "languageEssay"))
     throw Error("Enter a valid language title.");
   if (kind === "languageLesson") {

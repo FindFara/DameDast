@@ -105,7 +105,7 @@ test('a lesson can be written inside the app without importing a file',async t=>
   controller.openLesson(saved,true,null);assert.equal(controller.dialog.querySelector('.language-markdown strong').textContent,'important words');
 });
 
-test('daily essays separate writing and mistakes in full-screen tabs while preserving drafts',async t=>{
+test('daily essay and mistakes open independently for reading and explicit editing',async t=>{
   browser(t);
   const vocabulary={id:crypto.randomUUID(),kind:'languageVocabulary',version:1,data:{date:'2026-12-04',title:'Practice',topic:'My day',words:[{term:'happy',meaning:'خوشحال',example:''}],read:false}};
   const essay={id:crypto.randomUUID(),kind:'languageEssay',version:1,data:{date:'2026-12-04',title:'My essay',body:'I is happy.',vocabularyId:vocabulary.id,assignedWords:vocabulary.data.words,corrections:[{id:crypto.randomUUID(),start:2,end:4,original:'is',replacement:'am',explanation:'Use am with I.'}],reviewed:false,reviewNotes:'Verb agreement'}};
@@ -113,8 +113,8 @@ test('daily essays separate writing and mistakes in full-screen tabs while prese
   const controller=new LanguageController({context:()=>context,refresh(){},error(error){throw error;}});
   await controller.action({dataset:{langAction:'open-essay-errors',id:essay.id}});
   assert.ok(controller.dialog.classList.contains('language-essay-fullscreen'));
-  assert.equal(controller.dialog.querySelectorAll('[role=tab]').length,2);
-  assert.equal(controller.dialog.querySelector('[data-lang-action=review-mode]').getAttribute('aria-selected'),'true');
+  assert.equal(controller.dialog.querySelectorAll('[role=tab]').length,0);
+  assert.equal(controller.dialog.querySelector('[data-essay-review]').hidden,false);
   assert.equal(controller.dialog.querySelector('[data-essay-write]').hidden,true);
   assert.equal(controller.dialog.querySelector('[data-reviewed-body] del').textContent,'is');
   assert.equal(controller.dialog.querySelector('[data-reviewed-body] strong').textContent,'am');
@@ -128,15 +128,10 @@ test('daily essays separate writing and mistakes in full-screen tabs while prese
   assert.equal(controller.dialog.querySelector('[data-review-editor]').hidden,false);
   assert.equal(controller.dialog.querySelector('button[type=submit]').hidden,false);
   controller.dialog.querySelector('[name=reviewNotes]').value='Keep this explanation';
-  controller.setEssayMode(false);controller.dialog.querySelector('[name=body]').value='I am happy.';
-  controller.setEssayMode(true);
-  assert.equal(controller.dialog.querySelector('[name=reviewNotes]').value,'Keep this explanation');
-  assert.equal(controller.active.data.body,'I am happy.');
+  controller.input({target:controller.dialog.querySelector('[name=reviewNotes]')});
+  controller.setReviewEditing(false);
   assert.equal(controller.dialog.querySelector('[data-review-reading]').textContent,'Keep this explanation');
   assert.equal(controller.dialog.querySelector('[name=reviewNotes]').readOnly,true);
-  const tab=controller.dialog.querySelector('[data-lang-action=review-mode]');
-  tab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Home',bubbles:true}));
-  assert.equal(controller.active.essayMode,'write');
   controller.dialog.close();
   controller.openLesson(lesson,true,null);assert.equal(controller.dialog.classList.contains('language-essay-fullscreen'),false);
 });

@@ -1,3 +1,4 @@
+import {textDirection} from "./text-direction.js";
 import { escapeHtml as e } from "./finance.js";
 import { getLanguage, numberLocale } from "./i18n.js";
 import { normalizeNote, noteColors, sanitizeNoteHtml } from "./keep-model.js";
@@ -84,7 +85,7 @@ export function notesMenu(c, route, label) {
 }
 export function card(r, c, p) {
   const d = normalizeNote(r.data);
-  return `<article class="keep-card" data-note-id="${r.id}" data-color="${d.color}" tabindex="0" role="group" aria-label="${e(d.title || d.body.slice(0, 70) || tr("Note", "یادداشت"))}">${button("pin", "pin", tr(d.pinned ? "Unpin" : "Pin", d.pinned ? "برداشتن سنجاق" : "سنجاق"), `aria-pressed="${d.pinned}"`)}<div class="keep-card-content" data-k="open"><h3 dir="auto">${e(d.title)}</h3>${d.body ? `<div class="keep-card-text" dir="auto">${e(d.body)}</div>` : ""}${
+  return `<article class="keep-card" data-note-id="${r.id}" data-color="${d.color}" tabindex="0" role="group" aria-label="${e(d.title || d.body.slice(0, 70) || tr("Note", "یادداشت"))}">${button("pin", "pin", tr(d.pinned ? "Unpin" : "Pin", d.pinned ? "برداشتن سنجاق" : "سنجاق"), `aria-pressed="${d.pinned}"`)}<div class="keep-card-content" data-k="open"><h3 dir="${textDirection(d.titleDirection)}">${e(d.title)}</h3>${d.body ? `<div class="keep-card-text" dir="${textDirection(d.bodyDirection)}">${e(d.body)}</div>` : ""}${
     d.checklist.length
       ? `<ul class="keep-task-preview">${d.checklist
           .slice(0, 6)
@@ -140,7 +141,7 @@ export function toolbar(d) {
   return `<div class="keep-editor-tools">${button("color", "color", tr("Color", "رنگ"))}${button("labels", "label", tr("Labels", "برچسب‌ها"))}${button("format", "format", tr("Formatting", "قالب‌بندی"))}${button("undo", "undo", tr("Undo text", "بازگشت متن"))}${button("redo", "redo", tr("Redo text", "اجرای مجدد متن"))}${button("more", "more", tr("More", "بیشتر"), 'aria-haspopup="menu"')}<button type="button" class="keep-close" data-k="close-editor">${tr("Close", "بستن")}</button></div>`;
 }
 export function editor(d, inline = false) {
-  return `<section class="keep-editor" data-draft-id="${d.id}" data-color="${d.data.color}"><div class="keep-editor-heading"><input data-k-title maxlength="80" dir="auto" placeholder="${tr("Title (optional)", "عنوان (اختیاری)")}" aria-label="${tr("Title", "عنوان")}" value="${e(d.data.title)}"/>${button("pin", "pin", tr("Pin", "سنجاق"), `aria-pressed="${d.data.pinned}"`)}</div><div class="keep-formatbar" hidden>${[
+  return `<section class="keep-editor" data-draft-id="${d.id}" data-color="${d.data.color}"><div class="keep-editor-heading"><input data-k-title maxlength="80" dir="${textDirection(d.data.titleDirection)}" placeholder="${tr("Title (optional)", "عنوان (اختیاری)")}" aria-label="${tr("Title", "عنوان")}" value="${e(d.data.title)}"/>${button("pin", "pin", tr("Pin", "سنجاق"), `aria-pressed="${d.data.pinned}"`)}</div><div class="keep-formatbar" hidden>${[
     ["bold", "B"],
     ["italic", "I"],
     ["underline", "U"],
@@ -155,7 +156,7 @@ export function editor(d, inline = false) {
     )
     .join(
       "",
-    )}</div><div class="keep-editor-scroll"><div class="keep-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${tr("Note text", "متن یادداشت")}" data-placeholder="${tr("Take a note…", "یادداشتی بنویس…")}" dir="auto" >${d.data.richText ? sanitizeNoteHtml(d.data.richText) : e(d.data.body).replaceAll("\n", "<br>")}</div><div class="keep-editor-checklist" ${!d.data.checklist.length ? "hidden" : ""}></div></div><div class="keep-editor-chips"></div><div class="keep-save-state" aria-live="polite"></div>${toolbar(d.data)}</section>`;
+    )}</div><div class="keep-editor-scroll"><div class="keep-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${tr("Note text", "متن یادداشت")}" data-placeholder="${tr("Take a note…", "یادداشتی بنویس…")}" dir="${textDirection(d.data.bodyDirection)}" >${d.data.richText ? sanitizeNoteHtml(d.data.richText) : e(d.data.body).replaceAll("\n", "<br>")}</div><div class="keep-editor-checklist" ${!d.data.checklist.length ? "hidden" : ""}></div></div><div class="keep-editor-chips"></div><div class="keep-save-state" aria-live="polite"></div>${toolbar(d.data)}</section>`;
 }
 export function checklist(d, p) {
   return d.data.checklist.length

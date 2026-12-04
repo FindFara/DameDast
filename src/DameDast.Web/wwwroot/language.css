@@ -299,6 +299,26 @@
 .language-mistakes-card .language-reviewed-text:empty { display:none; }
 .language-review-reading { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; font-size:16px; }
 .language-mistakes-card .language-correction:last-child { border-bottom:0; }
+.language-month-calendar { max-width:900px; margin-block:18px; }
+.language-month-calendar header { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px; }
+.language-month-calendar .solar-month { display:flex; gap:6px; }
+.language-month-calendar .unified-select-trigger { min-height:34px; font-size:14px; }
+.language-month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.language-month-day { min-width:0; min-height:36px; aspect-ratio:1.6; padding:4px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:14px; }
+.language-month-day.is-complete { background:#d8f0df; color:#17532f; border-color:#72ac86; }
+.language-month-day.is-missed { background:#fbe0e4; color:#92273b; border-color:#d9919e; }
+.language-month-day.is-pending { background:var(--surface-soft); color:var(--muted); }
+.language-month-day[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:2px; }
+.language-month-day[aria-current=date] { font-weight:700; }
+.language-month-calendar footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; font-size:14px; }
+.language-day-add { min-width:44px; }
+.language-essay-halves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.language-essay-halves > section { min-width:0; padding:12px; }
+.language-essay-halves > section + section { border-inline-start:1px solid var(--border); }
+.language-essay-halves h3 { margin:0 0 10px; font-size:15px; }
+.language-essay-reading { white-space:pre-wrap; overflow-wrap:anywhere; font-size:16px; line-height:1.9; }
+.language-essay-fullscreen [name=body] { overflow:hidden; resize:none; max-height:none; }
+@media(max-width:599px) { .language-month-grid { gap:5px; }.language-month-day { aspect-ratio:1; }.language-essay-halves > section { padding:10px 6px; } }
 .language-essay-preview { white-space:pre-wrap; }
 .language-dialog.language-reader-fullscreen > form { height:100%; max-height:100dvh; }
 .language-reader-fullscreen .language-dialog-body { flex:1; }

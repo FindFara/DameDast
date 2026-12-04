@@ -1,3 +1,4 @@
+import {directionShortcut,textDirection} from './text-direction.js';
 import {contextHelp} from './context-help.js';
 import { showFeedback } from "./feedback.js";
 import { escapeHtml as e } from "./finance.js";
@@ -455,6 +456,7 @@ export class NotePageController {
       title: d.data.title,
       body: d.data.body,
       richText: d.data.richText,
+      bodyDirection:d.data.bodyDirection,titleDirection:d.data.titleDirection,
       noteType: d.data.noteType,
       checklist: d.data.checklist,
     });
@@ -859,9 +861,10 @@ export class NotePageController {
     const d = this.active;
     if (el.matches("[data-k-title],.keep-rich,[data-task-text]")) {
       this.remember(d);
-      if (el.matches("[data-k-title]")) d.data.title = el.value;
+      if (el.matches("[data-k-title]")) {d.data.title = el.value;d.data.titleDirection=textDirection(el.dir);}
       else if (el.matches(".keep-rich")) {
         d.data.richText = sanitizeNoteHtml(el.innerHTML);
+        d.data.bodyDirection=textDirection(el.dir);
         d.data.body = el.innerText.replace(/\n{3,}/g, "\n\n");
       } else {
         const item = d.data.checklist.find((x) => x.id === el.dataset.taskText);
@@ -983,6 +986,8 @@ export class NotePageController {
     if (this.active?.id !== d.id) return;
     const rich = this.editorEl.querySelector(".keep-rich");
     rich.hidden = false;
+    rich.dir=textDirection(d.data.bodyDirection);
+    this.editorEl.querySelector("[data-k-title]").dir=textDirection(d.data.titleDirection);
     rich.innerHTML = d.data.richText
       ? sanitizeNoteHtml(d.data.richText)
       : e(d.data.body).replaceAll("\n", "<br>");
@@ -1008,6 +1013,7 @@ export class NotePageController {
     this.input({ target: rich });
   }
   key(ev) {
+    if(this.active && ev.target.closest?.(".keep-editor") && directionShortcut(ev,el=>this.input({target:el})))return;
     const menu = ev.target.closest('[role="menu"]');
     if (menu && ["ArrowDown", "ArrowUp", "Home", "End"].includes(ev.key)) {
       ev.preventDefault();

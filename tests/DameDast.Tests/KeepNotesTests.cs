@@ -117,4 +117,16 @@ public sealed class KeepNotesTests
         Assert.Equal(new DateTimeOffset(2026, 3, 8, 7, 0, 0, TimeSpan.Zero), Time.At(new(2026, 3, 8), new(2, 30), "America/New_York"));
         Assert.Equal(new DateTimeOffset(2026, 11, 1, 6, 30, 0, TimeSpan.Zero), Time.At(new(2026, 11, 1), new(1, 30), "America/New_York"));
     }
+    [Fact]
+    public void TextDirectionsPersistWithoutTextChanges()
+    {
+        var note = new PersonalNote("Title", "English text", false, Today, BodyDirection: "rtl", TitleDirection: "ltr");
+        var saved = FinanceRules.Apply([], Change("note", note));
+        var read = FinanceRules.Read<PersonalNote>(saved.Data);
+        Assert.Equal("rtl", read.BodyDirection);
+        Assert.Equal("ltr", read.TitleDirection);
+        Assert.Equal("English text", read.Body);
+        Assert.Throws<FinanceException>(() => FinanceRules.Apply([], Change("note", note with { BodyDirection = "invalid" })));
+    }
+
 }

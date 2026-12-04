@@ -1,11 +1,11 @@
 namespace DameDast.Domain;
 
 public sealed record LanguageWord(string Term, string Meaning, string Example = "");
-public sealed record LanguageVocabulary(DateOnly Date, string Title, string Topic, IReadOnlyList<LanguageWord> Words, bool Read);
+public sealed record LanguageVocabulary(DateOnly Date, string Title, string Topic, IReadOnlyList<LanguageWord> Words, bool Read, string TitleDirection = "auto", string TopicDirection = "ltr", string WordsDirection = "ltr");
 public sealed record EssayCorrection(Guid Id, int? Start, int? End, string Original, string Replacement, string Explanation);
-public sealed record LanguageEssay(DateOnly Date, string Title, string Body, Guid VocabularyId, IReadOnlyList<LanguageWord> AssignedWords, IReadOnlyList<EssayCorrection> Corrections, bool Reviewed, string ReviewNotes = "");
+public sealed record LanguageEssay(DateOnly Date, string Title, string Body, Guid VocabularyId, IReadOnlyList<LanguageWord> AssignedWords, IReadOnlyList<EssayCorrection> Corrections, bool Reviewed, string ReviewNotes = "", string BodyDirection = "ltr", string ReviewDirection = "auto", string TitleDirection = "auto");
 public sealed record LessonAnnotation(Guid Id, int Start, string Text, string Prefix = "", string Suffix = "", string Meaning = "");
-public sealed record LanguageLesson(string Title, string Markdown, string FileName, IReadOnlyList<LessonAnnotation>? Annotations = null);
+public sealed record LanguageLesson(string Title, string Markdown, string FileName, IReadOnlyList<LessonAnnotation>? Annotations = null, string TitleDirection = "auto", string MarkdownDirection = "auto");
 
 public static class LanguageRules
 {
@@ -19,6 +19,8 @@ public static class LanguageRules
                 RequireText(vocabulary.Title, 120);
                 RequireText(vocabulary.Topic, 300);
                 ValidateWords(vocabulary.Words);
+                if (new[] { vocabulary.TitleDirection, vocabulary.TopicDirection, vocabulary.WordsDirection }.Any(value => value is not ("auto" or "rtl" or "ltr")))
+                    throw new FinanceException("Invalid text direction.");
                 return true;
             case "languageEssay":
                 ValidateEssay(records, change, FinanceRules.Read<LanguageEssay>(change.Data));
@@ -28,6 +30,8 @@ public static class LanguageRules
                 RequireText(lesson.Title, 120);
                 RequireText(lesson.Markdown, 200000);
                 RequireText(lesson.FileName, 200, true);
+                if (new[] { lesson.TitleDirection, lesson.MarkdownDirection }.Any(value => value is not ("auto" or "rtl" or "ltr")))
+                    throw new FinanceException("Invalid text direction.");
                 if (lesson.Annotations is { } annotations)
                 {
                     if (annotations.Count > 200 || annotations.Any(a => a is null || a.Id == Guid.Empty || a.Start < 0 || a.Start > 400000)
@@ -54,6 +58,8 @@ public static class LanguageRules
         RequireText(essay.Title, 120, true);
         RequireText(essay.Body, 20000);
         RequireText(essay.ReviewNotes, 5000, true);
+        if (new[] { essay.BodyDirection, essay.ReviewDirection, essay.TitleDirection }.Any(value => value is not ("auto" or "rtl" or "ltr")))
+            throw new FinanceException("Invalid text direction.");
         ValidateWords(essay.AssignedWords);
         var source = records.SingleOrDefault(r => !r.Deleted && r.Kind == "languageVocabulary" && r.Id == essay.VocabularyId);
         if (source is null || FinanceRules.Read<LanguageVocabulary>(source.Data).Date != essay.Date)
