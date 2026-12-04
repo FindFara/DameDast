@@ -26,7 +26,7 @@ public sealed class ReminderWorker(IServiceScopeFactory scopes, TimeProvider clo
                 logger.LogWarning(ex, "Installment reminder pass failed");
             }
 
-            await Task.Delay(TimeSpan.FromMinutes(1), clock, stoppingToken);
+            await Task.Delay(TimeSpan.FromMinutes(10), clock, stoppingToken);
         }
     }
 }
