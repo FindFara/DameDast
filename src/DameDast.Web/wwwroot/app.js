@@ -2592,7 +2592,7 @@ document.addEventListener("submit", event => {
   if (event.target.id !== "transaction-filters") return;
   event.preventDefault();
   try {
-    transactionFilters = normalizeTransactionFilters({ ...Object.fromEntries(new FormData(event.target)), sort: transactionFilters.sort });
+    transactionFilters = normalizeTransactionFilters(Object.fromEntries(new FormData(event.target)));
     render();
   } catch (error) { showError(error); }
 });
@@ -2729,10 +2729,7 @@ document.addEventListener("change", (event) => {
     if (event.target.name === "developmentFile" && !root.querySelector('[name="title"]').value)
       root.querySelector('[name="title"]').value = event.target.files[0]?.name.replace(/\.(md|markdown)$/i, "") || "";
   }
-  if (event.target.id === "transaction-sort") {
-    transactionFilters = normalizeTransactionFilters({ ...transactionFilters, sort: event.target.value });
-    render(); return;
-  }
+
 
   if(event.target.name==='allocationCategory') {
     event.target.dataset.categoryExplicit=event.target.value?'true':'false';

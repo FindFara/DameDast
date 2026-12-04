@@ -772,8 +772,24 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .payment-filter-view-options { display:flex; align-items:center; gap:6px; flex:none; }
 .payment-filter-toolbar .payment-filter-actions { display:flex; align-items:center; gap:6px; margin:0; margin-inline-start:auto; }
 .payment-filter-toolbar .payment-filter-actions[hidden] { display:none; }
+.transaction-filter-toolbar .payment-filter-actions { padding:0; }
+#transaction-filters .transaction-filter-error:empty { display:none; }
 .payment-filter-toolbar .payment-filter-actions button { min-height:34px; padding:5px 9px; font-size:11px; white-space:nowrap; }
 @media(max-width:599px) { .payment-filter-toolbar { gap:5px; }.payment-filter-view-options,.payment-filter-toolbar .payment-filter-actions { gap:4px; }.payment-filter-toolbar .payment-filter-actions button { font-size:10px; padding-inline:7px; }.payment-filter-view-options .payment-all-button { padding-inline:7px; } }
+
+@media(max-width:699px) {
+ .transaction-board .transaction-table tbody .transaction-row { grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr) 52px; align-items:center; gap:5px; padding:8px 0; min-height:44px; }
+ .transaction-board .transaction-table-compact tbody .transaction-row { grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr); }
+ .transaction-board .transaction-table .transaction-row > td { grid-column:auto; padding:0; text-align:start; white-space:nowrap; overflow:hidden; font-size:12px; }
+ .transaction-board .transaction-table .transaction-row > td::before { display:none; }
+ .transaction-board .transaction-table .transaction-row > :is(.transaction-cell-account,.transaction-cell-type,.transaction-cell-category) { display:none; }
+ .transaction-table .transaction-cell-transaction strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+ .transaction-table .transaction-cell-date { color:var(--muted); }
+ .transaction-table .transaction-cell-amount bdi { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; font-size:clamp(.65rem,calc(9rem / var(--transaction-amount-length,10)),.875rem); text-align:end; }
+ .transaction-table .transaction-cell-actions .row-actions { gap:2px; justify-content:flex-end; flex-wrap:nowrap; }
+ .transaction-table .transaction-row .icon-button { width:25px; min-width:25px; height:30px; min-height:30px; padding:4px; }
+ .transaction-table .transaction-cell-actions > .muted { display:block; overflow:hidden; text-overflow:ellipsis; font-size:10px; }
+}
 
 .budget-limits-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; direction:rtl; margin-bottom:12px; }
 .budget-limits-heading h2 { margin:0; font-size:15px; min-width:0; }
