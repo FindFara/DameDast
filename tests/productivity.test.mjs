@@ -93,7 +93,7 @@ test('habit weekday selections persist independently of old frequency targets an
   validateProductivity('habit',data,[],id());
   const html=productivityFields('habit',data);
   assert.equal((html.match(/name="habitDays"/g)||[]).length,7);
-  assert.equal((html.match(/ checked/g)||[]).length,3);
+  assert.equal((html.match(/<input[^>]*name="habitDays"[^>]* checked/g)||[]).length,3);
   assert.doesNotMatch(html,/name="weeklyTarget"/);
   for(const days of [[],[6,6,1],[7,1,3],[0,1],['6',1,3]])
     assert.throws(()=>validateProductivity('habit',{...data,days},[],id()));

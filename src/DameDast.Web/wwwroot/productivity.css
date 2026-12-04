@@ -118,6 +118,16 @@ html[dir="ltr"] .dashboard-controls .solar-month { order: -1; }
 .habit-weekday-options span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; font-size: 14px; background: var(--surface); color: var(--ink); }
 .habit-weekday-options input:checked + span { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .habit-weekday-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.habit-color-field { margin:0; padding:0; border:0; min-width:0; }
+.habit-color-field legend { margin-bottom:8px; font-size:14px; }
+.habit-color-options { display:flex; flex-wrap:wrap; gap:8px; }
+.habit-color-options label { position:relative; display:grid; place-items:center; width:44px; height:44px; cursor:pointer; }
+.habit-color-options input[type=radio] { position:absolute; width:1px; height:1px; min-width:0; min-height:0; padding:0; opacity:0; clip-path:inset(50%); }
+.habit-color-options input + span { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--routine-swatch); border:2px solid transparent; }
+.habit-color-options svg { width:20px; height:20px; padding:3px; border-radius:50%; background:#fff; color:#19291f; fill:none; stroke:currentColor; stroke-width:2.5; opacity:0; }
+.habit-color-options input:checked + span { outline:2px solid var(--routine-swatch); outline-offset:3px; border-color:var(--surface); }
+.habit-color-options input:checked + span svg { opacity:1; }
+.habit-color-options input:focus-visible + span { outline:3px solid var(--accent); outline-offset:4px; }
 .habit-schedule-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
 .habit-schedule-chips span { color: color-mix(in srgb, var(--habit-color) 70%, var(--ink)); background: color-mix(in srgb, var(--habit-color) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--habit-color) 40%, var(--border)); border-radius: 7px; padding: 4px 7px; font-size: 12px; }
 
