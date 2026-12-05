@@ -44,9 +44,9 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
             }).ToArray();
             var tgju = ReadTgjuAsync(token, cancellationToken);
             var nav = ReadNavAsync(token, cancellationToken);
-            var coinbase = ReadCoinbaseAsync(token, cancellationToken);
+            var plume = ReadPlumeTgjuAsync(token, cancellationToken);
             var stockQuotes = await Task.WhenAll(tasks);
-            var current = (await tgju).Concat(stockQuotes.OfType<MarketQuote>()).Concat(await nav).Concat(await coinbase).ToArray();
+            var current = (await tgju).Concat(stockQuotes.OfType<MarketQuote>()).Concat(await nav).Concat(await plume).GroupBy(q => q.Symbol).Select(group => group.OrderByDescending(q => q.AsOf).First()).ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             var issues = Instruments.Where(i => !current.Any(q => q.Symbol == i.Symbol))
                 .ToDictionary(i => i.Symbol, i => i.Provider == "fund-nav" ? "Official NAV unavailable" : "Provider unavailable");
@@ -79,14 +79,12 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
                         var code = instrument.Provider == "tsetmc" ? await InstrumentCodeAsync(instrument, cancellationToken) : null;
                         var url = instrument.Provider switch
                         {
-                            "coinbase" => $"https://api.exchange.coinbase.com/products/{instrument.Key}/candles?granularity=86400",
                             "tsetmc" => $"https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{code}/0",
                             _ => $"https://api.tgju.org/v1/market/indicator/summary-table-data/{instrument.Key}"
                         };
                         using var json = await ReadJsonAsync(url, cancellationToken);
                         archive = instrument.Provider switch
                         {
-                            "coinbase" => ParseCoinbaseHistory(json.RootElement),
                             "tsetmc" => ParseTsetmcHistory(json.RootElement, instrument.Divisor),
                             _ => ParseHistory(json.RootElement, instrument.Divisor, clock.UtcNow().AddDays(-35))
                         };
@@ -108,32 +106,41 @@ public sealed class MarketService(HttpClient http, IMarketSampleRepository sampl
         catch (Exception error) when (ProviderFailure(error, caller)) { return []; }
     }
 
-    private async Task<IReadOnlyList<MarketQuote>> ReadCoinbaseAsync(CancellationToken token, CancellationToken caller)
+    private async Task<IReadOnlyList<MarketQuote>> ReadPlumeTgjuAsync(CancellationToken token, CancellationToken caller)
     {
         var instrument = Instruments.Single(x => x.Symbol == "PLUME");
         try
         {
-            using var json = await ReadJsonAsync($"https://api.exchange.coinbase.com/products/{instrument.Key}/ticker", token);
-            var row = json.RootElement;
-            if (row.ValueKind != JsonValueKind.Object || !Decimal(row, "price", out var price) || price <= 0 ||
-                !row.TryGetProperty("time", out var stamp) || stamp.ValueKind != JsonValueKind.String || !stamp.TryGetDateTimeOffset(out var asOf))
-                return [];
-            return [new(instrument.Symbol, instrument.Name, price, instrument.Unit, null, asOf,
-                "Coinbase", instrument.Category, instrument.PriceKind)];
+            using var json = await ReadJsonAsync($"https://api.tgju.org/v1/market/indicator/today-table-data/{instrument.Key}?lang=fa", token);
+            var quote = ParseTgjuIntradayQuote(json.RootElement, instrument, clock.UtcNow());
+            return quote is null ? [] : [quote];
         }
         catch (Exception error) when (ProviderFailure(error, caller)) { return []; }
     }
 
-    private static IReadOnlyList<PricePoint> ParseCoinbaseHistory(JsonElement root)
+    public static MarketQuote? ParseTgjuIntradayQuote(JsonElement root, MarketInstrument instrument, DateTimeOffset now)
     {
-        if (root.ValueKind != JsonValueKind.Array) return [];
-        var points = new List<PricePoint>();
-        foreach (var row in root.EnumerateArray())
-            if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() >= 5 &&
-                row[0].ValueKind == JsonValueKind.Number && row[0].TryGetInt64(out var timestamp) &&
-                row[4].ValueKind == JsonValueKind.Number && row[4].TryGetDecimal(out var close) && close > 0)
-                points.Add(new(timestamp, close));
-        return points;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("data", out var rows) || rows.ValueKind != JsonValueKind.Array) return null;
+        var localNow = Time.ToTehran(now);
+        var day = DateOnly.FromDateTime(localNow.DateTime);
+        // The TGJU intraday endpoint returns newest-first rows with Tehran wall-clock times.
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < 2
+                || !decimal.TryParse(row[0].ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var price) || price <= 0
+                || !TimeOnly.TryParseExact(row[1].ToString(), "HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) continue;
+            var asOf = Time.TehranAt(day, time);
+            // A cached last tick can straddle midnight. Other future times are invalid.
+            if (asOf > now.AddMinutes(2))
+            {
+                if (localNow.Hour < 3 && time.Hour >= 21) asOf = Time.TehranAt(day.AddDays(-1), time);
+                else continue;
+            }
+            // Intraday row percentages describe tick changes, not a daily return.
+            return new(instrument.Symbol, instrument.Name, price / instrument.Divisor, instrument.Unit,
+                null, asOf, "TGJU", instrument.Category, instrument.PriceKind);
+        }
+        return null;
     }
 
     private async Task<IReadOnlyList<MarketQuote>> ReadNavAsync(CancellationToken token, CancellationToken caller)

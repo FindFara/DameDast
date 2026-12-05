@@ -201,13 +201,13 @@
     "nameFa": "پلوم (PLUME)",
     "glyph": "PLUME",
     "category": "crypto",
-    "key": "PLUME-USD",
+    "key": "crypto-plume",
     "unit": "USD / PLUME",
     "divisor": 1,
-    "provider": "coinbase",
+    "provider": "tgju",
     "insCode": null,
     "priceKind": "spot",
-    "sourceUrl": "https://exchange.coinbase.com/trade/PLUME-USD"
+    "sourceUrl": "https://www.tgju.org/profile/crypto-plume"
   },
   {
     "symbol": "TRX",
