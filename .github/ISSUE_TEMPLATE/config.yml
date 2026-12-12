@@ -1,0 +1,4 @@
+contact_links:
+  - name: Security report · گزارش امنیتی
+    url: https://github.com/FindFara/DameDast/blob/main/SECURITY.md
+    about: Follow the private reporting instructions for vulnerabilities or exposed credentials.

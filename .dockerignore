@@ -2,10 +2,16 @@
 **/obj
 **/data
 .env
+.env.*
+**/.env
+**/.env.*
 .git
 .openai
 .local
 src/DameDast.Web/appsettings.Development.json
+src/DameDast.Web/appsettings.*.local.json
 tests
 node_modules
 outputs
+*.zip
+!src/DameDast.Web/wwwroot/downloads/damdast-extension.zip

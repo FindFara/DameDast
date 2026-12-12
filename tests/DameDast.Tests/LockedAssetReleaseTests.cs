@@ -68,7 +68,7 @@ public sealed class LockedAssetReleaseTests
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sync", request)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sync", request)).StatusCode);
         var snapshot = await client.GetFromJsonAsync<Snapshot>("/api/finance");
-        Assert.Single(snapshot!.Records.Where(r => r.Kind == "transaction" && !r.Deleted));
+        Assert.Single(snapshot!.Records, r => r.Kind == "transaction" && !r.Deleted);
         Assert.True(FinanceRules.Read<LockedAsset>(snapshot.Records.Single(r => r.Kind == "locked").Data).Released);
     }
 

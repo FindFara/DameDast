@@ -1,0 +1,16 @@
+name: Feature request · پیشنهاد قابلیت
+description: Suggest an improvement to DameDast.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Explain the problem or workflow and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the behavior you would like to see.

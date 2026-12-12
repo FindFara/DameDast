@@ -67,7 +67,7 @@ public sealed class PlumeTgjuTests
         Assert.Equal(0.00842676m, Assert.Single(result.Quotes).Price);
         Assert.Equal("PLUME", Assert.Single(samples.Stored).Symbol);
         await service.ReadAsync(default);
-        Assert.Single(handler.Requests.Where(url => url.Contains("today-table-data/crypto-plume")));
+        Assert.Single(handler.Requests, url => url.Contains("today-table-data/crypto-plume"));
         var history = await service.HistoryAsync("PLUME", 7, default);
         Assert.Equal(0.0083m, Assert.Single(history).Price);
         Assert.Contains(handler.Requests, url => url.Contains("summary-table-data/crypto-plume"));

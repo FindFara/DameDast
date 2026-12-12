@@ -44,6 +44,8 @@ test('settings and other collection pages use the same accessible help control',
  assert.ok(settings.querySelector('[data-context-help]'));
  assert.equal(settings.querySelector('details'),null);
  assert.match(settings.querySelector('template').innerHTML,/زبان/);
- const accounts=parseHTML(renderPage({page:'accounts',space:'guest',records:[],amountsVisible:true})).document;
- assert.ok([...accounts.querySelectorAll('template')].some(e=>e.innerHTML.includes('انتقال')));
+ const assets=parseHTML(renderPage({page:'assets',space:'guest',records:[],amountsVisible:true})).document;
+ const holdings=assets.querySelector('.asset-holdings-panel');
+ assert.ok(holdings.querySelector('[data-context-help]'));
+ assert.match(holdings.querySelector('template').innerHTML,/حساب/);
 });

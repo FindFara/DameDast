@@ -34,7 +34,7 @@ test('variable locked gold is one editable overdue row and contributes to the to
  const curves={GOLD:[{timestamp:Date.parse('2026-11-28T10:00:00Z')/1000,price:100},{timestamp:Date.parse('2026-11-29T10:00:00Z')/1000,price:110}]};
  const positions=assetEntries([locked],[],market(120),now);
  assert.deepEqual(portfolioValueHistory(positions,curves,7,now).map(p=>p.valueCents),[25000n,27500n,30000n]);
- const {document}=parseHTML(assetDashboardPage({records:[locked],marketData:market(120),assetCurves:curves,space:'guest',now},helpers));
+ const {document}=parseHTML(assetDashboardPage({records:[locked],assetHoldingsTab:'locked',marketData:market(120),assetCurves:curves,space:'guest',now},helpers));
  const rows=document.querySelectorAll(`tr[data-asset-key="${locked.id}"]`);assert.equal(rows.length,1);
  assert.equal(document.querySelectorAll(`tr[data-finance-record="${locked.id}"]`).length,0);
  assert.ok(rows[0].classList.contains('locked-overdue'));assert.equal(rows[0].querySelector('[data-action="edit"]').dataset.id,locked.id);

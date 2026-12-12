@@ -22,8 +22,9 @@ public sealed class DatabaseMigrationTests
             await CreateSourceAsync(path, documentId, operationId);
             var original = await File.ReadAllBytesAsync(path);
             var counts = await SqliteImporter.ImportAsync(path, db, CancellationToken.None);
-            Assert.Equal(10, counts.Count);
-            Assert.All(counts.Values, count => Assert.Equal(1, count));
+            Assert.Equal(11, counts.Count);
+            Assert.Equal(0, counts["MarketSymbolRequests"]);
+            Assert.All(counts.Where(entry => entry.Key != "MarketSymbolRequests"), entry => Assert.Equal(1, entry.Value));
             Assert.Equal("alice", (await db.Users.SingleAsync()).Id);
             Assert.Equal("User", (await db.UserRoles.SingleAsync()).RoleName);
             var ledger = await db.Ledgers.SingleAsync();

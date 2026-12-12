@@ -80,7 +80,7 @@ test('the main table has per-record deletion, a value header with the currency u
     const html=assetDashboardPage({records,assetSnapshots:[],connectedSnapshots:[],space:'guest',now:at,assetCurves:{}},{pageHeading:()=>'',icon:()=>'<svg></svg>'});
     const table=html.slice(html.indexOf('asset-holdings-panel'));
     assert.equal((table.match(/data-action="delete"/g)||[]).length,2);
-    assert.equal((table.match(/<th[^>]*>ارزش کل \(تومان\)<\/th>/g)||[]).length,1);
+    assert.equal((table.match(/<th[^>]*><span class="asset-sort-heading">ارزش کل \(تومان\)</g)||[]).length,1);
     assert.doesNotMatch(table,/مبالغ به تومان/);
     assert.match(table,/class="positive"/);assert.match(table,/class="negative"/);assert.doesNotMatch(html,/محقق‌نشده|data-assets-view|connected-toolbar/);
     assert.doesNotMatch(html,/href="\/downloads\/damdast-extension.zip"/);

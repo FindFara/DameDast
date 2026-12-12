@@ -62,7 +62,7 @@ test('editing exposes account release, overdue rows are marked and status remain
  assert.ok(fields.querySelector('[data-locked-release-toggle]'));
  assert.ok(fields.querySelector('[data-locked-release-fields]').hasAttribute('disabled'));
  assert.equal(parseHTML(editorFields('locked',locked.data,[],null,false)).document.querySelector('[data-locked-release-toggle]'),null);
- const {document}=parseHTML(assetDashboardPage({records:[account,locked],space:'guest',now:'2026-11-30T10:00:00Z'},{pageHeading:()=>'',icon:()=>'<svg></svg>'}));
+ const {document}=parseHTML(assetDashboardPage({records:[account,locked],assetHoldingsTab:'locked',space:'guest',now:'2026-11-30T10:00:00Z'},{pageHeading:()=>'',icon:()=>'<svg></svg>'}));
  assert.ok(document.querySelector('tr.locked-overdue .locked-overdue-label'));
  assert.ok(document.querySelector('.asset-side-stack > .asset-status-slot'));
  assert.equal(document.querySelector('.asset-progress-panel'),null);

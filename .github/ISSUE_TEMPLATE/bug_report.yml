@@ -1,0 +1,22 @@
+name: Bug report · گزارش خطا
+description: Report a reproducible problem in DameDast.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues, follow [SECURITY.md](https://github.com/FindFara/DameDast/blob/main/SECURITY.md). Use sample records and remove personal or financial data from attachments.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened and how can we reproduce it?
+      description: Include the steps, the expected result, and the actual result.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include the commit or version, browser, OS, and deployment method.
+    validations:
+      required: true

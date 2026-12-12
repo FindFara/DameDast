@@ -46,7 +46,7 @@ test('account dropdown offers Google login or personal workspace/logout and esca
 
 test('settings removes OAuth setup and exposes sample data only when enabled by the server',()=>{
  const dependencies={icon:()=>'',actionButton:(action,label)=>`<button data-action="${action}">${label}</button>`,pageHeading:()=>''};
- const context={session:{authenticated:false,demoEnabled:false},space:'guest',month:'2026-11'};
+ const context={session:{authenticated:false,demoEnabled:false},space:'guest',month:'2026-11',records:[]};
  const disabled=settingsPage(context,dependencies);assert.doesNotMatch(disabled,/Google sign-in setup|google-setup|Authentication:Google|data-action="demo"/);
  assert.match(settingsPage({...context,session:{...context.session,demoEnabled:true}},dependencies),/data-action="demo"/);
 });

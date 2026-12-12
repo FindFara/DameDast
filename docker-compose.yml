@@ -9,6 +9,7 @@ services:
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       ReverseProxy__KnownProxy: 172.29.10.2
+      ReverseProxy__TrustAllProxies: 'false'
       Push__Subject: ${PUSH_SUBJECT:-}
     volumes:
       - damedast_data:/app/data

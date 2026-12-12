@@ -1,4 +1,4 @@
-# Local development and integration tests. Production uses compose.yaml.
+# Local development and integration tests. Production uses docker-compose.yml.
 services:
   postgres:
     image: postgres:17-alpine
