@@ -18,9 +18,12 @@ public sealed class FinanceRepository(IDbContextFactory<FinanceDb> factory, Time
     }
 
     public Task<Snapshot> ApplyAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
-        DatabaseWriteRetry.ExecuteAsync(() => ApplyOnceAsync(userId, changes, cancellationToken), cancellationToken);
+        DatabaseWriteRetry.ExecuteAsync(() => ApplyOnceAsync(userId, changes, false, cancellationToken), cancellationToken);
 
-    private async Task<Snapshot> ApplyOnceAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken)
+    public Task<Snapshot> RestoreAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
+        DatabaseWriteRetry.ExecuteAsync(() => ApplyOnceAsync(userId, changes, true, cancellationToken), cancellationToken);
+
+    private async Task<Snapshot> ApplyOnceAsync(string userId, IReadOnlyList<Mutation> changes, bool restoring, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -58,7 +61,9 @@ public sealed class FinanceRepository(IDbContextFactory<FinanceDb> factory, Time
                 NoteRules.ValidateTransition(previous is null ? null : FinanceRules.Read<PersonalNote>(previous.Data),
                     FinanceRules.Read<PersonalNote>(change.Data), clock.UtcNow());
             }
-            foreach (var updated in FinanceRules.ApplyWithEffects(records, change))
+            var updates = restoring ? FinanceRestoreRules.Apply(records, change) : FinanceRules.ApplyWithEffects(records, change);
+            if (updates.Count == 0) continue;
+            foreach (var updated in updates)
             {
                 records.RemoveAll(x => x.Id == updated.Id);
                 records.Add(updated);

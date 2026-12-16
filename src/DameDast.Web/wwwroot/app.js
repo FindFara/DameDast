@@ -50,6 +50,7 @@ import { preferences, savePreferences } from "./preferences.js";
 import {
   createBackup,
   readBackupFile,
+  selectBackupRecords,
   restoreBackup,
   rememberRestoredWorkspace,
   restoredWorkspaces,
@@ -209,6 +210,7 @@ let notesView = "grid";
 try { if (localStorage.getItem(scopedStorageKey("damedast-notes-view")) === "list") notesView = "list"; } catch {}
 const settingsGroupsOpen = {};
 let settingsActiveGroup = "appearance";
+let financialRestoreStatus = "";
 let themeDraft = null;
 let dashboardLayoutDraft = null;
 const noteLayout = new ResizeObserver(entries => {
@@ -246,12 +248,15 @@ const emptyState = () => ({
   snapshot: { revision: 0, records: [] },
   pending: [],
 });
-const withLock = (callback) =>
-  navigator.locks
-    ? navigator.locks.request(`damedast:${space}`, callback)
-    : callback();
+const withSpaceLock = (target, callback) =>
+  navigator.locks ? navigator.locks.request(`damedast:${target}`, callback) : callback();
+const withLock = callback => withSpaceLock(space, callback);
 const records = () => materialize(state).filter((r) => !r.deleted);
-const portfolioSnapshots = () => space==='demo'?demoPortfolio():space===accountSpace(session)?connected.snapshots:[];
+function portfolioSnapshots() {
+  if (space === "demo") return demoPortfolio();
+  if (space === accountSpace(session)) return connected.snapshots;
+  return ofKind("externalSnapshot").map(record => ({ ...record.data, recordId: record.id }));
+}
 const assetSnapshots = () => space==='demo'?demoPortfolio():[];
 function storeImportedAssets(input=null) {
   const expectedSpace=space,key=input?null:connected.key,snapshots=input||portfolioSnapshots();
@@ -287,6 +292,7 @@ const context = () => ({
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
   settingsActiveGroup,
+  financialRestoreStatus,
   themeDraft,
   dashboardLayoutDraft,
   notesView,
@@ -2562,10 +2568,12 @@ async function onAction(event) {
   if (["backup", "backup-notes", "backup-finance"].includes(action)) {
     const section = action === "backup-notes" ? "notes" : action === "backup-finance" ? "finance" : "all";
     toast("Preparing backup…");
+    const scope = section === "finance" ? currentPrimarySpace() : space;
+    if (section === "finance" && scope.startsWith("google:") && scope === space && navigator.onLine) await sync();
     const backup = await createBackup({
-      records: records(),
+      records: scope === space ? records() : materialize(await loadSpace(scope)),
       section,
-      scope: space,
+      scope,
       request: network,
       prefs: { ...preferences(), language: getLanguage(), theme: getTheme(), digits:getDigitStyle() },
     });
@@ -2579,8 +2587,11 @@ async function onAction(event) {
     localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
     await changeSpace(currentPrimarySpace());
   }
-  if (action === "restore-backup")
-    document.querySelector("#backup-import").click();
+  if (action === "restore-backup" || action === "restore-finance") {
+    const input = $("#backup-import");
+    input.dataset.finance = String(action === "restore-finance");
+    input.click();
+  }
   if (action === "migrate-guest") await migrateGuest();
   if (action === "logout") await logout();
 }
@@ -3361,6 +3372,54 @@ function updateAssetPreview() {
   target.innerHTML = `${t("Unit price")}: <bdi dir="ltr">${formatted(price)}</bdi> ${t("toman")} / ${t(instrument.unit.split("/").at(-1).trim())}<br>${t("Estimated asset value")}: <bdi dir="ltr">${formatted(value)}</bdi> ${t("toman")}`;
 }
 
+async function restoreFinancialRecords(imported, target) {
+  const assertTarget = () => {
+    if (accountReloading || currentPrimarySpace() !== target) throw Error("The backup destination changed. Choose the file again.");
+  };
+  assertTarget();
+  const server = target.startsWith("google:");
+  if (server && !navigator.onLine) throw Error("Connect to the internet to restore to the app server.");
+  if (server && target === space && (await loadSpace(target)).pending.length) await sync();
+
+  await withSpaceLock(target, async () => {
+    assertTarget();
+    const previous = await loadSpace(target);
+    let restored;
+    if (server) {
+      if (previous.pending.length) throw Error("Sync pending changes first.");
+      const response = await network("/api/finance/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": session.csrf },
+        body: JSON.stringify({ records: imported }),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        throw Error(problem?.error || "Financial backup could not be restored.");
+      }
+      restored = { snapshot: await response.json(), pending: [] };
+    } else {
+      const current = new Map(materialize(previous).map(record => [record.id.toLowerCase(), record]));
+      for (const record of imported) {
+        const id = record.id.toLowerCase(), saved = current.get(id);
+        if (saved && saved.kind !== record.kind)
+          throw Error("A backup record conflicts with a different record type.");
+        if (!saved || saved.deleted)
+          current.set(id, { ...record, version: (saved?.version || 0) + 1, deleted: false });
+      }
+      restored = { snapshot: { ...previous.snapshot, records: [...current.values()] }, pending: [] };
+    }
+    await saveSpace(target, restored);
+    if (space === target) state = restored;
+    channel?.postMessage({ space: target });
+  });
+
+  assertTarget();
+  localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
+  financialRestoreStatus = server ? "Financial backup restored to the app server." : "Financial backup restored on this device.";
+  if (space !== target) await changeSpace(target);
+  else render();
+}
+
 document
   .querySelector("#backup-import")
   .addEventListener("change", async (event) => {
@@ -3368,7 +3427,20 @@ document
       file = input.files?.[0];
     if (!file) return;
     try {
+      const financeOnly = input.dataset.finance === "true";
+      const target = currentPrimarySpace();
       const backup = await readBackupFile(file);
+      if (financeOnly || backup.section === "finance") {
+        const imported = selectBackupRecords(backup.records, "finance");
+        if (!imported.length || backup.section === "notes") throw Error("This file has no financial backup records.");
+        const destination = target.startsWith("google:") ? "App server" : "This device only";
+        notify(
+          "Restore financial backup",
+          `<p>${t("Restore destination")} <strong>${t(destination)}</strong></p><p>${money(imported.length)} ${t("records")} · ${t("Existing records are kept. Missing records are restored.")}</p>`,
+          [{ label: "Restore", className: "primary", run: () => restoreFinancialRecords(imported, target) }],
+        );
+        return;
+      }
       notify(
         "Restore a backup copy",
         `${money(backup.records.length)} ${t("records")} · ${money(backup.whiteboards?.length || 0)} ${t("canvases")} · ${t("A separate local workspace will be created. Your current records stay untouched.")}`,
@@ -3384,7 +3456,7 @@ document
               });
               rememberRestoredWorkspace(
                 restored.scope,
-                t(backup.section === "notes" ? "Notes backup" : backup.section === "finance" ? "Financial backup" : "Backup copy") +
+                t(backup.section === "notes" ? "Notes backup" : "Backup copy") +
                   " · " +
                   new Date().toLocaleDateString(
                     numberLocale(getLanguage() === "fa" ? "fa-IR" : "en-US-u-ca-persian"),
@@ -3445,11 +3517,11 @@ document.addEventListener("change", async (event) => {
     render();
   }
   if (el.matches("#storage-mode-setting") && session.authenticated) {
-    if (deviceOnly() === (el.value === "device")) return;
+    if (deviceOnly() === el.checked) return;
     if (syncPromise) await syncPromise;
     if (connected.syncPromise) await connected.syncPromise;
     localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
-    localStorage.setItem(scopedStorageKey(storageModeKey), String(el.value === "device"));
+    localStorage.setItem(scopedStorageKey(storageModeKey), String(el.checked));
     reloadAccount();
     return;
   }

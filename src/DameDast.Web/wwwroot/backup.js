@@ -53,9 +53,14 @@ const kinds = new Set([
 ]);
 export const backupSections = ["all", "notes", "finance"];
 const writingKinds = new Set(["learningSection",...exerciseKinds,developmentKind,...languageKinds,"note", "noteLabel", "reminder", "calendarEvent", "notificationRead", "bookmark", "habit", "habitLog"]);
+const financialKinds = new Set([
+  "account", "category", "transaction", "budget", "goal", "installment", "receivable",
+  "locked", "allocationPlan", "monthlyExpense", "investmentStep", "benchmarkSeries",
+  "externalSnapshot", "assetPosition", "portfolioDay", "project",
+]);
 export function selectBackupRecords(records, section = "all") {
   if (!backupSections.includes(section)) throw Error("Invalid backup section.");
-  return records.filter((r) => !r.deleted && (section === "all" || r.kind === "project" || (section === "notes" ? writingKinds.has(r.kind) : !writingKinds.has(r.kind) && r.kind !== "workbench")));
+  return records.filter((r) => !r.deleted && (section === "all" || (section === "notes" ? r.kind === "project" || writingKinds.has(r.kind) : financialKinds.has(r.kind))));
 }
 export async function latestCanvas(scope, id) {
   const key = await read("index", `${scope}:${id}`);

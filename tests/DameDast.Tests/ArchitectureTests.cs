@@ -205,6 +205,8 @@ public sealed class ArchitectureTests
         public CancellationToken LastToken { get; private set; }
 
         public Task<Snapshot> ReadAsync(string userId, CancellationToken cancellationToken) => Capture(userId, cancellationToken);
+        public Task<Snapshot> RestoreAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
         public Task<Snapshot> ApplyAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
             Capture(userId, cancellationToken);
         private Task<Snapshot> Capture(string userId, CancellationToken cancellationToken)

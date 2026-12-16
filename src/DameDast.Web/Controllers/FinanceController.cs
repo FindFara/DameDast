@@ -17,4 +17,8 @@ public sealed class FinanceController(ISender sender) : ControllerBase
     [HttpPost("sync")]
     [RequestSizeLimit(1_000_000)]
     public Task<Snapshot> Sync([FromBody] SyncRequest request, CancellationToken cancellationToken) => sender.Send(new SyncFinanceCommand(request), cancellationToken);
+    [HttpPost("finance/restore")]
+    [RequestSizeLimit(128_000_000)]
+    public Task<Snapshot> Restore([FromBody] FinanceRestoreRequest request, CancellationToken cancellationToken) =>
+        sender.Send(new RestoreFinanceCommand(request), cancellationToken);
 }

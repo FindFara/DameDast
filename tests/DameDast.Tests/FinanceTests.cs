@@ -169,6 +169,58 @@ public sealed class FinanceTests
         Assert.Empty(data!.Records);
     }
 
+    [Fact]
+    public async Task FinancialRestoreIsAuthenticatedAtomicAndRetainsExistingRecords()
+    {
+        await using var app = new TestApp();
+        using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        const string endpoint = "/api/finance/restore";
+        var wallet = FinanceRules.Apply([], Account("imported"));
+        var installmentId = Guid.NewGuid();
+        var paymentId = Guid.NewGuid();
+        var date = new DateOnly(2026, 11, 15);
+        var installment = new FinanceRecord(installmentId, "installment", 3, false,
+            JsonSerializer.SerializeToElement(new Installment("Paid installment", 100, date, true, 3,
+                Payment: new(paymentId, wallet.Id, date, "Other")), FinanceRules.Json));
+        var expense = new FinanceRecord(paymentId, "transaction", 3, false,
+            JsonSerializer.SerializeToElement(new Movement(wallet.Id, null, "expense", 100, "Other", date, "Paid installment",
+                InstallmentId: installmentId), FinanceRules.Json));
+        var backup = new FinanceRestoreRequest([expense, installment, wallet]);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(endpoint, backup)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-User", "alice");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(endpoint, backup)).StatusCode);
+        var session = await client.GetFromJsonAsync<JsonElement>("/api/session");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.GetProperty("csrf").GetString());
+
+        var prior = Account("existing");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sync", new SyncRequest([prior]))).StatusCode);
+        var response = await client.PostAsJsonAsync(endpoint, backup);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var restored = (await response.Content.ReadFromJsonAsync<Snapshot>())!;
+        Assert.Equal(4, restored.Records.Count);
+        Assert.Equal(installmentId, FinanceRules.Read<Movement>(Assert.Single(restored.Records, record => record.Id == paymentId).Data).InstallmentId);
+
+        var retry = await client.PostAsJsonAsync(endpoint, backup);
+        Assert.Equal(restored.Revision, (await retry.Content.ReadFromJsonAsync<Snapshot>())!.Revision);
+
+        var extra = FinanceRules.Apply([], Account("must roll back"));
+        var broken = expense with
+        {
+            Id = Guid.NewGuid(), Data = JsonSerializer.SerializeToElement(new Movement(Guid.NewGuid(), null, "expense", 10, "Other", date, ""), FinanceRules.Json)
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(endpoint, new FinanceRestoreRequest([extra, broken]))).StatusCode);
+        Assert.Equal(4, (await client.GetFromJsonAsync<Snapshot>("/api/finance"))!.Records.Count);
+
+        var delete = new Mutation(Guid.NewGuid(), prior.Id, "account", 1, true, JsonSerializer.SerializeToElement<object?>(null));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/sync", new SyncRequest([delete]))).StatusCode);
+        response = await client.PostAsJsonAsync(endpoint, new FinanceRestoreRequest([FinanceRules.Apply([], prior)]));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var recovered = Assert.Single((await response.Content.ReadFromJsonAsync<Snapshot>())!.Records, record => record.Id == prior.Id);
+        Assert.False(recovered.Deleted);
+        Assert.Equal(3, recovered.Version);
+    }
+
     internal sealed class TestApp(Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
     {
         private readonly PostgreSqlTestDatabase database = new();

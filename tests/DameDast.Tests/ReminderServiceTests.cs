@@ -93,6 +93,8 @@ public sealed class ReminderServiceTests
     private sealed class FinanceRepository(IReadOnlyList<FinanceRecord>? records = null) : IFinanceRepository
     {
         public Task<Snapshot> ReadAsync(string userId, CancellationToken cancellationToken) => Task.FromResult(new Snapshot(1, records ?? [new FinanceRecord(Guid.NewGuid(), "installment", 1, false, JsonSerializer.SerializeToElement(new Installment("Private loan", 12345, new DateOnly(2026, 11, 16), false, 3), FinanceRules.Json))]));
+        public Task<Snapshot> RestoreAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
         public Task<Snapshot> ApplyAsync(string userId, IReadOnlyList<Mutation> changes, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

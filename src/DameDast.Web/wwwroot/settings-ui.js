@@ -71,14 +71,22 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
  ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
  ${endGroup}${startGroup("backups", "Backups", "data-settings")}
- <div class="backup-section-options">
- ${row("Notes backup", "Includes notes, tasks, projects, habits, saved links and reminders.", button("backup-notes", "Export notes"))}
- ${row("Financial backup", "Includes accounts, transactions, installments, budgets, assets and financial plans.", button("backup-finance", "Export finances"))}
+ <div class="backup-panels">
+   <section class="backup-panel" aria-labelledby="backup-export-title">
+     <h3 id="backup-export-title">${t("Create backups")}</h3>
+     ${row("Notes backup", "Includes notes, tasks, projects, habits, saved links and reminders.", button("backup-notes", "Export notes"))}
+     ${row("Financial backup", "Includes accounts, transactions, installments, budgets, assets and financial plans.", button("backup-finance", "Export finances"))}
+     ${row("Full backup", "Includes both sections and all app preferences.", button("backup", "Export everything"))}
+   </section>
+   <section class="backup-panel" aria-labelledby="backup-restore-title">
+     <h3 id="backup-restore-title">${t("Restore backups")}</h3>
+     ${row("Financial backup", "Restores finances to the storage selected under Data and devices.", button("restore-finance", "Restore finances"))}
+     ${row("Notes or full backup", "Creates a separate local workspace from a validated backup. Your existing records are kept.", button("restore-backup", "Import backup"))}
+     ${c.financialRestoreStatus ? `<p class="small-note" role="status">${t(c.financialRestoreStatus)}</p>` : ""}
+   </section>
  </div>
- ${row("Full backup", "Includes both sections and all app preferences.", button("backup", "Export everything"))}
- ${row("Restore backup", "Creates a separate local workspace from a validated backup. Your existing records are kept.", button("restore-backup", "Import backup"))}
  ${endGroup}${startGroup("devices", "Data and devices")}
- ${c.session.authenticated ? `<div class="setting-row"><div class="setting-label"><label for="storage-mode-setting">${t("Where to save your data")}</label></div><div class="setting-control"><select id="storage-mode-setting" aria-describedby="storage-mode-help">${option("server","App server",c.deviceOnly ? "device" : "server")}${option("device","This device only",c.deviceOnly ? "device" : "server")}</select></div></div><p id="storage-mode-help" class="small-note">${t("Your server and device workspaces are separate. Switching keeps the data in each one. The device workspace is available in this browser when you sign in.")}</p>`
+ ${c.session.authenticated ? `<div class="setting-row"><div class="setting-label"><label for="storage-mode-setting">${t("Store data on this device only")}</label></div><div class="setting-control"><label class="switch-control"><input id="storage-mode-setting" type="checkbox" role="switch" ${c.deviceOnly ? "checked" : ""} aria-describedby="storage-mode-help"><span></span></label></div></div><p id="storage-mode-help" class="small-note">${t(c.deviceOnly ? "Financial data is stored in this browser." : "Financial data is stored on the app server.")} ${t("Switching opens the records saved in that location.")}</p>`
   : `<p class="small-note">${t("As a guest, your data stays in this browser. Sign in to use the app server.")}</p>`}
  <p class="small-note">${t("Refreshing keeps your data. Clearing this site's data or closing private browsing can erase your device copy.")}</p>
  ${row("Download extension", "Capture selected holdings from your financial sites.", `<a class="secondary button settings-extension-download" href="/downloads/damdast-extension.zip" download>${icon('download')}${t('Download extension')}</a>`)}
@@ -89,8 +97,8 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
    ["Where is my financial data saved?", "When you sign in, the app server is the default and lets you use the same data across devices. Choose This device only under Data and devices to keep that workspace in this browser."],
    ["When can my device data be erased?", "Refreshing or closing a regular browser window usually keeps your data. Clearing this site's data, deleting the browser profile, or closing the last private window can erase it. A browser may also clear site data when space is low."],
    ["What happens when I switch where I save?", "The server and device workspaces keep their own records. Switching opens the other workspace. Your old records stay where they were, and changes made on this device are not sent to the server."],
-   ["Can I use my data on another device?", "Sign in with the same account to open your server workspace on another device. For a device workspace, export a backup and import it on the other device."],
-   ["How do I back up or restore my data?", "In Backups, choose Export finances or Export everything. Keep the file somewhere safe. Import backup opens the file as a separate workspace."],
+   ["Can I use my data on another device?", "Sign in with the same account to open your server workspace on another device. For a device workspace, export a backup and restore it on the other device."],
+   ["How do I back up or restore my data?", "Export your backup in Backups. Restore finances uses your selected storage. Notes and full backups open in a separate workspace."],
    ["Why do I only see this month's transactions?", "Transactions opens with this month selected. Open Filters to pick other dates or clear the dates to see all transactions."],
    ["How do I change the language or calendar?", "Choose your language under Appearance and your calendar under Calendar. The transaction month follows your calendar choice."],
    ...(c.session.demoEnabled ? [["Can I try the app with sample data?", "Choose Try demo under Sample data. The demo has its own records. Exit demo to return to your workspace."]] : []),
