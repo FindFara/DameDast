@@ -23,12 +23,12 @@ test('new installations default to Persian before first paint; saved English and
   const appearance=await readFile(new URL('../src/DameDast.Web/wwwroot/appearance.js',import.meta.url),'utf8');
   for(const [saved,expected] of [[null,'fa'],['en','en'],['fa','fa']]){
     values.delete('damdast-language');if(saved)values.set('damdast-language',saved);
-    values.set('damdast-theme','dark-blue');
+    values.set('damdast-theme','nord');
     const before=new Map(values), {document}=parseHTML('<html><head></head><body></body></html>');
     runInNewContext(appearance,{URLSearchParams,localStorage:storage,document,location:{search:''},matchMedia:()=>({matches:false})});
     const locale=await import(`../src/DameDast.Web/wwwroot/i18n.js?initial=${saved}`);
     assert.equal(document.documentElement.lang,expected);assert.equal(locale.getLanguage(),expected);
-    assert.equal(document.documentElement.dataset.palette,'dark-blue');assert.deepEqual(values,before);
+    assert.equal(document.documentElement.dataset.palette,'nord');assert.deepEqual(values,before);
   }
 });
 

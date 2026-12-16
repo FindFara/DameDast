@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { themeOptions, scenicThemes, isTheme, resolveTheme } from '../src/DameDast.Web/wwwroot/themes.js';
+import { themeOptions, isTheme, resolveTheme } from '../src/DameDast.Web/wwwroot/themes.js';
 import { setTheme, getTheme, effectiveTheme, applyPreferences } from '../src/DameDast.Web/wwwroot/i18n.js';
-const custom = ['dark-green', 'dark-blue', 'gray-yellow', 'white-yellow', 'white-green', 'dracula', 'nord', 'catppuccin-mocha', 'tokyo-night', 'gruvbox'];
+const custom = ['dark-green', 'gray-yellow', 'white-yellow', 'white-green', 'dracula', 'nord', 'scene-hygge'];
+const retired = ['dark-blue', 'catppuccin-mocha', 'tokyo-night', 'gruvbox'];
 const bootstrap = fs.readFileSync(new URL('../src/DameDast.Web/wwwroot/appearance.js',import.meta.url),'utf8');
 test('all custom themes restore the same palette and light/dark behavior before and after app startup',()=>{
   assert.ok(custom.every(isTheme));
   assert.equal(isTheme('unknown'),false);
-  for(const id of [...[...themeOptions, ...scenicThemes].map(theme=>theme.id),'light','dark','dark-brown','system','unknown']) for(const dark of [false,true]){
+  for(const id of [...themeOptions.map(theme=>theme.id), ...retired, 'light','dark','dark-brown','system','unknown']) for(const dark of [false,true]){
     const root={dataset:{},style:{setProperty(){}}};
     vm.runInNewContext(bootstrap,{URLSearchParams,location:{search:''},localStorage:{getItem:key=>key==='damdast-theme'?id:null},matchMedia:()=>({matches:dark}),document:{documentElement:root}});
     const expected=resolveTheme(id,dark);
@@ -35,7 +36,11 @@ test('custom theme choices persist and apply globally while existing light/dark 
     assert.equal(document.documentElement.style.colorScheme,theme.mode);
     assert.equal(meta,theme.background);
   }
-  setTheme('unknown');assert.equal(getTheme(),'gruvbox');
+  setTheme('unknown');assert.equal(getTheme(),'scene-hygge');
+  for (const id of retired) {
+    setTheme(id);
+    assert.equal(getTheme(), 'dark-green');
+  }
   setTheme('system');assert.equal(effectiveTheme(),'dark');
 });
 const luminance=hex=>{
@@ -57,16 +62,15 @@ test('palette text, muted labels and primary buttons have readable contrast',()=
   }
 });
 
-test('theme picker shows six scenic choices in order and preserves saved solid colors',async()=>{
+test('theme picker keeps the circular choices and explicit save, with Hygge and without retired palettes',async()=>{
   const { parseHTML } = await import('linkedom');
   const { themePicker } = await import('../src/DameDast.Web/wwwroot/settings-ui.js');
   const previous = getTheme();
-  const {document}=parseHTML(themePicker('dark-blue'));
-  assert.deepEqual([...document.querySelectorAll('.theme-scenic-options input')].map(input=>input.value),scenicThemes.map(theme=>theme.id));
-  assert.equal(document.querySelectorAll('.theme-legacy-options input').length,10);
-  assert.equal(document.querySelector('input:checked').value,'dark-blue');
-  assert.ok(document.querySelector('select[name="sceneScheme"]').disabled);
-  assert.equal(document.querySelector('[data-theme-form] button[type="submit"]'),null);
+  const {document}=parseHTML(themePicker('scene-hygge'));
+  assert.equal(document.querySelectorAll('input[type="radio"]').length,7);
+  assert.equal(document.querySelector('input:checked').value,'scene-hygge');
+  assert.equal(document.querySelector('select'),null);
+  assert.ok(document.querySelector('[data-theme-form] button[type="submit"]'));
   assert.equal(getTheme(),previous);
   assert.deepEqual(themeOptions.map(t=>t.id),custom);
   assert.ok(themeOptions.every(t=>/^#[0-9a-f]{6}$/.test(t.background)&&/^#[0-9a-f]{6}$/.test(t.accent)));
@@ -78,7 +82,7 @@ test('theme picker shows six scenic choices in order and preserves saved solid c
 test('new users start with white-green even on dark devices, and saved choices remain intact',async context=>{
   const old={localStorage:globalThis.localStorage,matchMedia:globalThis.matchMedia};
   context.after(()=>{for(const [key,value] of Object.entries(old))if(value===undefined)delete globalThis[key];else globalThis[key]=value;});
-  for(const [saved,dark,expected] of [[null,true,'white-green'],[null,false,'white-green'],['',true,'white-green'],['dracula',true,'dracula'],['dark-blue',false,'dark-blue'],['white-yellow',true,'white-yellow'],['system',true,'dark-green']]){
+  for(const [saved,dark,expected] of [[null,true,'white-green'],[null,false,'white-green'],['',true,'white-green'],['dracula',true,'dracula'],['dark-blue',false,'dark-green'],['scene-hygge',false,'scene-hygge'],['white-yellow',true,'white-yellow'],['system',true,'dark-green']]){
     const writes=[];
     globalThis.localStorage={getItem:key=>key==='damdast-theme'?saved:null,setItem:(...args)=>writes.push(args)};
     globalThis.matchMedia=()=>({matches:dark});

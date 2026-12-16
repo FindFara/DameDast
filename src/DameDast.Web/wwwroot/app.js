@@ -139,7 +139,6 @@ import {
   numberLocale,
   setLanguage,
   setTheme,
-  setColorScheme,
   applyPreferences,
   effectiveTheme,
 } from "./i18n.js";
@@ -210,6 +209,7 @@ let notesView = "grid";
 try { if (localStorage.getItem(scopedStorageKey("damedast-notes-view")) === "list") notesView = "list"; } catch {}
 const settingsGroupsOpen = {};
 let settingsActiveGroup = "appearance";
+let themeDraft = null;
 let dashboardLayoutDraft = null;
 const noteLayout = new ResizeObserver(entries => {
   for (const { target } of entries) {
@@ -287,6 +287,7 @@ const context = () => ({
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
   settingsActiveGroup,
+  themeDraft,
   dashboardLayoutDraft,
   notesView,
   workbenchEditing: desk.editing,
@@ -2617,6 +2618,18 @@ document.addEventListener("submit", event => {
   void submitWeightLog(event.target);
 });
 document.addEventListener("submit", event => {
+  const form = event.target;
+  if (!form.matches("[data-theme-form]")) return;
+  event.preventDefault();
+  const selected = new FormData(form).get("themeChoice");
+  if (!isTheme(selected)) return;
+  setTheme(selected);
+  themeDraft = null;
+  form.closest("dialog")?.close();
+  render();
+  toast("Saved.");
+});
+document.addEventListener("submit", event => {
   if (!event.target.matches("[data-dashboard-layout-form]")) return;
   event.preventDefault();
   try {
@@ -2812,22 +2825,7 @@ document.addEventListener("change", (event) => {
   if(event.target.id==="digit-style-setting"){setDigitStyle(event.target.value);savePreferences({digits:event.target.value});render();formatNumericFields();return;}
   if (event.target.id === "language-setting")
     void changeLanguage(event.target.value);
-  const form = event.target.closest("[data-theme-form]");
-  if (!form) return;
-  if (event.target.name === "themeChoice" && isTheme(event.target.value)) {
-    const isLegacy = !!event.target.closest(".theme-legacy-options");
-    const dialog = form.closest("dialog");
-    setTheme(event.target.value);
-    form.elements.sceneScheme.disabled = isLegacy;
-    if (!dialog) {
-      render();
-      const picker = $("[data-theme-form]");
-      picker.querySelector(".theme-legacy-options").open = isLegacy;
-      picker.querySelector('input:checked')?.focus({ preventScroll: true });
-    }
-  } else if (event.target.name === "sceneScheme") {
-    setColorScheme(event.target.value);
-  }
+  if (event.target.name === "themeChoice" && !event.target.closest("dialog")) themeDraft = event.target.value;
 });
 document.addEventListener(
   "toggle",
@@ -2897,7 +2895,6 @@ window.addEventListener("storage", (event) => {
   }
   if(event.key==="damdast-digits"){setDigitStyle(event.newValue);render();formatNumericFields();}
   if (event.key === scopedStorageKey(storageModeKey) && session.authenticated) reloadAccount();
-  if (event.key === "damdast-scene-scheme") applyPreferences();
   if (event.key === "damdast-theme") {
     setTheme(event.newValue);
     render();

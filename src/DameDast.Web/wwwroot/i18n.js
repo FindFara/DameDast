@@ -1,4 +1,4 @@
-import { colorSchemes, isTheme, resolveTheme } from "./themes.js";
+import { isTheme, resolveTheme } from "./themes.js";
 const readPreference = (name, fallback) => {
   try {
     return globalThis.localStorage?.getItem(name) || fallback;
@@ -15,15 +15,6 @@ theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: da
 
 export const getLanguage = () => language;
 export const getTheme = () => theme;
-export function getColorScheme() {
-  const saved = readPreference("damdast-scene-scheme", "dark");
-  return colorSchemes.includes(saved) ? saved : "dark";
-}
-export function setColorScheme(value) {
-  if (!colorSchemes.includes(value)) return;
-  try { globalThis.localStorage?.setItem("damdast-scene-scheme", value); } catch {}
-  applyPreferences();
-}
 export const getDigitStyle = () => digits;
 export const getNumberLanguage = (fallback=language) => digits==='auto'?fallback:digits;
 export const numberingSystem = () => getNumberLanguage()==='fa'?'arabext':'latn';
@@ -49,7 +40,7 @@ export function setTheme(value) {
   } catch {}
   applyPreferences();
 }
-const palette = () => resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches, getColorScheme());
+const palette = () => resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches);
 export const effectiveTheme = () => palette().mode;
 export const themeBackground = () => palette().background;
 export function applyPreferences() {
@@ -79,15 +70,7 @@ const fa = {
   "Review budget": "بررسی بودجه",
   "Days of the week": "روزهای هفته",
   "Choose at least one weekday.": "حداقل یک روز هفته را انتخاب کن.",
-  "Greenery": "سبزینه",
-  "Forest lake": "دریاچهٔ جنگلی",
-  "Mountains": "کوهستان",
-  "Sakura": "شکوفه‌های شب",
-  "Sunflowers": "آفتابگردان",
   "Hygge": "کنج دنج",
-  "Color scheme": "حالت رنگ",
-  "Follow device": "مطابق دستگاه",
-  "Solid color themes": "تم‌های ساده",
   "Search components": "جست‌وجوی کامپوننت‌ها",
   "No components found": "کامپوننتی پیدا نشد",
   "Arrange components": "چیدمان کامپوننت‌ها",

@@ -2,10 +2,10 @@ import {contextHelp} from './context-help.js';
 import {learningSections} from "./development.js";
 import { notificationOptions } from "./notification-preferences.js";
 import { dashboardSettings } from "./dashboard-settings-ui.js";
-import { colorSchemes, scenicThemes, themeOptions } from "./themes.js";
+import { themeOptions } from "./themes.js";
 import {readNoteSettings} from "./keep-preferences.js";
 import { restoredWorkspaces } from "./backup.js";
-import { t, getLanguage, getTheme, getColorScheme, getDigitStyle, numberLocale } from "./i18n.js";
+import { t, getLanguage, getTheme, getDigitStyle, numberLocale } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
 import { preferences, calendarVisibilityOptions, weeklyAgendaVisibilityOptions } from "./preferences.js";
 import { holidayData } from "./holidays.js";
@@ -17,15 +17,7 @@ const row = (label, help, control) =>
 const option = (value, title, selected) =>
   `<option value="${value}" ${selected === value ? "selected" : ""}>${t(title)}</option>`;
 export function themePicker(selected = getTheme()) {
-  const scenic = scenicThemes.some(theme => theme.id === selected);
-  const tile = theme => `<label class="theme-palette-option" data-theme-preview="${theme.id}" style="--preview-bg:${theme.background};--preview-accent:${theme.accent}"><input type="radio" name="themeChoice" value="${theme.id}" ${selected === theme.id ? "checked" : ""}><span class="theme-palette-art"><span class="theme-palette-circle" aria-hidden="true"></span></span><span class="theme-palette-name">${t(theme.label)}</span></label>`;
-  return `<form class="theme-picker" data-theme-form>
-    <fieldset><legend class="sr-only">${t("Theme")}</legend>
-      <div class="theme-scenic-options">${scenicThemes.map(tile).join("")}</div>
-      <label class="theme-color-scheme">${t("Color scheme")}<select name="sceneScheme" ${scenic ? "" : "disabled"}>${colorSchemes.map((id, index) => option(id, ["Follow device", "Light", "Dark"][index], getColorScheme())).join("")}</select></label>
-      <details class="theme-legacy-options"><summary>${t("Solid color themes")}</summary><div class="theme-palette-options">${themeOptions.map(tile).join("")}</div></details>
-    </fieldset>
-  </form>`;
+  return `<form class="theme-picker" data-theme-form><fieldset><legend>${t("Theme")}</legend><div class="theme-palette-options">${themeOptions.map(theme => `<label class="theme-palette-option" style="--preview-bg:${theme.background};--preview-accent:${theme.accent}"><input type="radio" name="themeChoice" value="${theme.id}" ${selected === theme.id ? "checked" : ""} required><span class="theme-palette-circle" aria-hidden="true"></span><span class="theme-palette-name">${t(theme.label)}</span></label>`).join("")}</div></fieldset><div class="theme-picker-actions"><button type="submit" class="primary">${t("Save")}</button></div></form>`;
 }
 export function passwordFormMarkup(setup) {
   return `<form class="account-password-form" data-account-password="${setup ? "setup" : "login"}" method="post">
@@ -51,7 +43,7 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${startGroup("appearance", "Appearance")}
  ${row("Language", "Changes the app language and reading direction.", `<select id="language-setting" aria-label="${t("Language")}">${option("en", "English", getLanguage())}${option("fa", getLanguage() === "en" ? "Fa" : "فارسی", getLanguage())}</select>`)}
  ${row("Number display", "Choose Persian or English digits independently of the app language.", `<select id="digit-style-setting" aria-label="${t('Number display')}">${option('auto','Follow app language',getDigitStyle())}${option('fa','Persian digits',getDigitStyle())}${option('en','English digits',getDigitStyle())}</select>`)}
- <div class="setting-row theme-setting-row"><div class="setting-label"><label>${t("Theme")}</label></div><div class="setting-control">${themePicker()}</div></div>
+ <div class="setting-row theme-setting-row"><div class="setting-label"><label>${t("Theme")}</label></div><div class="setting-control">${themePicker(c.themeDraft || getTheme())}</div></div>
 
  ${endGroup}${startGroup("dashboard", "Dashboard layout")}
  ${dashboardSettings(c.dashboardLayoutDraft || p.dashboardLayout, !!c.dashboardLayoutDraft, icon)}
