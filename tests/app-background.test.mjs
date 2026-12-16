@@ -18,11 +18,12 @@ test('retired background overrides are ignored without changing other preference
  assert.equal(imported.weekStart,1);assert.equal('mainBackground' in imported,false);
  assert.ok(![...values.values()].some(value=>value.includes('mainBackground')));
 });
-test('settings provide theme choices and Save without a custom background picker or reset control',()=>{
+test('settings display six photo themes with the existing palettes under solid colors',()=>{
  const html=renderPage({page:'settings',records:[],space:'guest',session:{authenticated:false},settingsGroupsOpen:{appearance:true}});
  assert.doesNotMatch(html,/app-background-setting|reset-app-background|type="color"/);
  assert.match(html,/data-theme-form/);
- assert.equal((html.match(/name="themeChoice"/g)||[]).length,10);
+ assert.equal((html.match(/data-theme-preview="scene-/g)||[]).length,6);
+ assert.match(html,/class="theme-legacy-options"/);
 });
 test('legacy desk background metadata never creates a separate workbench background',()=>{
  const layout=defaultWorkbench();layout.background='#ffdf00';

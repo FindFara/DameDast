@@ -3,6 +3,16 @@ import {amountText} from './privacy.js';
 import { money, dateText } from "./finance.js";
 import { t } from "./i18n.js";
 import { plainNumeric } from "./number-inputs.js";
+import { monthBounds, monthOf } from "./calendar.js";
+import { shiftDay, shiftCalendarMonth } from "./planner.js";
+
+export function thisMonthTransactionFilters(date, calendar) {
+  const start = date.slice(0, 7) + "-01";
+  const range = calendar === "gregory"
+    ? { start, end: shiftCalendarMonth(start, 1, calendar) }
+    : monthBounds(monthOf(date));
+  return { dateFrom: range.start, dateTo: shiftDay(range.end, -1) };
+}
 
 export function normalizeTransactionFilters(values = {}) {
   const filters = Object.fromEntries(["search", "type", "group", "minAmount", "maxAmount", "dateFrom", "dateTo"].map(key => [key, String(values[key] || "").trim()]));

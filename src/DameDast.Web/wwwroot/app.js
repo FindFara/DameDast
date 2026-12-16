@@ -32,11 +32,11 @@ import {validateNote,checkLabelName} from "./keep-model.js";
 import { validateProductivity, habitLogId } from "./productivity.js";
 import { searchResults } from "./productivity-ui.js";
 import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
-import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace } from "./account-scope.js";
+import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace, primarySpace } from "./account-scope.js";
 import { parseCardNumber } from "./account-card-number.js";
 import { ProfileMenu } from "./profile-menu.js";
-import { passwordFormMarkup } from "./settings-ui.js";
-import { filterTransactions, normalizeTransactionFilters } from "./transaction-board.js";
+import { passwordFormMarkup, themePicker } from "./settings-ui.js";
+import { filterTransactions, normalizeTransactionFilters, thisMonthTransactionFilters } from "./transaction-board.js";
 import { migrateLegacyPreferences } from "./legacy-storage.js";
 import { readPins, togglePin, savePins } from "./nav-pins.js";
 import "./select-sheet.js";
@@ -139,6 +139,7 @@ import {
   numberLocale,
   setLanguage,
   setTheme,
+  setColorScheme,
   applyPreferences,
   effectiveTheme,
 } from "./i18n.js";
@@ -190,7 +191,11 @@ let selectedMonth = monthOf(today()),
   filter = "",
   typeFilter = "",
   flowPeriod = "monthly";
-let transactionFilters = {};
+let transactionFilters = null;
+const activeTransactionFilters = () => transactionFilters ?? thisMonthTransactionFilters(today(), preferences().calendar);
+const storageModeKey = "damedast-device-workspace";
+const deviceOnly = () => localStorage.getItem(scopedStorageKey(storageModeKey)) === "true";
+const currentPrimarySpace = () => primarySpace(session, deviceOnly());
 let transactionFiltersOpen = false;
 let refreshInProgress = false;
 let notificationsHtml = "";
@@ -205,7 +210,6 @@ let notesView = "grid";
 try { if (localStorage.getItem(scopedStorageKey("damedast-notes-view")) === "list") notesView = "list"; } catch {}
 const settingsGroupsOpen = {};
 let settingsActiveGroup = "appearance";
-let themeDraft = null;
 let dashboardLayoutDraft = null;
 const noteLayout = new ResizeObserver(entries => {
   for (const { target } of entries) {
@@ -283,7 +287,6 @@ const context = () => ({
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
   settingsActiveGroup,
-  themeDraft,
   dashboardLayoutDraft,
   notesView,
   workbenchEditing: desk.editing,
@@ -307,7 +310,9 @@ const context = () => ({
   financeType: financeFilters[page] || "all",
   assetImportDraft:assetImportDraft?.space===space?assetImportDraft:null,
   paymentFilters, paymentPage, paymentFilterOpen, paymentAll,
-  transactionFilters,
+  transactionFilters: activeTransactionFilters(),
+  transactionThisMonth: transactionFilters === null,
+  deviceOnly: deviceOnly(),
   transactionFiltersOpen,
   refreshInProgress,
   flowPeriod,
@@ -1165,7 +1170,7 @@ async function submitEditor(event) {
 }
 async function sync() {
   if (syncPromise) return syncPromise;
-  if (!space.startsWith("google:") || !navigator.onLine) return;
+  if (accountReloading || deviceOnly() || !space.startsWith("google:") || !navigator.onLine) return;
   syncPromise = withLock(async () => {
     state = await loadSpace(space);
     updateStatus("Syncing");
@@ -1511,7 +1516,7 @@ function exportCsv() {
       "To account",
       "Amount (toman)",
     ].map(t),
-    ...filterTransactions(records(), transactionFilters, r => {
+    ...filterTransactions(records(), activeTransactionFilters(), r => {
       const category = categoryInfo(records(), categories, r.data.category);
       return `${r.data.note || ""} ${category.builtin ? t(category.name) : category.name} ${name(r.data.accountId)}`;
     })
@@ -1557,7 +1562,7 @@ function updatePushLanguage() {
 }
 async function syncPushPreferences() {
   if (
-    !session.authenticated ||
+    !session.authenticated || deviceOnly() ||
     !("serviceWorker" in navigator) ||
     !navigator.onLine
   )
@@ -1752,22 +1757,28 @@ async function migrateGuest() {
 }
 async function logout() {
   const accountKey = accountSpace(session);
-  const hasPending =
-    (await loadSpace(accountKey)).pending.length ||
-    (connected.session.userId === session.userId &&
-      connected.state.pending.length);
+  const portfolioKey = `portfolio:${session.userId}`;
+  const hasCloudPending = async () =>
+    (await loadSpace(accountKey)).pending.length || (await loadSpace(portfolioKey)).pending.length;
+  const hasPending = await hasCloudPending();
   notify(
     "Sign out?",
     t(
       hasPending
         ? "Sync pending changes first."
-        : "The local copy will be cleared.",
+        : deviceOnly() ? "Your device workspace will be available when you sign in again." : "The local copy will be cleared.",
     ),
     hasPending
       ? [
           {
-            label: "Sync",
+            label: deviceOnly() ? "Data and devices" : "Sync",
             run: async () => {
+              if (deviceOnly()) {
+                settingsActiveGroup = "devices";
+                location.hash = "settings";
+                render();
+                return;
+              }
               await sync();
               await connected.sync();
             },
@@ -1775,12 +1786,12 @@ async function logout() {
         ]
       : [
           {
-            label: "Sign out and clear",
+            label: deviceOnly() ? "Sign out" : "Sign out and clear",
             className: "danger",
             run: async () => {
               if (syncPromise) await syncPromise;
               if (connected.syncPromise) await connected.syncPromise;
-              if ((await loadSpace(accountKey)).pending.length || connected.state.pending.length) throw Error("Sync pending changes first.");
+              if (await hasCloudPending()) throw Error("Sync pending changes first.");
               if (session.pushConfigured) await removeDevicePush();
               const response = await network("/auth/logout", {
                 method: "POST",
@@ -1788,7 +1799,8 @@ async function logout() {
               });
               if (!response.ok) throw Error("Server unavailable.");
               await connected.clearLocal();
-              await saveSpace(`google:${session.userId}`, emptyState());
+              await saveSpace(portfolioKey, emptyState());
+              await saveSpace(accountKey, emptyState());
               localStorage.removeItem("damedast-last-user");
               channel?.postMessage({ logout: session.userId });
               session = {
@@ -2065,6 +2077,8 @@ async function onAction(event) {
     else { const lesson = ofKind("languageLesson").find(r => r.id === record.data.resourceId); if (lesson) language.openLesson(lesson, true, element); }
     return;
   }
+  if (action === "theme-gallery") { openThemeGallery(); return; }
+  if (action === "transaction-this-month") { transactionFilters = null; render(); return; }
   if (action === "transaction-filters-toggle") { transactionFiltersOpen = !transactionFiltersOpen; render(); return; }
   if (action === "notifications-refresh") { await refreshWorkspace(); return; }
   if (action === "workspace-search") { openWorkspaceSearch(); return; }
@@ -2283,7 +2297,7 @@ async function onAction(event) {
     return;
   }
 
-  if (action === "connected-legacy") {
+  if (action === "connected-legacy" && !deviceOnly()) {
     const response = await network("/api/portfolio/legacy");
     if (!response.ok) throw Error("Server unavailable.");
     const snapshot = await response.json();
@@ -2316,7 +2330,7 @@ async function onAction(event) {
       JSON.stringify(
         {
           format: BUNDLE,
-          snapshots: space === "demo" ? demoPortfolio() : connected.snapshots,
+          snapshots: portfolioSnapshots(),
         },
         null,
         2,
@@ -2537,10 +2551,7 @@ async function onAction(event) {
         },
       },
     ]);
-  if (action === "leave-demo")
-    await changeSpace(
-      session.authenticated ? `google:${session.userId}` : "guest",
-    );
+  if (action === "leave-demo") await changeSpace(currentPrimarySpace());
   if (action === "google") googleLogin();
   if (action === "password-login") openPasswordForm(false);
   if (action === "password-setup") openPasswordForm(true);
@@ -2565,7 +2576,7 @@ async function onAction(event) {
   }
   if (action === "workspace-google") {
     localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
-    await changeSpace(`google:${session.userId}`);
+    await changeSpace(currentPrimarySpace());
   }
   if (action === "restore-backup")
     document.querySelector("#backup-import").click();
@@ -2598,22 +2609,12 @@ document.addEventListener("submit", event => {
 });
 document.addEventListener("reset", event => {
   if (event.target.id !== "transaction-filters") return;
-  event.preventDefault(); transactionFilters = { sort: transactionFilters.sort }; render();
+  event.preventDefault(); transactionFilters = { sort: activeTransactionFilters().sort }; render();
 });
 document.addEventListener("submit", event => {
   if (!event.target.matches("[data-weight-log-form]")) return;
   event.preventDefault();
   void submitWeightLog(event.target);
-});
-document.addEventListener("submit", event => {
-  if (!event.target.matches("[data-theme-form]")) return;
-  event.preventDefault();
-  const selected = new FormData(event.target).get("themeChoice");
-  if (!isTheme(selected)) return;
-  setTheme(selected);
-  themeDraft = null;
-  render();
-  toast("Saved.");
 });
 document.addEventListener("submit", event => {
   if (!event.target.matches("[data-dashboard-layout-form]")) return;
@@ -2645,11 +2646,14 @@ $("#editor-form").addEventListener("input", (event) => {
 $("#cancel-button").onclick = () => $("#editor").close();
 $("#google-button").onclick = googleLogin;
 $("#sync-button").onclick = () => void refreshWorkspace();
-$("#theme-button").onclick = () => {
-  settingsActiveGroup = "appearance";
-  location.hash = "settings";
-  render();
-};
+function openThemeGallery() {
+  const dialog = $("#theme-gallery");
+  if (dialog.open) return;
+  dialog.innerHTML = `<div class="dialog-heading"><h2 id="theme-gallery-title">${t("Theme")}</h2><button class="icon-button" type="button" aria-label="${t("Close")}">${closeIcon}</button></div>${themePicker()}`;
+  dialog.querySelector("button").onclick = () => dialog.close();
+  dialog.showModal();
+}
+$("#theme-button").onclick = openThemeGallery;
 
 document.addEventListener("change", (event) => {
   if(event.target.matches('[data-import-row],[data-import-all]')){
@@ -2808,7 +2812,22 @@ document.addEventListener("change", (event) => {
   if(event.target.id==="digit-style-setting"){setDigitStyle(event.target.value);savePreferences({digits:event.target.value});render();formatNumericFields();return;}
   if (event.target.id === "language-setting")
     void changeLanguage(event.target.value);
-  if (event.target.name === "themeChoice") themeDraft = event.target.value;
+  const form = event.target.closest("[data-theme-form]");
+  if (!form) return;
+  if (event.target.name === "themeChoice" && isTheme(event.target.value)) {
+    const isLegacy = !!event.target.closest(".theme-legacy-options");
+    const dialog = form.closest("dialog");
+    setTheme(event.target.value);
+    form.elements.sceneScheme.disabled = isLegacy;
+    if (!dialog) {
+      render();
+      const picker = $("[data-theme-form]");
+      picker.querySelector(".theme-legacy-options").open = isLegacy;
+      picker.querySelector('input:checked')?.focus({ preventScroll: true });
+    }
+  } else if (event.target.name === "sceneScheme") {
+    setColorScheme(event.target.value);
+  }
 });
 document.addEventListener(
   "toggle",
@@ -2869,7 +2888,7 @@ window.addEventListener("offline", () => {
   renderIfMarketVisible();
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (getTheme() === "system") render();
+  applyPreferences();
 });
 window.addEventListener("storage", (event) => {
   if (event.key === "damdast-language") {
@@ -2877,6 +2896,8 @@ window.addEventListener("storage", (event) => {
     render();
   }
   if(event.key==="damdast-digits"){setDigitStyle(event.newValue);render();formatNumericFields();}
+  if (event.key === scopedStorageKey(storageModeKey) && session.authenticated) reloadAccount();
+  if (event.key === "damdast-scene-scheme") applyPreferences();
   if (event.key === "damdast-theme") {
     setTheme(event.newValue);
     render();
@@ -2904,7 +2925,7 @@ document.addEventListener("visibilitychange", () => {
 });
 setInterval(() => {
   if (ready && document.visibilityState === "visible") void sync();
-  if (ready && document.visibilityState === "visible" && space !== "demo")
+  if (ready && document.visibilityState === "visible" && space !== "demo" && !deviceOnly())
     void connected.sync();
 }, 30000);
 setInterval(() => {
@@ -2946,7 +2967,7 @@ async function boot() {
     localStorage.removeItem("damdast-portfolio-user");
     navPins = readPins(pinnablePages);
     notesView = localStorage.getItem(scopedStorageKey("damedast-notes-view")) === "list" ? "list" : "grid";
-    space = initialSpace(session, localStorage.getItem(scopedStorageKey("damdast-active-local-workspace")), restoredWorkspaces(), new URLSearchParams(location.search).has("demo"));
+    space = initialSpace(session, localStorage.getItem(scopedStorageKey("damdast-active-local-workspace")), restoredWorkspaces(), new URLSearchParams(location.search).has("demo"), deviceOnly());
     if (space !== "demo" && new URLSearchParams(location.search).has("demo")) {
       const url = new URL(location.href); url.searchParams.delete("demo"); history.replaceState(null,"",url.pathname+url.search+url.hash);
     }
@@ -2965,7 +2986,7 @@ async function boot() {
     } catch {}
     ready = true;
     render();
-    void connected.initialize(session).catch(() => {});
+    if (!deviceOnly()) void connected.initialize(session).catch(() => {});
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").then(() => syncNotificationPreferences()).catch(() => {});
     void sync();
@@ -3275,7 +3296,7 @@ async function loadAssetHistory() {
   const positions=assetEntries(records(),assetSnapshots(),marketData,now);
   const missing=missingPortfolioDates(records(),positions,period,now);
   const fetchPeriod=period===1||!missing.length?1:period;
-  const symbols=portfolioHistorySymbols(positions);
+  const symbols=deviceOnly() ? [] : portfolioHistorySymbols(positions);
   assetCurves={};assetHistoryLoading=symbols.length>0;render();
   const curves={};
   try {
@@ -3426,12 +3447,21 @@ document.addEventListener("change", async (event) => {
     });
     render();
   }
+  if (el.matches("#storage-mode-setting") && session.authenticated) {
+    if (deviceOnly() === (el.value === "device")) return;
+    if (syncPromise) await syncPromise;
+    if (connected.syncPromise) await connected.syncPromise;
+    localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
+    localStorage.setItem(scopedStorageKey(storageModeKey), String(el.value === "device"));
+    reloadAccount();
+    return;
+  }
   if (el.matches("#workspace-setting")) {
     if (el.value === "google")
       localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
     else localStorage.setItem(scopedStorageKey("damdast-active-local-workspace"), el.value);
     await changeSpace(
-      el.value === "google" ? `google:${session.userId}` : el.value,
+      el.value === "google" ? currentPrimarySpace() : el.value,
     );
   }
 });

@@ -1,4 +1,4 @@
-import { isTheme, resolveTheme } from "./themes.js";
+import { colorSchemes, isTheme, resolveTheme } from "./themes.js";
 const readPreference = (name, fallback) => {
   try {
     return globalThis.localStorage?.getItem(name) || fallback;
@@ -15,6 +15,15 @@ theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: da
 
 export const getLanguage = () => language;
 export const getTheme = () => theme;
+export function getColorScheme() {
+  const saved = readPreference("damdast-scene-scheme", "dark");
+  return colorSchemes.includes(saved) ? saved : "dark";
+}
+export function setColorScheme(value) {
+  if (!colorSchemes.includes(value)) return;
+  try { globalThis.localStorage?.setItem("damdast-scene-scheme", value); } catch {}
+  applyPreferences();
+}
 export const getDigitStyle = () => digits;
 export const getNumberLanguage = (fallback=language) => digits==='auto'?fallback:digits;
 export const numberingSystem = () => getNumberLanguage()==='fa'?'arabext':'latn';
@@ -40,7 +49,7 @@ export function setTheme(value) {
   } catch {}
   applyPreferences();
 }
-const palette = () => resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches);
+const palette = () => resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches, getColorScheme());
 export const effectiveTheme = () => palette().mode;
 export const themeBackground = () => palette().background;
 export function applyPreferences() {
@@ -70,6 +79,21 @@ const fa = {
   "Review budget": "بررسی بودجه",
   "Days of the week": "روزهای هفته",
   "Choose at least one weekday.": "حداقل یک روز هفته را انتخاب کن.",
+  "Greenery": "سبزینه",
+  "Forest lake": "دریاچهٔ جنگلی",
+  "Mountains": "کوهستان",
+  "Sakura": "شکوفه‌های شب",
+  "Sunflowers": "آفتابگردان",
+  "Hygge": "کنج دنج",
+  "Color scheme": "حالت رنگ",
+  "Follow device": "مطابق دستگاه",
+  "Solid color themes": "تم‌های ساده",
+  "Search components": "جست‌وجوی کامپوننت‌ها",
+  "No components found": "کامپوننتی پیدا نشد",
+  "Arrange components": "چیدمان کامپوننت‌ها",
+  "Drag the handle to move a component. Pull its edge to resize it.": "دستگیرهٔ کامپوننت را برای جابه‌جایی بکشید. برای تغییر اندازه، لبهٔ آن را بکشید.",
+  "Remove this component?": "این کامپوننت حذف شود؟",
+  "This removes the component from your workbench. Its records stay in the app.": "کامپوننت از میزکار حذف می‌شود و اطلاعاتش در برنامه می‌ماند.",
   "Dark & pastel green": "دارک سبز پاستیلی",
   "Matte dark & blue": "دارک مات آبی",
   "White & pastel yellow": "سفید زرد پاستیلی",
@@ -1178,6 +1202,31 @@ Object.assign(fa, { Open: "باز کردن" });
 Object.assign(fa,{
   "Appearance": "ظاهر",
   "Data and devices": "داده‌ها و دستگاه‌ها",
+  "Frequently asked questions": "سؤالات متداول",
+  "Your device workspace will be available when you sign in again.": "با ورود دوباره در همین مرورگر، می‌توانید فضای کاری روی دستگاه را باز کنید.",
+  "Where to save your data": "محل نگهداری داده‌ها",
+  "App server": "سرور برنامه",
+  "This device only": "فقط روی این دستگاه",
+  "Sign in to access your workspace. Choose where to store it under Data and devices.": "برای دسترسی به فضای کاری وارد شوید. محل نگهداری آن را در بخش «داده‌ها و دستگاه‌ها» انتخاب کنید.",
+  "Your server and device workspaces are separate. Switching keeps the data in each one. The device workspace is available in this browser when you sign in.": "فضای ذخیرهٔ سرور و دستگاه جدا هستند. با تغییر گزینه، اطلاعات هر فضا سر جای خودش می‌ماند. برای باز کردن فضای دستگاه، در همین مرورگر وارد حساب شوید.",
+  "As a guest, your data stays in this browser. Sign in to use the app server.": "در حالت مهمان، اطلاعات در همین مرورگر می‌ماند. برای استفاده از سرور برنامه وارد حساب شوید.",
+  "Refreshing keeps your data. Clearing this site's data or closing private browsing can erase your device copy.": "با تازه‌کردن صفحه، اطلاعات می‌ماند. پاک کردن داده‌های سایت یا بستن پنجره‌های مرور خصوصی می‌تواند اطلاعات روی این دستگاه را پاک کند.",
+  "Where is my financial data saved?": "اطلاعات مالی من کجا ذخیره می‌شود؟",
+  "When you sign in, the app server is the default and lets you use the same data across devices. Choose This device only under Data and devices to keep that workspace in this browser.": "پس از ورود، سرور برنامه گزینهٔ پیش‌فرض است و می‌توانید اطلاعاتتان را روی دستگاه‌های دیگر هم ببینید. برای نگه داشتن اطلاعات در همین مرورگر، در «داده‌ها و دستگاه‌ها» گزینهٔ «فقط روی این دستگاه» را انتخاب کنید.",
+  "When can my device data be erased?": "اطلاعات روی دستگاه چه وقت پاک می‌شود؟",
+  "Refreshing or closing a regular browser window usually keeps your data. Clearing this site's data, deleting the browser profile, or closing the last private window can erase it. A browser may also clear site data when space is low.": "با تازه‌کردن صفحه یا بستن پنجرهٔ عادی مرورگر، اطلاعات معمولاً می‌ماند. پاک کردن داده‌های سایت، حذف پروفایل مرورگر یا بستن آخرین پنجرهٔ خصوصی می‌تواند اطلاعات را پاک کند. بعضی مرورگرها هنگام کمبود فضا هم ممکن است داده‌های سایت را پاک کنند.",
+  "What happens when I switch where I save?": "با تغییر محل ذخیره چه می‌شود؟",
+  "The server and device workspaces keep their own records. Switching opens the other workspace. Your old records stay where they were, and changes made on this device are not sent to the server.": "سرور و دستگاه هر کدام اطلاعات خودشان را دارند. با تغییر گزینه، فضای دیگر باز می‌شود. اطلاعات قبلی سر جایش می‌ماند و تغییرات فضای دستگاه به سرور فرستاده نمی‌شود.",
+  "Can I use my data on another device?": "می‌توانم اطلاعاتم را روی دستگاه دیگری ببینم؟",
+  "Sign in with the same account to open your server workspace on another device. For a device workspace, export a backup and import it on the other device.": "برای دیدن اطلاعات سرور، روی دستگاه دیگر با همان حساب وارد شوید. برای انتقال اطلاعات روی دستگاه، فایل پشتیبان بگیرید و آن را روی دستگاه دیگر وارد کنید.",
+  "How do I back up or restore my data?": "چطور پشتیبان بگیرم یا اطلاعاتم را بازیابی کنم؟",
+  "In Backups, choose Export finances or Export everything. Keep the file somewhere safe. Import backup opens the file as a separate workspace.": "در بخش پشتیبان‌گیری، «خروجی اطلاعات مالی» یا «خروجی همه اطلاعات» را انتخاب کنید و فایل را در جای امن نگه دارید. با وارد کردن فایل پشتیبان، اطلاعات در یک فضای کاری جدا باز می‌شود.",
+  "How do I change the language or calendar?": "چطور زبان یا تقویم را تغییر بدهم؟",
+  "Choose your language under Appearance and your calendar under Calendar. The transaction month follows your calendar choice.": "زبان را در بخش «ظاهر» و تقویم را در بخش «تقویم» انتخاب کنید. فیلتر این ماه در تراکنش‌ها از همان تقویم استفاده می‌کند.",
+  "Can I try the app with sample data?": "می‌توانم برنامه را با اطلاعات نمونه امتحان کنم؟",
+  "Choose Try demo under Sample data. The demo has its own records. Exit demo to return to your workspace.": "در بخش «داده‌های نمونه»، «امتحان نسخهٔ نمایشی» را بزنید. نسخهٔ نمایشی اطلاعات جداگانه‌ای دارد. با خروج از آن، به فضای کاری خودتان برمی‌گردید.",
+  "Why do I only see this month's transactions?": "چرا فقط تراکنش‌های این ماه را می‌بینم؟",
+  "Transactions opens with this month selected. Open Filters to pick other dates or clear the dates to see all transactions.": "فهرست تراکنش‌ها با تاریخ این ماه باز می‌شود. در «فیلترها» تاریخ دیگری انتخاب کنید یا تاریخ‌ها را پاک کنید تا همهٔ تراکنش‌ها را ببینید.",
   "About": "دربارهٔ",
   "About DameDast": "معرفی دمِ دست",
   "More info": "توضیح بیشتر",

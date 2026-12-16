@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { standardWorkbench, moveWorkbenchWidget, resizeWorkbenchWidget, addWorkbenchWidget, deviceWorkbench, changeDeviceWorkbenchWidget, removeWorkbenchWidget, validateWorkbench, overlaps, MAX_DESK_ROWS } from '../src/DameDast.Web/wwwroot/workbench.js';
+import { standardWorkbench, moveWorkbenchWidget, resizeWorkbenchWidget, addWorkbenchWidget, deviceWorkbench, changeDeviceWorkbenchWidget, arrangeDeviceWorkbenchWidget, removeWorkbenchWidget, validateWorkbench, overlaps, MAX_DESK_ROWS } from '../src/DameDast.Web/wwwroot/workbench.js';
 import { validateBackup } from '../src/DameDast.Web/wwwroot/backup.js';
 const card=(x,y)=>({id:crypto.randomUUID(),type:'clock',x,y,width:4,height:3,background:null});
 const fixture=()=>({version:3,columns:24,rows:24,background:null,widgets:[card(0,0),card(12,0),card(4,18)]});
@@ -78,4 +78,27 @@ test('phone resizing starts from the clamped footprint; visible collisions and i
   const added = addWorkbenchWidget(next,card(0,0));
   assert.equal(deviceWorkbench(added,'phone').widgets.length,3);
   for(const a of deviceWorkbench(added,'phone').widgets)for(const b of deviceWorkbench(added,'phone').widgets)if(a.id!==b.id)assert.equal(overlaps(a,b),false);
+});
+
+
+test("grid editing displaces intersecting cards and preserves unrelated cards and other device layouts", () => {
+  const layout = fixture();
+  const [moved, displaced, stationary] = layout.widgets;
+  const next = arrangeDeviceWorkbenchWidget(layout, "desktop", moved.id, { x: displaced.x, y: displaced.y });
+  const result = next.widgets;
+  assert.equal(result[0].x, displaced.x);
+  assert.equal(result[0].y, displaced.y);
+  assert.equal(overlaps(result[0], result[1]), false);
+  assert.equal(result[1].id, displaced.id);
+  assert.deepEqual(result[2], stationary);
+  assert.deepEqual(layout.widgets[1], displaced);
+
+  const phone = deviceWorkbench(layout, "phone");
+  const target = phone.widgets[1];
+  const arranged = arrangeDeviceWorkbenchWidget(layout, "phone", moved.id, { x: target.x, y: target.y });
+  assert.deepEqual(arranged.widgets, layout.widgets);
+  const local = deviceWorkbench(arranged, "phone").widgets;
+  assert.equal(local[0].x, target.x);
+  assert.equal(local[0].y, target.y);
+  assert.equal(overlaps(local[0], local[1]), false);
 });

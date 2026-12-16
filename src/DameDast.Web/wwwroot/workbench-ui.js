@@ -215,14 +215,26 @@ function widgetMarkup(c, w, icon) {
   const style = `${artwork ? `--desk-card-artwork:url('${artwork.image}');` : ""}--desk-widget-rows:${w.height};grid-column:${w.x+1}/span ${w.width};grid-row:${w.y+1}/span ${w.height};`;
   const page = Object.hasOwn(shortcutPages,w.options?.page) ? w.options.page : "notes";
   const body = w.type === "search" ? deskSearchMarkup(icon) : w.type === "shortcut" ? `<a class="desk-shortcut" href="#${page}" aria-label="${c.workbenchEditing ? t("Card settings")+": " : ""}${t(shortcutPages[page])}" title="${t(shortcutPages[page])}"><span class="desk-shortcut-symbol" style="--shortcut-color:${shortcutColors[page]}">${icon(page)}</span><span class="desk-shortcut-label">${t(shortcutPages[page])}</span></a>` : components[w.type](c,w);
-  return `<article class="desk-card desk-widget-${w.type}${artwork ? ` desk-artwork${artwork.id === "gray" ? " desk-artwork-gray" : ""}` : ""}" style="${style}" data-desk-id="${w.id}" aria-label="${esc(w.type === "shortcut" ? t(shortcutPages[page]) : heading)}">${c.workbenchEditing ? `<div class="desk-card-tools"><button type="button" class="desk-drag" data-desk-drag="${w.id}" aria-label="${t("Move card")}: ${esc(heading)}">${grip}</button><button type="button" class="desk-configure" data-desk-action="configure" data-id="${w.id}" aria-label="${t("Card settings")}: ${esc(heading)}">${gear}</button></div>` : ""}<div class="desk-card-body">${body}</div>${c.workbenchEditing && w.type!=="pet" ? ["left","right","bottom","corner"].map(edge=>`<button type="button" class="desk-edge desk-edge-${edge}" data-desk-resize="${edge}" aria-label="${t("Resize card")}" title="${t("Resize card")}">${edge==='corner'?'⤡':''}</button>`).join("") : ""}</article>`;
+  const tools = c.workbenchEditing ? `<div class="desk-card-tools">
+    <button type="button" class="desk-drag" data-desk-drag="${w.id}" aria-label="${t("Move card")}: ${esc(heading)}">${grip}</button>
+    <button type="button" class="desk-configure" data-desk-action="configure" data-id="${w.id}" aria-label="${t("Card settings")}: ${esc(heading)}">${gear}</button>
+    <button type="button" class="desk-remove" data-desk-action="remove" data-id="${w.id}" aria-label="${t("Remove card")}: ${esc(heading)}">${icon("trash")}</button>
+  </div>` : "";
+  const edges = c.workbenchEditing && w.type !== "pet" ? ["left", "right", "bottom", "corner"].map(edge =>
+    `<button type="button" class="desk-edge desk-edge-${edge}" data-desk-resize="${edge}" aria-label="${t("Resize card")}: ${esc(heading)}" title="${t("Resize card")}">${edge === "corner" ? "⤡" : ""}</button>`
+  ).join("") : "";
+  return `<article class="desk-card desk-widget-${w.type}${artwork ? ` desk-artwork${artwork.id === "gray" ? " desk-artwork-gray" : ""}` : ""}" style="${style}" data-desk-id="${w.id}" aria-label="${esc(w.type === "shortcut" ? t(shortcutPages[page]) : heading)}">${tools}<div class="desk-card-body">${body}</div>${edges}</article>`;
 }
 export function workbenchPage(c, icon) {
   const source = standardWorkbench(workbenchRecord(c.records)?.data || defaultWorkbench());
   const editing = preferences().workbenchEditing, device = deviceForWidth(typeof innerWidth === "number" ? innerWidth : 1400);
   const layout = deviceWorkbench(source,device);
   const usedRows = Math.max(layout.rows,...layout.widgets.map(widget=>widget.y+widget.height)) + (editing ? 4 : 0);
-  return `<section aria-label="${t("Workbench")}" class="workbench-page desk-home${editing ? " workbench-editing" : ""}" ><div class="desk-scroll"><div id="desk-board" class="desk-board${editing ? " is-arranging" : ""}" data-device="${device}" style="--desk-columns:${layout.columns};--desk-rows:${usedRows}" dir="ltr">${layout.widgets.map(widget=>widgetMarkup({...c,workbenchEditing:editing},widget,icon)).join("")}</div></div><output class="sr-only desk-live-status" role="status"></output></section>`;
+  const arrange = editing ? `<div class="desk-arrange-bar">
+    <div><strong>${t("Arrange components")}</strong><p>${t("Drag the handle to move a component. Pull its edge to resize it.")}</p></div>
+    <div class="desk-arrange-actions"><button type="button" class="secondary" data-desk-action="add">${icon("plus")}${t("Add component")}</button><button type="button" class="primary" data-desk-action="done">${icon("check")}${t("Finish editing")}</button></div>
+  </div>` : "";
+  return `<section aria-label="${t("Workbench")}" class="workbench-page desk-home${editing ? " workbench-editing" : ""}">${arrange}<div class="desk-scroll"><div id="desk-board" class="desk-board${editing ? " is-arranging" : ""}" data-device="${device}" style="--desk-columns:${layout.columns};--desk-rows:${usedRows}" dir="ltr">${layout.widgets.map(widget=>widgetMarkup({...c,workbenchEditing:editing},widget,icon)).join("")}</div></div><output class="sr-only desk-live-status" role="status"></output></section>`;
 }
 export function widgetBackgroundFields(value = null) {
   return `<fieldset class="desk-background-picker"><legend>${t("Card background")}</legend><div>${[{ id: "", label: "Default" }, ...deskBackgrounds].map(item => `<label title="${t(item.label)}"><input type="radio" name="backgroundArtwork" value="${item.id}" ${(value || "") === item.id ? "checked" : ""}><span class="desk-background-swatch" ${item.image ? `style="background-image:url('${item.image}')"` : ""} aria-hidden="true"></span><span>${t(item.label)}</span></label>`).join("")}</div></fieldset>`;

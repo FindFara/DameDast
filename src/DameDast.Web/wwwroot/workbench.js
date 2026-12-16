@@ -245,6 +245,48 @@ export function moveWorkbenchWidget(layout,id,x,y) {
   if(!widget)throw Error('Invalid workbench card.');
   return placeWorkbenchWidget(base,{...widget,x,y});
 }
+// Keep stationary cards in place. Move intersecting cards to the nearest free cells.
+export function arrangeDeviceWorkbenchWidget(layout, device, id, rectangle) {
+  const view = deviceWorkbench(layout, device);
+  const target = { ...view.widgets.find(widget => widget.id === id), ...rectangle };
+  const maxRows = MAX_DESK_ROWS * (device === "desktop" ? 1 : 3);
+  const grid = { columns: view.columns, rows: maxRows, widgets: [] };
+  if (!target.id || target.height > DESK_ROWS || !canPlace(grid, target))
+    throw Error("That space is occupied. Choose another position or size.");
+
+  const neighbors = view.widgets.filter(widget => widget.id !== id);
+  const displaced = neighbors.filter(widget => overlaps(widget, target));
+  if (!displaced.length) return changeDeviceWorkbenchWidget(layout, device, id, rectangle);
+
+  grid.widgets = [target, ...neighbors.filter(widget => !overlaps(widget, target))];
+  for (const widget of displaced) {
+    let spot;
+    for (let distance = 1; !spot && distance < maxRows + view.columns; distance++) {
+      const minY = Math.max(0, widget.y - distance);
+      const maxY = Math.min(maxRows - widget.height, widget.y + distance);
+      for (let y = minY; y <= maxY && !spot; y++) {
+        const offset = distance - Math.abs(y - widget.y);
+        for (const x of [widget.x - offset, widget.x + offset]) {
+          const candidate = { ...widget, x, y };
+          if (canPlace(grid, candidate)) { spot = candidate; break; }
+        }
+      }
+    }
+    if (!spot) throw Error("Not enough room for this component.");
+    grid.widgets.push(spot);
+  }
+
+  const positions = new Map(grid.widgets.map(widget => [widget.id, widget]));
+  if (device === "desktop") {
+    const widgets = layout.widgets.map(widget => positions.get(widget.id) || widget);
+    return validateWorkbench({ ...layout, rows: Math.max(layout.rows, ...widgets.map(widget => widget.y + widget.height)), widgets });
+  }
+  const devicePositions = view.widgets.map(widget => {
+    const { id, x, y, width, height } = positions.get(widget.id);
+    return { id, x, y, width, height };
+  });
+  return validateWorkbench({ ...layout, deviceLayouts: { ...layout.deviceLayouts, [device]: devicePositions } });
+}
 // Touch gestures edit the same grid that is displayed, without mixing in desktop coordinates.
 export function changeDeviceWorkbenchWidget(layout, device, id, rectangle) {
   const base = standardWorkbench(layout);

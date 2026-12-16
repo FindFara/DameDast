@@ -56,7 +56,7 @@ export class ProfileMenu {
     const signedIn = accountSpace(session) !== "guest";
     const name = signedIn ? session.name || t("Google account") : t("Workspace");
     const holder = this.button.querySelector("#profile-name");
-    if (holder) holder.innerHTML = `<bdi dir="auto">${esc(name)}</bdi>${space==="demo" || signedIn ? `<small>${t(space==="demo"?"Demo":"Google account")}</small>` : ""}`;
+    if (holder) holder.innerHTML = `<bdi dir="auto">${esc(name)}</bdi>${space==="demo" || signedIn ? `<small>${t(space === "demo" ? "Demo" : space.startsWith("device:") ? "This device only" : "Google account")}</small>` : ""}`;
     this.button.title = name;
     const avatar = this.button.querySelector(".avatar");
     if (!avatar) return;

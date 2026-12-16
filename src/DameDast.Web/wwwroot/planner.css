@@ -701,6 +701,9 @@ html[dir="rtl"] .create-launcher-floating { --radial-direction: 1; }
   align-items: center;
   gap: 14px;
 }
+.settings-page .settings-faq-item { display: block; }
+.settings-faq-item summary { cursor: pointer; font-weight: 600; }
+.settings-faq-item p { margin-block: 10px 0; line-height: 1.8; }
 .settings-page .setting-label,
 .settings-page .setting-control { min-width: 0; }
 .settings-page .setting-label > label { overflow-wrap: anywhere; }

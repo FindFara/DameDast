@@ -283,3 +283,59 @@ body.workbench-fullscreen .desk-home { position: relative; width: 100%; max-widt
  .desk-home .desk-widget-notes .desk-note small { display:none; }
  .desk-home .desk-widget-notes .desk-note { padding-block-end:6px; margin-block-end:6px; }
 }
+
+/* Workbench catalog and arrangement controls */
+#workbench-dialog:has(.desk-catalog) { width: min(760px, calc(100vw - 28px)); }
+.desk-catalog { display: grid; gap: 12px; }
+.desk-catalog > input { width: 100%; }
+.desk-catalog .desk-component-tabs { margin: 0; }
+.desk-catalog .desk-component-tabs [aria-pressed="true"] { color: var(--accent); background: var(--surface); }
+.desk-catalog-results { max-height: min(38dvh, 360px); overflow: auto; padding: 3px; }
+.desk-catalog-results h3 { margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
+.desk-catalog .desk-component-picker { grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); margin-block-end: 10px; }
+.desk-catalog .desk-component-picker span { height: 100%; min-height: 100px; gap: 7px; padding: 9px; background: var(--surface-raised); }
+.desk-catalog .desk-component-picker i { display: grid; place-items: center; width: 100%; min-height: 44px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); }
+.desk-catalog .desk-component-picker input:checked + span { background: var(--accent-soft); }
+.desk-catalog .desk-component-picker input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.desk-catalog [data-component-option][hidden],
+.desk-catalog [data-component-group][hidden] { display: none; }
+.desk-arrange-bar {
+  position: sticky;
+  inset-block-start: 10px;
+  z-index: 12;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.desk-arrange-bar p { margin: 0; color: var(--muted); font-size: 12px; }
+.desk-arrange-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.desk-arrange-actions button { display: inline-flex; gap: 6px; align-items: center; }
+.desk-arrange-actions svg { width: 17px; height: 17px; }
+.desk-home #desk-board.is-arranging {
+  --desk-pitch: calc(var(--desk-row-height) + var(--desk-cell-gap));
+  background-image: radial-gradient(circle at center, var(--faint) 1px, transparent 1.5px);
+  background-size: var(--desk-pitch) var(--desk-pitch);
+}
+.desk-card-tools .desk-remove { color: var(--negative); }
+.desk-card-tools .desk-remove:hover { background: color-mix(in srgb, var(--negative) 16%, transparent); }
+.desk-home.workbench-editing .desk-edge-corner {
+  opacity: 1;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px 0 8px 0;
+}
+@media (max-width: 599px) {
+  .desk-arrange-bar { position: static; width: 100%; }
+  .desk-arrange-actions button { min-height: 40px; }
+}

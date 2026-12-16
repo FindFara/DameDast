@@ -81,6 +81,15 @@ export class PageToolbarController {
       for(const [action,glyph,label] of [['toggle-edit',editing?'check':'edit',editing?'Finish editing':'Edit workbench'],['add','plus','Add component']]){
         const button=document.createElement('button');button.type='button';button.className='fan-action';button.dataset.deskAction=action;button.dataset.fanLabel=t(label);button.setAttribute('aria-label',t(label));button.title=t(label);button.innerHTML=icon(glyph);button.addEventListener('click',()=>document.dispatchEvent(new Event('damedast:close-create')));holder.append(button);
       }
+      const themeButton = document.createElement('button');
+      themeButton.type = 'button';
+      themeButton.className = 'fan-action';
+      themeButton.dataset.action = 'theme-gallery';
+      themeButton.dataset.fanLabel = t('Theme');
+      themeButton.setAttribute('aria-label', t('Theme'));
+      themeButton.innerHTML = icon('sun');
+      themeButton.addEventListener('click', () => document.dispatchEvent(new Event('damedast:close-create')));
+      holder.append(themeButton);
       holder.hidden=false;this.syncLauncher(holder);return;
     }
     const config=pageToolbarConfig[page];if(!config)return;
