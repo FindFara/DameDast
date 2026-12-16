@@ -137,7 +137,6 @@
 :root[data-palette] .primary:hover {
   background: var(--theme-action-hover, var(--accent-hover));
 }
-/* Warm two-color palette with the cozy photograph as its site background. */
 :root[data-palette="scene-hygge"] {
   --bg: #413832;
   --surface: #322922;
@@ -158,18 +157,7 @@
   --warning-ink: #f0d7a1;
   --warning-border: #8b7246;
   --theme-on-accent: #322922;
-  --scene-wash: 87%;
 }
-:root[data-palette="scene-hygge"] body { isolation: isolate; }
-:root[data-palette="scene-hygge"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(color-mix(in srgb, var(--bg) var(--scene-wash), transparent), color-mix(in srgb, var(--bg) var(--scene-wash), transparent)), url(/theme-scenes/hygge.webp) center / cover no-repeat;
-  pointer-events: none;
-}
-:root[data-palette="scene-hygge"] body.workbench-fullscreen::before { --scene-wash: 48%; }
 #theme-gallery {
   width: min(660px, calc(100vw - 28px));
   max-height: 90dvh;

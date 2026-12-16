@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v202";
+const CACHE = "damedast-shell-v203";
 const SHELL = [
   "/asset-purchase.js",
   "/asset-categories.js",
@@ -13,7 +13,6 @@ const SHELL = [
   "/notification-preferences.js", "/ui-icons.js",
   "/dashboard-layout.js", "/dashboard-settings-ui.js", "/dashboard-layout.css",
   "/themes.js", "/themes.css",
-  "/theme-scenes/hygge.webp",
   "/weekly-agenda.js", "/weekly-agenda-ui.js",
   "/exercise.js", "/exercise-ui.js", "/exercise-clock.js",
   "/learning-week.js", "/learning-week-controller.js",
