@@ -17,6 +17,8 @@ try {
     await page.locator(".product-grid .product-widget").first().waitFor();
     assert.equal(await page.locator(".product-brand h1").textContent(), title);
     assert.equal(await page.locator("body").getAttribute("data-product"), key);
+    assert.equal(await page.locator(".shell-tools").isVisible(), false);
+    assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(), true);
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
     await page.locator(".product-grid").evaluate(grid => {
       if (grid.scrollWidth > grid.clientWidth + 2) throw Error("Workspace overflows");
@@ -75,6 +77,7 @@ try {
   await page.getByRole("link", { name: "باز کردن محصول" }).click();
   await page.locator(".product-tabs").waitFor();
   assert.equal(await rail.count(), 0);
+  assert.equal(await page.locator(".shell-tools").isVisible(), true);
 
   await page.goto(root + "/sarosamoon#routines");
   await page.getByRole("button", { name: "قالب‌ها" }).click();
@@ -96,6 +99,8 @@ try {
         await page.goto(root + path);
         await page.locator(".product-grid .product-widget").first().waitFor();
         assert.equal(await page.locator("body").getAttribute("data-product"), key);
+    assert.equal(await page.locator(".shell-tools").isVisible(), false);
+    assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(), true);
         assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
         if (process.env.DAMEDAST_SCREENSHOTS && theme === "light")

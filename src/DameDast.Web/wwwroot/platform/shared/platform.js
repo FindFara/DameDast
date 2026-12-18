@@ -184,7 +184,7 @@ export class ProductPlatform {
     this.shell.innerHTML = `<div class="product-topbar"><div class="product-brand">
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
-      </div><div class="workspace-top-actions">${showingWorkspace ? productLink : ""}${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
+      </div><div class="workspace-top-actions">${showingWorkspace ? productLink : switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
       ${showingWorkspace ? `<aside class="workspace-dashboard-nav">${menuMarkup}</aside>` : ""}
       ${!showingWorkspace && this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     const menu = document.querySelector("#navigation");
