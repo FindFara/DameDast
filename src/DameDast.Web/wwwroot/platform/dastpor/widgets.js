@@ -42,7 +42,7 @@ export function financeWidgets(key, c) {
         : `${summary.valued ? assetAmount(summary.holdings, c) : empty()}${latest ? `<p>${bilingual("Last valuation", "آخرین ارزش‌گذاری")} · ${dateText(latest.slice(0, 10), true)}</p>` : ""}${action(t("Add asset"), "assetPosition")}`;
     }
     case "accounts":
-      return `${accounts.length ? `<ul class="widget-list">${accounts.slice(0, 4).map(account => `<li><span dir="auto">${esc(account.data.name)}</span><span>${integerAmount(cashForAccount(account, transactions), c)}</span></li>`).join("")}</ul>` : empty()}${action(t("New account"), "account")}`;
+      return `${accounts.length ? `<ul class="widget-list">${accounts.slice(0, 4).map(account => `<li><span dir="auto">${esc(account.data.name)}</span><span>${integerAmount(cashForAccount(account, transactions), c)}</span></li>`).join("")}</ul>` : empty()}${action(t("New account"), "account")} ${action(bilingual("Quick entry", "ثبت سریع"), "finance-quick")}`;
     case "monthly-income": return `${integerAmount(sum("income"), c)}<p>${action(t("Income"), "income")}</p>`;
     case "monthly-expenses": return `${integerAmount(sum("expense"), c)}<p>${action(t("Expense"), "expense")}</p>`;
     case "cash-flow": {

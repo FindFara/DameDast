@@ -5,7 +5,7 @@ import { deskWidgets } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
-import { openApplications, switcherMarkup } from "./application-switcher.js";
+import { openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
 import { accepts, firstPosition, instantiate } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
@@ -80,6 +80,7 @@ export class ProductPlatform {
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
     this.shell.addEventListener("click", event => this.handle(event));
+    document.querySelector("#navigation").addEventListener("click", event => this.handle(event));
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
@@ -92,6 +93,16 @@ export class ProductPlatform {
   get scope() { return this.callbacks.scope(); }
   get authenticated() { return this.callbacks.session().authenticated && this.scope === `google:${this.callbacks.session().userId}`; }
   get accessKey() { return `damedast:application-access:${this.scope}`; }
+  get workspaceMenuKey() { return `damedast:workspace-menu:${this.scope}`; }
+  selectedWorkspaces() {
+    const saved = read(this.workspaceMenuKey, null);
+    if (Array.isArray(saved)) return saved;
+    const previous = this.apps().filter(({ definition, enabled }) => enabled &&
+      definition.key !== "damedast" && read(this.localKey(definition.key), null)).map(({ definition }) => definition.key);
+    write(this.workspaceMenuKey, previous);
+    return previous;
+  }
+
   localKey(product) { return `damedast:workspace:${this.scope}:${product}`; }
 
   async loadCatalog() {
@@ -144,6 +155,7 @@ export class ProductPlatform {
 
   renderUnavailable(root) {
     this.shell.hidden = true;
+    delete document.body.dataset.platformPage;
     document.body.dataset.product = "damedast";
     root.innerHTML = `<section class="platform-card platform-empty"><p>${bilingual("The applications could not be loaded.", "بارگیری فهرست محصولات انجام نشد.")}</p><button class="platform-button" data-platform="catalog-retry">${bilingual("Try again", "تلاش دوباره")}</button></section>`;
   }
@@ -159,18 +171,27 @@ export class ProductPlatform {
     const active = name => name === page ? 'aria-current="page"' : "";
     const navMarkup = pages => pages.map(name =>
       `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
+    const showingWorkspace = page === "workspace";
+    const apps = this.apps();
+    const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
+    const firstPage = definition.pages[0];
+    const productLink = definition.key !== "damedast" && firstPage && this.current.enabled
+      ? `<a class="platform-button" href="${definition.route}#${firstPage}">${bilingual("Open product", "باز کردن محصول")}</a>` : "";
     document.body.dataset.product = definition.key;
+    document.body.dataset.platformPage = page;
     document.querySelector(".brand").href = definition.route;
     this.shell.hidden = false;
     this.shell.innerHTML = `<div class="product-topbar"><div class="product-brand">
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
-      </div>${switcherMarkup(this.apps(), definition.key, this.callbacks.icon)}</div>
-      ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+      </div><div class="workspace-top-actions">${showingWorkspace ? productLink : ""}${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
+      ${showingWorkspace ? `<aside class="workspace-dashboard-nav">${menuMarkup}</aside>` : ""}
+      ${!showingWorkspace && this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
-    menu.innerHTML = `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+    menu.innerHTML = showingWorkspace ? menuMarkup : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
+    mobile.innerHTML = showingWorkspace ? `<a href="/">${this.callbacks.icon("overview")}<span>${bilingual("Default", "پیش‌فرض")}</span></a>
+      <a href="/#settings">${this.callbacks.icon("settings")}<span>${t("Settings")}</span></a>` : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
   }
 
   renderWorkspace(root, context) {
@@ -188,9 +209,7 @@ export class ProductPlatform {
       return;
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
-    const controls = key === "dastpor" ? `${action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy")}
-      ${action(bilingual("Quick entry", "ثبت سریع"), "finance-quick")}`
-      : key === "sarosamoon" ? action(t("New task"), "task") + action(t("New note"), "note") : "";
+    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     root.innerHTML = this.grid.markup(layout, app.widgets, widget => renderers[key](widget.slice(key.length + 1), c), controls);
     this.grid.attach(root, layout, app.widgets);
   }
@@ -254,12 +273,25 @@ export class ProductPlatform {
       write(this.accessKey, [...disabled]);
       this.callbacks.render();
       if (this.authenticated) void this.callbacks.sync();
-    } catch (error) { this.callbacks.error(error); }
+      return true;
+    } catch (error) { this.callbacks.error(error); return false; }
+  }
+
+  async updateWorkspaceMenu(key, added) {
+    const selected = new Set(this.selectedWorkspaces());
+    const product = this.apps().find(({ definition }) => definition.key === key);
+    if (!product || key === "damedast") return false;
+    if (added && !product.enabled && !await this.changeApplication(key, true)) return false;
+    if (added) selected.add(key);
+    else selected.delete(key);
+    write(this.workspaceMenuKey, [...selected]);
+    this.callbacks.render();
+    return true;
   }
 
   handle(event) {
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
-    if (platform === "applications") openApplications(this.dialog, this.apps(), this.callbacks.icon, (key, enabled) => this.changeApplication(key, enabled));
+    if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added));
     if (platform === "activate") void this.changeApplication(this.current.definition.key, true);
     if (platform === "catalog-retry") void this.loadCatalog().then(this.callbacks.render);
     if (platform === "retry") { this.failed.delete(this.localKey(this.current.definition.key)); this.callbacks.render(); }

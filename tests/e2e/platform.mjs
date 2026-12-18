@@ -58,12 +58,23 @@ try {
   await page.locator("#platform-dialog").waitFor({ state: "hidden" });
   assert.equal(await page.locator(".product-widget").count(), numberOfWidgets);
 
-  await page.locator(".application-switcher summary").click();
-  await page.getByRole("button", { name: "افزودن محصول" }).click();
-  await page.locator('[data-application="dastpor"]').click();
-  await page.goto(root + "/dastpor");
-  await page.getByRole("button", { name: "فعال‌کردن محصول" }).click();
+  const rail = page.locator(".workspace-dashboard-nav");
+  assert.equal(await rail.locator("[data-workspace-product]").first().getAttribute("data-workspace-product"), "damedast");
+  await rail.getByRole("button", { name: "افزودن ماژول" }).click();
+  const choice = page.locator('[data-application="dastpor"]');
+  if (await choice.getAttribute("aria-pressed") === "true") {
+    await choice.click();
+    await rail.getByRole("button", { name: "افزودن ماژول" }).click();
+  }
+  await choice.click();
+  await rail.locator('[data-workspace-product="dastpor"]').click();
   await page.locator(".product-widget").first().waitFor();
+  assert.equal(await page.locator(".product-tabs").count(), 0);
+  assert.equal(await page.locator("body").getAttribute("data-product"), "dastpor");
+  assert.equal(await rail.locator(".workspace-menu-utilities a").last().getAttribute("href"), "/#settings");
+  await page.getByRole("link", { name: "باز کردن محصول" }).click();
+  await page.locator(".product-tabs").waitFor();
+  assert.equal(await rail.count(), 0);
 
   await page.goto(root + "/sarosamoon#routines");
   await page.getByRole("button", { name: "قالب‌ها" }).click();

@@ -55,7 +55,7 @@ try {
 
   await page.goto(root + "/sarosamoon");
   await page.locator(".product-grid").waitFor();
-  await page.locator('.workspace-toolbar [data-product-action="task"]').click();
+  await page.locator('.product-widget [data-product-action="task"]').click();
   const calendar = page.locator("#calendar-dialog");
   await calendar.locator('[name="title"]').fill("پیگیری قرارداد");
   await calendar.locator(".editor-more summary").click();
