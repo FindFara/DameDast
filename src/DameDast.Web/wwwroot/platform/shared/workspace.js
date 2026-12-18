@@ -23,7 +23,7 @@ export class WorkspaceGrid {
         const definition = definitions.find(type => type.key === item.widgetKey);
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
-        return `<article class="platform-card product-widget" data-instance="${item.id}" style="grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
+        return `<article class="platform-card product-widget" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
           <header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
             <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>

@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v201";
+const CACHE = "damedast-shell-v202";
 const SHELL = [
   "/platform/sarosamoon/goals.js",
   "/platform/sarosamoon/routines.js",

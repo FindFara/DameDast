@@ -1,7 +1,7 @@
 import { Routines } from "../sarosamoon/routines.js";
 import { escapeHtml as esc, today } from "../../finance.js";
-import { locale, t } from "../../i18n.js";
-import { deskWidgets } from "../damedast/widgets.js";
+import { t } from "../../i18n.js";
+import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
@@ -84,10 +84,7 @@ export class ProductPlatform {
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
-    setInterval(() => {
-      const clock = document.querySelector("[data-platform-clock]");
-      if (clock) clock.textContent = new Intl.DateTimeFormat(locale(), { timeStyle: "short" }).format(new Date());
-    }, 10000);
+    setInterval(() => refreshDeskClocks(document), 10000);
   }
 
   get scope() { return this.callbacks.scope(); }
@@ -212,6 +209,7 @@ export class ProductPlatform {
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     root.innerHTML = this.grid.markup(layout, app.widgets, widget => renderers[key](widget.slice(key.length + 1), c), controls);
     this.grid.attach(root, layout, app.widgets);
+    if (key === "damedast") refreshDeskClocks(root);
   }
 
   renderLearning(root, context, page) {
@@ -290,6 +288,8 @@ export class ProductPlatform {
   }
 
   handle(event) {
+    const calendarControl = event.target.closest("[data-desk-month]");
+    if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added));
     if (platform === "activate") void this.changeApplication(this.current.definition.key, true);

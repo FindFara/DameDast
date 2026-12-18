@@ -351,3 +351,125 @@ body[data-platform-page="workspace"] #view { grid-column: 2; grid-row: 5; min-wi
 @media (max-width: 720px) {
   body[data-platform-page="workspace"] .product-grid { grid-auto-rows: auto; }
 }
+
+/* The desk gives its everyday tools distinct silhouettes without changing saved layouts. */
+body[data-platform-page="workspace"][data-product="damedast"] {
+  --platform-accent: #1d654d;
+  --platform-border: #cadfd4;
+  --platform-background: #eef6f1;
+}
+[data-theme="dark"] body[data-platform-page="workspace"][data-product="damedast"] {
+  --platform-accent: #9de0c1;
+  --platform-border: #2e5144;
+  --platform-background: #101f1a;
+}
+body[data-platform-page="workspace"] .workspace-dashboard-nav {
+  box-shadow: 0 5px 16px rgb(22 53 36 / .07);
+}
+body[data-platform-page="workspace"] .workspace-menu a[aria-current] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--platform-accent) 30%, transparent);
+}
+body[data-platform-page="workspace"] .product-widget {
+  --widget-tint: var(--platform-accent);
+  border-color: color-mix(in srgb, var(--widget-tint) 22%, var(--platform-border));
+  background: color-mix(in srgb, var(--widget-tint) 7%, var(--platform-surface));
+  box-shadow: 0 3px 8px rgb(22 53 36 / .05);
+}
+body[data-platform-page="workspace"] .product-widget > header > svg {
+  color: color-mix(in srgb, var(--widget-tint) 75%, var(--platform-ink));
+}
+body[data-platform-page="workspace"] [data-widget-type="damedast.clock"] { --widget-tint: #138165; }
+body[data-platform-page="workspace"] [data-widget-type="damedast.calendar"] { --widget-tint: #497aa5; }
+body[data-platform-page="workspace"] [data-widget-type="damedast.quick-links"] { --widget-tint: #9a6f2c; }
+body[data-platform-page="workspace"] [data-widget-type="damedast.bookmarks"] { --widget-tint: #65865c; }
+body[data-platform-page="workspace"] [data-widget-type="damedast.search"] { --widget-tint: #726aaf; }
+
+.desk-clock-widget {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(8px, 2vw, 22px);
+  min-height: 100%;
+}
+.desk-clock-face {
+  position: relative;
+  flex: none;
+  width: clamp(46px, 6vw, 74px);
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--platform-accent);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.desk-clock-face :is(i, b) {
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: 50%;
+  width: 2px;
+  height: 28%;
+  background: currentColor;
+  border-radius: 4px;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--hour-angle, 0deg));
+}
+.desk-clock-face b { height: 39%; transform: rotate(var(--minute-angle, 0deg)); opacity: .8; }
+.desk-clock-face small { position: absolute; inset: calc(50% - 3px); border-radius: 50%; background: currentColor; }
+.desk-clock-reading { display: grid; gap: 5px; }
+.desk-clock-reading time { font-size: clamp(1.35rem, 3.2vw, 2.45rem); line-height: 1.15; }
+.desk-clock-reading span { font-size: .79rem; color: var(--platform-muted); }
+.desk-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: .83rem; }
+.desk-calendar-heading button { min-height: 25px; width: 28px; font-size: 1.12rem; }
+[dir="rtl"] .desk-calendar-heading button { transform: scaleX(-1); }
+.desk-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  margin-block-start: 4px;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+  font-size: .76rem;
+  text-align: center;
+}
+.desk-calendar-days > * { width: 100%; line-height: 1.4; border-radius: 5px; }
+.desk-calendar-days .desk-weekday { color: var(--platform-muted); }
+.desk-calendar-days [aria-current] { background: var(--platform-accent); color: var(--platform-background); font-weight: 700; }
+[data-widget-type="damedast.calendar"] > header { margin-block-end: 4px; }
+.desk-link-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  list-style: none;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.desk-link-tiles a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px;
+  border: 1px solid var(--platform-border);
+  border-radius: 8px;
+  background: var(--platform-surface);
+  color: var(--platform-ink);
+  text-decoration: none;
+}
+.desk-link-tiles a:hover { border-color: var(--platform-accent); }
+.desk-link-tiles i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--widget-tint) 17%, var(--platform-surface));
+  font-style: normal;
+}
+.desk-link-tiles span { display: grid; min-width: 0; }
+.desk-link-tiles :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.desk-link-tiles strong { font-size: .8rem; }
+.desk-link-tiles small { color: var(--platform-muted); font-size: .7rem; text-align: start; }
+.desk-search-widget { min-height: 75%; }
+@media (max-width: 720px) {
+  .desk-calendar-days { font-size: .83rem; gap: 3px; }
+  [data-widget-type="damedast.calendar"] { min-height: 205px !important; }
+}

@@ -26,6 +26,16 @@ try {
   }
 
   await page.goto(root + "/");
+  const clock = page.locator("[data-platform-clock]").first();
+  await clock.waitFor();
+  assert.ok((await clock.textContent()).trim());
+  const calendar = page.locator("[data-desk-calendar]").first();
+  const currentMonth = await calendar.getAttribute("data-desk-calendar");
+  await calendar.getByRole("button", { name: "ماه بعد" }).click();
+  assert.notEqual(await calendar.getAttribute("data-desk-calendar"), currentMonth);
+  await calendar.getByRole("button", { name: "ماه قبل" }).click();
+  assert.equal(await calendar.getAttribute("data-desk-calendar"), currentMonth);
+  assert.equal(await calendar.locator('[aria-current="date"]').count(), 1);
   await page.getByRole("button", { name: "ویرایش چیدمان" }).click();
   const first = page.locator(".product-widget").first();
   const id = await first.getAttribute("data-instance");
