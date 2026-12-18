@@ -11,8 +11,8 @@ namespace DameDast.Modules.SarOSamoon.Features.RoozBeRooz;
 public sealed class RoutinesController(RoutineService service, IApplicationAccess access) : ControllerBase
 {
     [HttpGet]
-    public Task<IActionResult> List([FromQuery] DateOnly? date, [FromQuery] bool archived, CancellationToken ct) =>
-        Execute(async user => Ok(await service.ListAsync(user, date, archived, ct)), ct);
+    public Task<IActionResult> List([FromQuery] DateOnly? date, [FromQuery] bool archived, [FromQuery] string? calendar, CancellationToken ct) =>
+        Execute(async user => Ok(await service.ListAsync(user, date, archived, calendar != "gregory", ct)), ct);
 
     [HttpPost]
     public Task<IActionResult> Create(RoutineSettings settings, CancellationToken ct) =>

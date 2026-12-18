@@ -64,6 +64,12 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
+  "Backup data copies": "نسخه‌های پشتیبان",
+  "Data source": "منبع داده",
+  "Choose the current account data or a local copy restored from backup.": "داده‌های حساب جاری یا یک نسخهٔ محلی بازیابی‌شده را انتخاب کنید.",
+  "Opens a validated backup as a local data copy. Your existing records are kept.": "پشتیبان بررسی‌شده را به‌عنوان نسخه‌ای محلی باز می‌کند. داده‌های فعلی حفظ می‌شوند.",
+  "The backup opens as a local data copy. Your current records are preserved.": "پشتیبان به‌عنوان نسخه‌ای محلی باز می‌شود. داده‌های فعلی حفظ می‌شوند.",
+  "Backup data copy opened.": "نسخهٔ محلی پشتیبان باز شد.",
   "No records yet.": "هنوز موردی ثبت نشده است.",
   "Add asset": "افزودن دارایی",
   "Priority": "اولویت",

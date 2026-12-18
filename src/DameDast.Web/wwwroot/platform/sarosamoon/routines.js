@@ -1,6 +1,7 @@
-import { dateControl, solarText } from "../../calendar.js";
+import { preferences } from "../../preferences.js";
+import { dateControl, jalaliParts, solarText } from "../../calendar.js";
 import { escapeHtml as esc } from "../../finance.js";
-import { localizedNumber, t } from "../../i18n.js";
+import { locale, localizedNumber, t } from "../../i18n.js";
 import { bilingual } from "../shared/text.js";
 import { action, empty, link } from "../shared/widgets.js";
 
@@ -40,7 +41,14 @@ function scheduled(s, date) {
   return true;
 }
 
-function localProgress(routine, date) {
+const dateInput = (label, name, value, required = false) => preferences().calendar === "gregory"
+  ? `<label class="field">${label}<input type="date" name="${name}" value="${esc(value)}" min="2000-01-01" max="2100-12-31" ${required ? "required" : ""}></label>`
+  : dateControl(label, name, value, required);
+const formatDate = date => preferences().calendar === "gregory"
+  ? new Intl.DateTimeFormat(locale(), { calendar: "gregory", dateStyle: "medium", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"))
+  : solarText(date, true);
+
+function localProgress(routine, date, calendar) {
   const { settings: s, logs } = routine;
   const now = new Intl.DateTimeFormat("sv-SE", { timeZone: s.timeZone, dateStyle: "short" }).format(new Date());
   const selected = date || now;
@@ -67,7 +75,7 @@ function localProgress(routine, date) {
   return { ...routine, today: now, selected: entry, currentStreak, longestStreak,
     todayProgress: entry.status === "completed" ? 1 : entry.target > 0 ? Math.min(1, (entry.value || 0) / entry.target) : 0,
     week: period(shift(selected, -((new Date(selected + "T00:00:00Z").getUTCDay() + 1) % 7)), s.frequency === "CustomGoal" ? s.weeklyTarget : null),
-    month: period(selected.slice(0, 8) + "01"),
+    month: period(calendar === "persian" ? shift(selected, 1 - jalaliParts(selected).day) : selected.slice(0, 8) + "01"),
     days: Array.from({ length: 35 }, (_, i) => state(shift(selected, i - 34)))
   };
 }
@@ -86,7 +94,8 @@ export class Routines {
   get day() { return this.date || new Intl.DateTimeFormat("sv-SE", { dateStyle: "short" }).format(new Date()); }
 
   async load(force = false) {
-    const key = `${this.storageKey}:${this.date || ""}:${this.archived}`;
+    const calendar = preferences().calendar;
+    const key = `${this.storageKey}:${this.date || ""}:${this.archived}:${calendar}`;
     if (this.loading === key || !force && this.loaded === key) return;
     this.items = [];
     this.loading = key;
@@ -94,8 +103,8 @@ export class Routines {
     await Promise.resolve();
     try {
       const items = this.platform.authenticated
-        ? await this.platform.request(`${this.path}?archived=${this.archived}${this.date ? `&date=${encodeURIComponent(this.date)}` : ""}`)
-        : this.local().filter(row => row.isArchived === this.archived).map(row => localProgress(row, this.date));
+        ? await this.platform.request(`${this.path}?archived=${this.archived}&calendar=${calendar}${this.date ? `&date=${encodeURIComponent(this.date)}` : ""}`)
+        : this.local().filter(row => row.isArchived === this.archived).map(row => localProgress(row, this.date, calendar));
       if (this.loading !== key) return;
       this.items = items;
     } catch (error) {
@@ -129,7 +138,7 @@ export class Routines {
       <div class="workspace-toolbar">${action(bilingual("New routine", "روتین جدید"), "routine-new")}${action(bilingual("Templates", "قالب‌ها"), "routine-templates")}
         ${action(this.archived ? bilingual("Active routines", "روتین‌های فعال") : bilingual("Archive", "بایگانی"), "routine-archive-list")}
         ${link(bilingual("Existing habits", "عادت‌های قبلی"), "habits")}</div></div>
-      <div class="routine-filters"><form data-routine-date>${dateControl(bilingual("Viewing date", "تاریخ نمایش"), "date", this.day, true)}
+      <div class="routine-filters"><form data-routine-date>${dateInput(bilingual("Viewing date", "تاریخ نمایش"), "date", this.day, true)}
         <button class="platform-button">${bilingual("View", "نمایش")}</button></form>
         <div class="workspace-toolbar" role="group" aria-label="${bilingual("Time range", "بازهٔ زمانی")}">
           ${[["day", "Daily", "روزانه"], ["week", "Weekly", "هفتگی"], ["history", "History", "تاریخچه"]].map(([value, en, fa]) =>
@@ -158,7 +167,7 @@ export class Routines {
     const peak = Math.max(1, ...history.map(entry => entry.value ?? 0));
     const trend = this.view === "history" && history.some(entry => entry.value !== null && entry.value !== undefined) ?
       `<div class="routine-trend" role="img" aria-label="${bilingual("Recorded values over time", "روند مقادیر ثبت‌شده")}">${history.map(entry =>
-        `<i style="--routine-height:${Math.round((entry.value || 0) * 100 / peak)}%" title="${solarText(entry.date)} · ${entry.value ?? "—"}"></i>`).join("")}</div>` : "";
+        `<i style="--routine-height:${Math.round((entry.value || 0) * 100 / peak)}%" title="${formatDate(entry.date)} · ${entry.value ?? "—"}"></i>`).join("")}</div>` : "";
     return `<article class="platform-card routine-card" style="--routine-color:${esc(s.color || "#087d77")}">
         <header><span aria-hidden="true">${esc(s.icon || "✓")}</span><div><h3 dir="auto">${esc(s.title)}</h3>
           ${s.category ? `<small dir="auto">${esc(s.category)}</small>` : ""}</div></header>
@@ -169,10 +178,10 @@ export class Routines {
         <p>${bilingual("Streak", "استمرار")} ${localizedNumber(item.currentStreak)} · ${bilingual("Best", "رکورد")} ${localizedNumber(item.longestStreak)}</p>
         ${this.view === "day" ? "" : `<p>${localizedNumber(period.completed)} / ${localizedNumber(period.scheduled)} · ${localizedNumber(Math.round(period.completionRate * 100))}%</p>
           <div class="routine-heatmap" aria-label="${bilingual("Calendar heatmap", "نقشهٔ تقویم")}">${history.map(entry =>
-            `<span data-state="${entry.status}" title="${solarText(entry.date)} · ${bilingual(...status[entry.status])}" aria-label="${solarText(entry.date)} · ${bilingual(...status[entry.status])}"></span>`).join("")}</div>
+            `<span data-state="${entry.status}" title="${formatDate(entry.date)} · ${bilingual(...status[entry.status])}" aria-label="${formatDate(entry.date)} · ${bilingual(...status[entry.status])}"></span>`).join("")}</div>
           ${trend}
           ${this.view !== "history" ? "" : `<ol class="routine-history">${history.filter(entry => entry.status !== "unscheduled" && entry.status !== "unlogged").reverse().map(entry =>
-            `<li><time datetime="${entry.date}">${solarText(entry.date)}</time><span>${esc(entry.value ?? entry.time ?? entry.text ?? bilingual(...status[entry.status]))}</span></li>`).join("")}</ol>`}`}
+            `<li><time datetime="${entry.date}">${formatDate(entry.date)}</time><span>${esc(entry.value ?? entry.time ?? entry.text ?? bilingual(...status[entry.status]))}</span></li>`).join("")}</ol>`}`}
         <div class="workspace-toolbar">${log}${edit}${archive}</div></article>`;
   }
 
@@ -241,8 +250,8 @@ export class Routines {
         <fieldset><legend>${bilingual("Scheduled weekdays", "روزهای برنامه‌ریزی‌شده")}</legend>
           <div class="routine-weekdays">${[6, 0, 1, 2, 3, 4, 5].map(day =>
             `<label><input type="checkbox" name="weekday" value="${day}" ${s.weekdays?.includes(day) ? "checked" : ""}> ${bilingual(...weekdays[day])}</label>`).join("")}</div></fieldset>
-        ${dateControl(bilingual("Start date", "تاریخ شروع"), "startDate", s.startDate, true)}
-        ${dateControl(bilingual("End date", "تاریخ پایان"), "endDate", s.endDate || "")}
+        ${dateInput(bilingual("Start date", "تاریخ شروع"), "startDate", s.startDate, true)}
+        ${dateInput(bilingual("End date", "تاریخ پایان"), "endDate", s.endDate || "")}
         <p class="form-error" role="alert"></p><button class="platform-button platform-action">${t("Save")}</button>
       </form>`);
     const form = dialog.querySelector("[data-routine-editor]");
@@ -283,7 +292,7 @@ export class Routines {
     const field = type === "Text" ? `<textarea name="text" maxlength="2000">${esc(day.text || "")}</textarea>`
       : type === "Time" ? `<input name="time" type="time" value="${esc(day.time?.slice(0, 5) || "")}">`
       : type === "Boolean" ? "" : `<input type="number" name="value" min="${type === "Rating" ? 1 : 0}" max="${type === "Rating" ? 5 : 1000000}" step="${type === "Rating" ? 1 : "any"}" value="${day.value ?? ""}">`;
-    const dialog = this.platform.grid.dialog(esc(item.settings.title), `<form class="workspace-settings"><p>${solarText(day.date, true)}</p>
+    const dialog = this.platform.grid.dialog(esc(item.settings.title), `<form class="workspace-settings"><p>${formatDate(day.date)}</p>
       ${field ? `<label>${bilingual("Recorded value", "مقدار ثبت‌شده")}${field}</label>` : ""}
       <p class="form-error" role="alert"></p><div class="workspace-toolbar">
         <button class="platform-button platform-action" name="state" value="Recorded">${type === "Boolean" ? bilingual("Done", "انجام شد") : t("Save")}</button>

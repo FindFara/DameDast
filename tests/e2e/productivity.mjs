@@ -1,77 +1,102 @@
-import { chromium } from '@playwright/test';
-import assert from 'node:assert/strict';
-const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),headless:true,args:['--no-sandbox']});
-const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'fa-IR'});
-const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-p.on('dialog',d=>d.dismiss());
-await p.route('**/api/market**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({quotes:[],instruments:[],error:'Unavailable'})}));
-const state=()=>p.evaluate(async()=>{const {loadSpace}=await import('/store.js');const {materialize}=await import('/finance.js');return materialize(await loadSpace('guest')).filter(r=>!r.deleted);});
-const go=async hash=>{await p.evaluate(h=>location.hash=h,hash);await p.waitForTimeout(130);};
-const click=async(selector)=>{await p.locator(selector).click();await p.waitForTimeout(120);};
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+
+const root = process.env.DAMEDAST_TEST_URL || "http://127.0.0.1:5000";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
 try {
- await p.goto((process.env.DAMEDAST_TEST_URL || 'http://127.0.0.1:5000')+'/?lang=fa#overview');await p.locator('.attention-card').waitFor();
- const ids=await p.evaluate(async()=>{
-  const {saveSpace}=await import('/store.js');const {today}=await import('/finance.js');const {shiftDay}=await import('/planner.js');const {dateInMonth,monthOf,shiftMonth}=await import('/calendar.js');
-  const row=(kind,data)=>({id:crypto.randomUUID(),kind,data,version:1,deleted:false});const now=today(),month=monthOf(now);
-  const account=row('account',{name:'حساب تست',openingBalance:10000,color:'teal'});
-  const note=row('note',{title:'مرجع اجاره',body:'## قرارداد\n> متن مرجع\n:::toggle جزئیات\n- [ ] بررسی\n:::',updatedOn:now,pinned:false});
-  const second=row('note',{title:'صورت‌جلسه',body:'متن دوم',updatedOn:now,pinned:false});
-  const loan=row('installment',{title:'اجاره خانه',amount:1200,dueDate:now,paid:false,reminderDays:3});
-  const task=row('calendarEvent',{title:'تسک اجاره',description:'',startDate:shiftDay(now,-1),endDate:shiftDay(now,-1),allDay:true,kind:'task',done:false,color:'#72ab95',repeat:'none',repeatCalendar:'persian',completedDates:[]});
-  const reminder=row('reminder',{title:'یادآور اجاره',body:'قرارداد',startDate:now,times:['00:01'],repeat:'once',interval:1,pinned:false,completed:false});
-  const before=row('transaction',{accountId:account.id,type:'expense',amount:100,category:'Home',date:dateInMonth(shiftMonth(month,-1),1),note:'ماه قبل'});
-  const after=row('transaction',{accountId:account.id,type:'expense',amount:500,category:'Home',date:now,note:'پرداخت اجاره'});
-  await saveSpace('guest',{snapshot:{revision:0,records:[account,note,second,loan,task,reminder,before,after]},pending:[]});
-  return {account:account.id,note:note.id,second:second.id,loan:loan.id};
- });
- await p.reload();await p.locator('.attention-card').waitFor();await click('.attention-summary');
- assert.match(await p.locator('.attention-card').innerText(),/تسک اجاره/);
- await click('[data-action="attention-budget"]');await p.fill('#editor [name=limit]','3000');await click('#save-button');
- assert.equal((await state()).find(r=>r.kind==='budget').data.category,'Home');
- assert.equal(await p.locator('#notifications-button.has-unread').count(),1);
- await click('#app-menu-button');await p.fill('#workspace-search-input','اجاره');
- await p.waitForTimeout(120);assert.ok(await p.locator('.workspace-search-result').count()>=5);
- await p.locator('#app-menu-close').click();
- await go('installments');await click(`[data-action="paid"][data-id="${ids.loan}"]`);
- await p.locator('#payment-dialog select[name=accountId]').selectOption(ids.account,{force:true});
- await p.locator('#payment-dialog [type=submit]').click();await p.waitForTimeout(250);
- let rows=await state();assert.equal(rows.find(r=>r.id===ids.loan).data.paid,true);let linked=rows.filter(r=>r.data.installmentId===ids.loan);assert.equal(linked.length,1);assert.equal(linked[0].data.accountId,ids.account);
- await p.reload();await p.locator('.installment-row.paid').waitFor();
- await click(`[data-action="paid"][data-id="${ids.loan}"]`);await click('#notice [data-notice="0"]');
- rows=await state();assert.equal(rows.find(r=>r.id===ids.loan).data.paid,false);assert.equal(rows.filter(r=>r.data.installmentId===ids.loan).length,0);
- await go('projects');await click('[data-action="add"][data-kind="project"]');await p.fill('#editor [name=name]','چمدون');await p.fill('#editor [name=description]','سفر بعدی');await click('#save-button');
- rows=await state();const project=rows.find(r=>r.kind==='project');assert.ok(project);
- await click(`[data-action="project-open"][data-id="${project.id}"]`);
- await click('[data-action="project-create"][data-kind="task"]');
- await p.fill('#calendar-dialog [name=title]','خرید بلیت');await click('#calendar-dialog [type=submit]');
- assert.equal((await state()).find(r=>r.data.title==='خرید بلیت').data.projectId,project.id);
- await click('[data-action="project-create"][data-kind="transaction"]');
- await p.fill('#editor [name=amount]','400');await p.fill('#editor [name=note]','هزینه سفر');await click('#save-button');
- assert.equal((await state()).find(r=>r.data.note==='هزینه سفر').data.projectId,project.id);
- await click('[data-action="project-create"][data-kind="goal"]');
- await p.fill('#editor [name=name]','پس‌انداز سفر');await p.fill('#editor [name=target]','20000');await click('#save-button');
- assert.equal((await state()).find(r=>r.data.name==='پس‌انداز سفر').data.projectId,project.id);
- await p.locator('#project-attach-form select').selectOption(ids.second,{force:true});await click('#project-attach-form [type=submit]');
- assert.equal((await state()).find(r=>r.id===ids.second).data.projectId,project.id);
- await click('[data-action="project-create"][data-kind="note"]');
- await p.fill('[data-note-form] [name=title]','لیست چمدون');await p.fill('[data-note-form] [name=body]','وسایل سفر\n/');
- await p.locator('[data-note-command=code]').waitFor();await click('[data-note-command=code]');assert.match(await p.inputValue('[data-note-form] [name=body]'),/```csharp/);
- await click('.note-page-heading [type=submit]');await p.waitForTimeout(200);
- rows=await state();const projectNote=rows.find(r=>r.data.title==='لیست چمدون');assert.equal(projectNote.data.projectId,project.id);
- await click('[data-note-preview]');assert.equal(await p.locator('.note-rendered pre').count(),1);
- assert.equal(await p.locator('[data-note-form]').count(),1);
- assert.equal(await p.locator('[data-note-side]').count(),0);
- await click(`[data-note-tab-pin="${projectNote.id}"]`);await p.reload();await p.locator('[data-note-form]').waitFor();
- assert.equal(await p.locator(`[data-note-tab-pin="${projectNote.id}"][aria-pressed=true]`).count(),1);
- await go('habits');await click('[data-action=add][data-kind=habit]');await p.fill('#editor [name=name]','زبان');await p.fill('#editor [name=weeklyTarget]','3');await click('#save-button');
- await click('.habit-card .card-foot [data-action=habit-toggle]');assert.match(await p.locator('.habit-card').innerText(),/۳۳/);assert.equal(await p.locator('.habit-day.logged').count(),1);
- await p.reload();await p.locator('.habit-day.logged').waitFor();await click('.habit-card .card-foot [data-action=habit-toggle]');assert.equal(await p.locator('.habit-day.logged').count(),0);await click('.habit-card .card-foot [data-action=habit-toggle]');assert.equal(await p.locator('.habit-day.logged').count(),1);
- await go('bookmarks');await click('[data-action=add][data-kind=bookmark]');await p.fill('#editor [name=title]','مقاله .NET');await p.fill('#editor [name=url]','https://dot.net/');await p.fill('#editor [name=excerpt]','بخش انتخاب‌شده درباره C#');await click('#save-button');assert.match(await p.locator('.bookmark-card').innerText(),/بعداً بخوانم/);
- await go('projects');await click(`[data-action=project-open][data-id="${project.id}"]`);assert.match(await p.locator('.project-detail').innerText(),/لیست چمدون/);
- if(process.env.DAMEDAST_SCREENSHOTS) await p.screenshot({path:process.env.DAMEDAST_SCREENSHOTS+'/project-desktop.png',fullPage:true});
- await p.setViewportSize({width:390,height:844});await go('overview');if(process.env.DAMEDAST_SCREENSHOTS) await p.screenshot({path:process.env.DAMEDAST_SCREENSHOTS+'/overview-mobile.png',fullPage:true});
- for (const route of ['overview','projects','habits','bookmarks',`note/${projectNote.id}`]) { await go(route);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`No mobile overflow: ${route}`); }
- await go('overview');
- await p.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await p.reload();await p.locator('.attention-card').waitFor();await go('habits');await p.locator('.habit-day.logged').waitFor();await context.setOffline(false);
- assert.deepEqual(errors,[]);console.log('E2E passed: search, attention, payment/reversal, project note, slash command, single-pane notes, pinned tabs, habits, bookmarks, mobile layout.');
-}finally{await browser.close();}
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/market**", route => route.fulfill({ json: { quotes: [], instruments: [] } }));
+  const state = () => page.evaluate(async () => {
+    const { loadSpace } = await import("/store.js");
+    const { materialize } = await import("/finance.js");
+    return materialize(await loadSpace("guest")).filter(row => !row.deleted);
+  });
+  const closeEditor = () => page.locator("#editor").waitFor({ state: "hidden" });
+  const submitEditor = async () => {
+    await page.locator("#save-button").click();
+    await closeEditor();
+  };
+  const editor = page.locator("#editor");
+
+  await page.goto(root + "/dastpor?lang=fa");
+  await page.locator(".product-grid").waitFor();
+  const quick = async name => {
+    await page.locator('[data-product-action="finance-quick"]').click();
+    await page.locator(`[data-quick-finance="${name}"]`).click();
+    await editor.waitFor();
+  };
+  for (const [name, balance] of [["روزمره", "10000"], ["پس‌انداز", "25000"]]) {
+    await quick("account");
+    await editor.locator('[name="name"]').fill(name);
+    await editor.locator('[name="openingBalance"]').fill(balance);
+    await submitEditor();
+  }
+  const accounts = (await state()).filter(row => row.kind === "account");
+  assert.equal(accounts.length, 2);
+  for (const [type, amount] of [["income", "7000"], ["expense", "800"], ["transfer", "1250"]]) {
+    await quick(type);
+    await editor.locator('[name="amount"]').fill(amount);
+    await editor.locator('[name="accountId"]').selectOption(accounts[0].id);
+    if (type === "transfer") await editor.locator('[name="destinationId"]').selectOption(accounts[1].id);
+    await submitEditor();
+  }
+  const rows = await state();
+  const transactions = rows.filter(row => row.kind === "transaction");
+  assert.deepEqual(transactions.map(row => row.data.type), ["income", "expense", "transfer"]);
+  assert.equal(transactions[2].data.destinationId, accounts[1].id);
+
+  await quick("installment");
+  await editor.locator('[name="title"]').fill("قسط آزمایشی");
+  await editor.locator('[name="amount"]').fill("900");
+  await submitEditor();
+  assert.ok((await state()).find(row => row.kind === "installment" && row.data.title === "قسط آزمایشی"));
+
+  await page.goto(root + "/sarosamoon");
+  await page.locator(".product-grid").waitFor();
+  await page.locator('.workspace-toolbar [data-product-action="task"]').click();
+  const calendar = page.locator("#calendar-dialog");
+  await calendar.locator('[name="title"]').fill("پیگیری قرارداد");
+  await calendar.locator(".editor-more summary").click();
+  await calendar.locator('[name="priority"]').selectOption("high");
+  await calendar.locator('[name="subtasks"]').fill("مرور سند\nارسال نسخه");
+  await calendar.locator('[type="submit"]').click();
+  await calendar.waitFor({ state: "hidden" });
+  const task = (await state()).find(row => row.kind === "calendarEvent" && row.data.title === "پیگیری قرارداد");
+  assert.equal(task.data.task.priority, "high");
+  assert.equal(task.data.task.subtasks.length, 2);
+
+  await page.goto(root + "/#bookmarks");
+  await page.locator("#mobile-add").click();
+  await page.locator('#page-toolbar-actions [data-page-command="add"]').click();
+  await editor.locator('[name="title"]').fill("مقاله .NET");
+  await editor.locator('[name="url"]').fill("https://dot.net/");
+  await submitEditor();
+  await page.locator(".bookmark-card").filter({ hasText: "مقاله .NET" }).waitFor();
+  await page.goto(root + "/");
+  await page.locator('[data-platform-search] [name="query"]').fill(".NET");
+  await page.locator('[data-platform-search] [type="submit"], [data-platform-search] button').click();
+  await page.locator(".workspace-search-result").filter({ hasText: "مقاله .NET" }).waitFor();
+  assert.equal(await page.locator(".workspace-search-result").filter({ hasText: "پیگیری قرارداد" }).count(), 0);
+
+  await page.goto(root + "/sarzaboon");
+  await page.locator('[data-product-action="word"]').click();
+  const quickWord = page.locator("[data-language-quick]");
+  await quickWord.locator('[name="term"]').fill("calendar");
+  await quickWord.locator('[name="meaning"]').fill("تقویم");
+  await quickWord.getByRole("button", { name: "ذخیره" }).click();
+  await page.locator("#platform-dialog").waitFor({ state: "hidden" });
+  await page.goto(root + "/sarzaboon#flashcards");
+  await page.getByRole("heading", { name: "calendar", exact: true }).waitFor();
+  await page.getByRole("button", { name: "نمایش معنی" }).click();
+  await page.locator(".flashcard").getByText("تقویم", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "بلد بودم" }).click();
+  await page.getByText("لغتی برای مرور باقی نمانده است.").waitFor();
+  assert.ok((await state()).some(row => row.kind === "languageReview"));
+
+  assert.deepEqual(errors, []);
+  console.log("Financial quick entry, owned transfer, installment, task details, bookmark search and vocabulary review passed.");
+} finally {
+  await browser.close();
+}

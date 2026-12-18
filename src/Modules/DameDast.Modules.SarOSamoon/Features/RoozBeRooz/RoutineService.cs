@@ -7,22 +7,23 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<RoutineProgress>> ListAsync(string userId, DateOnly? date, bool archived, CancellationToken ct)
+    public async Task<IReadOnlyList<RoutineProgress>> ListAsync(string userId, DateOnly? date, bool archived, bool persianCalendar, CancellationToken ct)
     {
         if (date is { Year: < 2000 or > 2100 }) throw new RoutineValidationException("Choose a date between 2000 and 2100.");
         await using var db = await factory.CreateDbContextAsync(ct);
         var routines = await db.Routines.AsNoTracking().Where(x => x.UserId == userId && x.IsArchived == archived).OrderBy(x => x.Id).ToListAsync(ct);
         var ids = routines.Select(x => x.Id).ToArray();
         var logs = (await db.RoutineLogs.AsNoTracking().Where(x => ids.Contains(x.RoutineId)).ToListAsync(ct)).ToLookup(x => x.RoutineId);
-        return routines.Select(r => ToProgress(r, logs[r.Id], date, clock.GetUtcNow())).ToArray();
+        return routines.Select(r => ToProgress(r, logs[r.Id], date, clock.GetUtcNow(), persianCalendar)).ToArray();
     }
 
     public async Task<Guid?> SaveAsync(string userId, Guid? id, RoutineSettings settings, CancellationToken ct)
     {
         RoutineSchedule.Validate(settings);
         await using var db = await factory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var routine = id is null ? new Routine { Id = Guid.NewGuid(), UserId = userId }
-            : await db.Routines.SingleOrDefaultAsync(x => x.UserId == userId && x.Id == id, ct);
+            : await FindForWriteAsync(db, userId, id.Value, ct);
         if (routine is null) return null;
         if (id is null)
         {
@@ -38,6 +39,7 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
         }
         routine.SettingsJson = JsonSerializer.Serialize(settings, Json);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return routine.Id;
     }
 
@@ -52,10 +54,7 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var locked = await db.Routines.FromSqlInterpolated($"""
-            SELECT * FROM sarosamoon."Routines" WHERE "UserId" = {userId} AND "Id" = {id} FOR UPDATE
-            """).ToListAsync(ct);
-        if (locked.SingleOrDefault() is not { } routine) return false;
+        if (await FindForWriteAsync(db, userId, id, ct) is not { } routine) return false;
         var settings = Settings(routine);
         if (routine.IsArchived || date > RoutineSchedule.Today(settings, clock.GetUtcNow()) || !RoutineSchedule.IsScheduled(settings, date))
             throw new RoutineValidationException("Choose a past or current scheduled day for an active routine.");
@@ -71,9 +70,17 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
         return true;
     }
 
+    private static async Task<Routine?> FindForWriteAsync(SarOSamoonDbContext db, string userId, Guid id, CancellationToken ct)
+    {
+        var rows = await db.Routines.FromSqlInterpolated($"""
+            SELECT * FROM sarosamoon."Routines" WHERE "UserId" = {userId} AND "Id" = {id} FOR UPDATE
+            """).ToListAsync(ct);
+        return rows.SingleOrDefault();
+    }
+
     internal static RoutineSettings Settings(Routine routine) => JsonSerializer.Deserialize<RoutineSettings>(routine.SettingsJson, Json)!;
 
-    private static RoutineProgress ToProgress(Routine routine, IEnumerable<RoutineLog> logs, DateOnly? selected, DateTimeOffset now)
+    private static RoutineProgress ToProgress(Routine routine, IEnumerable<RoutineLog> logs, DateOnly? selected, DateTimeOffset now, bool persianCalendar)
     {
         var settings = Settings(routine);
         var today = RoutineSchedule.Today(settings, now);
@@ -83,7 +90,8 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
         var streak = RoutineSchedule.Streak(settings, today, history);
         var end = date > today ? today : date;
         var weekStart = date.AddDays(-((int)date.DayOfWeek + 1) % 7);
-        var monthStart = new DateOnly(date.Year, date.Month, 1);
+        var monthDay = persianCalendar ? new System.Globalization.PersianCalendar().GetDayOfMonth(date.ToDateTime(TimeOnly.MinValue)) : date.Day;
+        var monthStart = date.AddDays(1 - monthDay);
         var from = date.AddDays(-34);
         var days = Enumerable.Range(0, 35).Select(offset => Day(from.AddDays(offset))).ToArray();
         var daily = Day(date);

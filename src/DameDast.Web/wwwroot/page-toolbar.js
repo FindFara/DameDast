@@ -77,6 +77,7 @@ export class PageToolbarController {
     if(!holder||!view)return;
     holder.replaceChildren();holder.hidden=true;this.syncLauncher(holder);
     if(page==='workbench'){
+      if (document.body.dataset.product) return;
       const editing=preferences().workbenchEditing;
       for(const [action,glyph,label] of [['toggle-edit',editing?'check':'edit',editing?'Finish editing':'Edit workbench'],['add','plus','Add component']]){
         const button=document.createElement('button');button.type='button';button.className='fan-action';button.dataset.deskAction=action;button.dataset.fanLabel=t(label);button.setAttribute('aria-label',t(label));button.title=t(label);button.innerHTML=icon(glyph);button.addEventListener('click',()=>document.dispatchEvent(new Event('damedast:close-create')));holder.append(button);

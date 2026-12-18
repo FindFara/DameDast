@@ -185,7 +185,7 @@ const connected = new ConnectedStore(() => {
   if(ready)void storeImportedAssets().catch(showError);
 });
 let assetImportPromise=Promise.resolve();
-let session = { authenticated: false, googleConfigured: false, demoEnabled: true },
+let session = { authenticated: false, googleConfigured: false, demoEnabled: false },
   space = "guest",
   state,
   page = "overview";
@@ -644,7 +644,8 @@ function render() {
   if (!notesOpen) notePage.deactivate();
   document.body.classList.toggle("notes-workspace", notesOpen);
   const c = context();
-  if (application && page !== "settings") { c.records = platform.scopedRecords(c.records); c.product = application.definition.key; }
+  c.product = application.definition.key;
+  if (page !== "settings") c.records = platform.scopedRecords(c.records);
   if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
   else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
   else if (application && page === "routines") platform.routines.page($("#view"));
@@ -3040,7 +3041,7 @@ async function boot() {
       session = await response.json();
     } catch {
       // A cached identifier is not a verified session on a shared browser.
-      session = { authenticated:false, googleConfigured:false, demoEnabled:true };
+      session = { authenticated:false, googleConfigured:false, demoEnabled:false };
     }
     setAccountScope(session);
     localStorage.removeItem("damedast-last-user");
@@ -3455,7 +3456,7 @@ document
       const backup = await readBackupFile(file);
       notify(
         "Restore a backup copy",
-        `${money(backup.records.length)} ${t("records")} · ${money(backup.whiteboards?.length || 0)} ${t("canvases")} · ${t("A separate local workspace will be created. Your current records stay untouched.")}`,
+        `${money(backup.records.length)} ${t("records")} · ${money(backup.whiteboards?.length || 0)} ${t("canvases")} · ${t("The backup opens as a local data copy. Your current records are preserved.")}`,
         [
           {
             label: "Restore",
@@ -3486,7 +3487,7 @@ document
               }
               await changeSpace(restored.scope);
               location.hash = "settings";
-              toast("Backup restored in a separate workspace.");
+              toast("Backup data copy opened.");
             },
           },
         ],

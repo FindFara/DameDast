@@ -7,3 +7,5 @@ A widget definition identifies a persistent type. An instance carries a UUID, ty
 The client sends a complete layout with the last known revision. The server verifies ownership from the session, denies disabled products, validates type ownership and configuration, and updates the revision atomically. A stale write returns HTTP 409. Removing a card or resetting the layout changes the layout tables only.
 
 Authenticated layouts sync to the product schema. Guest layouts are stored in the browser. The service worker caches shell assets and offline navigation. Authenticated API responses are excluded from the shell cache.
+
+Restored backup data copies retain their original browser isolation. Opening a copy uses the same workspace layout for the signed-in user or guest.
