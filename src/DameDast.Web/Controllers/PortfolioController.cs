@@ -9,6 +9,7 @@ using DameDast.Application.Features.Sessions.Queries;
 
 namespace DameDast.Web.Controllers;
 
+[DameDast.Web.Filters.ProductAccess("dastpor")]
 [ApiController]
 [Authorize]
 [Route("api/portfolio")]

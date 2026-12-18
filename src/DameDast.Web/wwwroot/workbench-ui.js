@@ -219,8 +219,13 @@ function widgetMarkup(c, w, icon) {
 }
 export function workbenchPage(c, icon) {
   const source = standardWorkbench(workbenchRecord(c.records)?.data || defaultWorkbench());
-  const editing = preferences().workbenchEditing, device = deviceForWidth(typeof innerWidth === "number" ? innerWidth : 1400);
+  const editing = !c.product && preferences().workbenchEditing, device = deviceForWidth(typeof innerWidth === "number" ? innerWidth : 1400);
   const layout = deviceWorkbench(source,device);
+  if (c.product === "damedast") {
+    const tools = new Set(["search", "googleServices", "image", "link", "calculator", "keyGenerator", "stopwatch", "pet"]);
+    const routes = new Set(["bookmarks", "settings"]);
+    layout.widgets = layout.widgets.filter(widget => tools.has(widget.type) || widget.type === "shortcut" && routes.has(widget.options?.page));
+  }
   const usedRows = Math.max(layout.rows,...layout.widgets.map(widget=>widget.y+widget.height)) + (editing ? 4 : 0);
   return `<section aria-label="${t("Workbench")}" class="workbench-page desk-home${editing ? " workbench-editing" : ""}" ><div class="desk-scroll"><div id="desk-board" class="desk-board${editing ? " is-arranging" : ""}" data-device="${device}" style="--desk-columns:${layout.columns};--desk-rows:${usedRows}" dir="ltr">${layout.widgets.map(widget=>widgetMarkup({...c,workbenchEditing:editing},widget,icon)).join("")}</div></div><output class="sr-only desk-live-status" role="status"></output></section>`;
 }

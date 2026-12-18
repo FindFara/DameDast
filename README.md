@@ -34,3 +34,14 @@ Open the host set in `DOMAIN`. For local development, tests, and HTTPS setup, se
 | [`assets/`](assets/) | README artwork |
 
 [Report a bug or suggest a feature](https://github.com/FindFara/DameDast/issues/new/choose) · [Report a security issue privately](SECURITY.md)
+
+## The four DameDast products
+
+- DameDast (`/`) is the general desk for time, dates, links and browser tools.
+- DastPor (`/dastpor`) brings together transactions, accounts, portfolios, installments and reporting.
+- SarOSamoon (`/sarosamoon`) combines tasks, notes, calendar and RoozBeRooz routine tracking.
+- SarZaboon (`/sarzaboon`) contains vocabulary, grammar, writing and flashcard review.
+
+Open product routes on your running DameDast deployment. Use the application switcher to open and manage active products. Each product remembers its own widget layout.
+
+See [Architecture](docs/ARCHITECTURE.md), [Modules](docs/MODULES.md), [Workspace engine](docs/WORKSPACE_ENGINE.md), [Widget development](docs/WIDGET_DEVELOPMENT.md), [Design system](docs/DESIGN_SYSTEM.md), [Database](docs/DATABASE.md) and [Migration guide](docs/MIGRATION_GUIDE.md) before upgrading an existing deployment.

@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
+    .AddPlatform()
     .AddPresentation(builder.Configuration);
 var app = builder.Build();
 app.UseForwardedHeaders();
@@ -40,5 +41,7 @@ app.MapMethods("/api/whiteboards/{**path}", ["GET", "POST", "PUT", "DELETE"], ()
 app.MapMethods("/hubs/whiteboard/{**path}", ["GET", "POST", "DELETE"], () => Results.StatusCode(StatusCodes.Status410Gone));
 app.MapFallbackToFile("index.html");
 await app.Services.InitializeInfrastructureAsync(app.Lifetime.ApplicationStopping);
+await app.Services.MigratePlatformAsync(app.Lifetime.ApplicationStopping);
+await app.Services.InitializeRuntimeServicesAsync(app.Lifetime.ApplicationStopping);
 await app.RunAsync();
 public partial class Program;

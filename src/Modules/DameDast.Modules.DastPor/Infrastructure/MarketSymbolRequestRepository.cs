@@ -1,10 +1,12 @@
+using DameDast.Contracts;
+using DameDast.Modules.DastPor;
 using DameDast.Application.Features.Market;
 using DameDast.Application.Interfaces.Market;
 using Microsoft.EntityFrameworkCore;
 
 namespace DameDast.Infrastructure.Persistence.Repositories;
 
-public sealed class MarketSymbolRequestRepository(IDbContextFactory<FinanceDb> factory, TimeProvider time) : IMarketSymbolRequestRepository
+public sealed class MarketSymbolRequestRepository(IDbContextFactory<DastPorDbContext> factory, TimeProvider time, IUserNames names) : IMarketSymbolRequestRepository
 {
     public async Task<SymbolRequestReceipt> SubmitAsync(string userId, SymbolRequestInput input, CancellationToken cancellationToken)
     {
@@ -27,11 +29,11 @@ public sealed class MarketSymbolRequestRepository(IDbContextFactory<FinanceDb> f
         const int pageSize = 50;
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var total = await db.MarketSymbolRequests.CountAsync(cancellationToken);
-        var items = await (from request in db.MarketSymbolRequests.AsNoTracking()
-            join user in db.Users on request.UserId equals user.Id
-            orderby request.CreatedAt descending, request.Id descending
-            select new SymbolRequestItem(request.Id, request.Symbol, request.Category, request.Details, user.Name, request.CreatedAt))
-            .Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(cancellationToken);
+        var requests = await db.MarketSymbolRequests.AsNoTracking().OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(cancellationToken);
+        var users = await names.ReadAsync(requests.Select(x => x.UserId).Distinct().ToArray(), cancellationToken);
+        var items = requests.Select(x => new SymbolRequestItem(x.Id, x.Symbol, x.Category, x.Details,
+            users.GetValueOrDefault(x.UserId) ?? x.UserId, x.CreatedAt)).ToArray();
         return new(items, page, pageSize, total);
     }
 }

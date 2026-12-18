@@ -175,7 +175,9 @@ public static class FinanceRules
                 }
                 else if (movement.Type == "transfer")
                 {
-                    throw new FinanceException("Transfers between accounts are unavailable.");
+                    if (movement.DestinationId is not { } target || target == movement.AccountId || movement.InstallmentId is not null || movement.RecurringExpenseId is not null)
+                        throw new FinanceException("Choose two different accounts for a transfer.");
+                    RequireAccount(records, target);
                 }
                 else if (movement.DestinationId.HasValue)
                     throw new FinanceException("Only transfers can have a destination account.");
@@ -194,6 +196,13 @@ public static class FinanceRules
                     throw new FinanceException("Invalid budget month.");
                 if (records.Where(x => x.Kind == "budget" && !x.Deleted && x.Id != change.Id).Select(x => Read<Budget>(x.Data)).Any(x => x.Category == budget.Category && (budget.Fixed ? x.Fixed : !x.Fixed && x.Calendar == budget.Calendar && x.Month == budget.Month)))
                     throw new FinanceException(budget.Fixed ? "This budget already exists." : "This category already has a budget for this month.");
+                break;
+            case "personalGoal":
+                var personalGoal = Read<PersonalGoal>(change.Data);
+                Text(personalGoal.Title, 120, "Goal name");
+                if (personalGoal.Notes is null || personalGoal.Notes.Length > 2000 ||
+                    personalGoal.Progress is < 0 or > 100 || personalGoal.Deadline is { Year: < 2000 or > 2100 })
+                    throw new FinanceException("Enter a valid personal goal.");
                 break;
             case "goal":
                 var goal = Read<Goal>(change.Data);

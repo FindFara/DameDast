@@ -7,7 +7,7 @@ using DameDast.Domain;
 
 namespace DameDast.Application.Services;
 
-public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptionRepository subscriptions, IReminderReceiptRepository receipts, IPushGateway gateway, TimeProvider clock, IPersonalReminderService personal) : IReminderService
+public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptionRepository subscriptions, IReminderReceiptRepository receipts, IPushGateway gateway, TimeProvider clock, IPersonalReminderService personal, IEnumerable<IProductReminderSource>? sources = null) : IReminderService
 {
     public async Task SendDueAsync(CancellationToken cancellationToken)
     {
@@ -18,6 +18,7 @@ public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptio
         {
             var snapshot = await finance.ReadAsync(device.UserId, cancellationToken);
             if (device.RemindersEnabled && !await SendPersonalAsync(device, snapshot.Records, cancellationToken)) continue;
+            if (device.RemindersEnabled && !await SendProductAsync(device, cancellationToken)) continue;
             if (!device.InstallmentsEnabled) continue;
             if (clock.TehranNow().Hour is < 9 or >= 21) continue;
             var manualDue = snapshot.Records.Where(x => !x.Deleted && x.Kind == "installment").Select(x => FinanceRules.Read<Installment>(x.Data)).Any(x => InstallmentReminderRules.IsDue(x, today));
@@ -38,7 +39,7 @@ public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptio
     {
         var now = clock.UtcNow();
         var alerts = personal.Notifications(records, now)
-            .Where(x => !x.Read && ((x.Kind is "reminder" or "note") && now - x.DueAt < TimeSpan.FromDays(1)
+            .Where(x => !x.Read && ((x.Kind is "reminder" or "note" or "task") && now - x.DueAt < TimeSpan.FromDays(1)
                 || x.Kind == "locked" && clock.TehranNow().Hour is >= 9 and < 21)).Take(12);
         foreach (var alert in alerts)
         {
@@ -58,6 +59,28 @@ public sealed class ReminderService(IFinanceRepository finance, IPushSubscriptio
                 return false;
             }
         }
+        return true;
+    }
+
+    private async Task<bool> SendProductAsync(PushDevice device, CancellationToken ct)
+    {
+        foreach (var source in sources ?? [])
+            foreach (var alert in (await source.DueAsync(device.UserId, clock.UtcNow(), ct)).Take(12))
+            {
+                var key = $"{device.Id}:product:{alert.Id}:{alert.Occurrence}";
+                if (await receipts.ExistsAsync(key, ct)) continue;
+                var persian = device.Language == "fa";
+                var message = new PushMessage(persian ? alert.PersianTitle : alert.Title,
+                    persian ? "زمان ثبت فعالیت رسیده است." : "A routine is ready to check in.", device.Language,
+                    persian ? "rtl" : "ltr", alert.Route, "damdast-personal-" + alert.Id);
+                var result = await gateway.SendAsync(device, message, ct);
+                if (result == PushDeliveryResult.Delivered) await receipts.RecordAsync(key, clock.UtcNow(), ct);
+                else if (result == PushDeliveryResult.Expired)
+                {
+                    await subscriptions.RemoveAsync(device.UserId, device.Endpoint, ct);
+                    return false;
+                }
+            }
         return true;
     }
 

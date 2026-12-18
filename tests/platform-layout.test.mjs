@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { accepts, firstPosition, instantiate } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
+
+const definition = {
+  key: "damedast.clock", defaultSize: { width: 4, height: 2 }, minimumSize: { width: 3, height: 2 },
+  maximumSize: { width: 12, height: 8 }
+};
+
+test("layout keeps stable instance IDs and prevents overlaps or going outside the grid", () => {
+  const [first] = instantiate([{ positionX: 0, positionY: 0, width: 4, height: 2, widgetKey: definition.key }]);
+  assert.ok(accepts([first], { ...first, width: 5 }, definition));
+  const second = firstPosition([first], definition);
+  assert.notEqual(first.id, second.id);
+  assert.equal(second.positionX, 4);
+  assert.equal(accepts([first], { ...second, positionX: 3 }, definition), false);
+  assert.equal(accepts([first], { ...second, width: 10 }, definition), false);
+  assert.equal(accepts([first], { ...second, positionY: 256 }, definition), false);
+});
+
+test("DastPor transfers preserve total balance with exact integer arithmetic", () => {
+  const cash = { id: "cash", data: { openingBalance: 600_000_000_001 } };
+  const bank = { id: "bank", data: { openingBalance: 400_000_000_000 } };
+  const rows = [
+    { data: { accountId: cash.id, destinationId: bank.id, type: "transfer", amount: 125_000_000_005 } },
+    { data: { accountId: cash.id, type: "expense", amount: 4 } },
+    { data: { accountId: bank.id, type: "income", amount: 11 } }
+  ];
+  assert.equal(cashForAccount(cash, rows), 474_999_999_992n);
+  assert.equal(cashForAccount(bank, rows), 525_000_000_016n);
+  assert.equal(cashForAccount(cash, rows) + cashForAccount(bank, rows), 1_000_000_000_008n);
+});

@@ -1,3 +1,6 @@
+import { editGoal, goalsPage } from "./platform/sarosamoon/goals.js";
+import { ProductPlatform } from "./platform/shared/platform.js";
+import { bilingual } from "./platform/shared/text.js";
 import {tehranParts} from './organizer.js';
 import {portfolioDayChanges,validatePortfolioDay,missingPortfolioDates,currentPortfolioPoint} from './portfolio-history-store.js';
 import { filterAssetMarketOptions } from "./assets-ui.js";
@@ -371,6 +374,89 @@ const network = async (url, options = {}) => {
   return response;
 };
 
+const platform = new ProductPlatform({
+  async review(card, known) {
+    const intervalDays = known ? Math.min(90, (card.review?.data.intervalDays || 1) * 2) : 1;
+    const reviewedOn = today();
+    const dueOn = new Date(Date.parse(reviewedOn + "T12:00:00Z") + intervalDays * 86400000).toISOString().slice(0, 10);
+    await commit("languageReview", { vocabularyId: card.vocabularyId, term: card.term, reviewedOn, dueOn, intervalDays },
+      card.review?.id, false, card.review?.version);
+  },
+  session: () => session, scope: () => space === "demo" ? "demo" : accountSpace(session), network, icon, render, sync, error: showError,
+  action: name => {
+    if (name === "privacy") { dashboardAmountsVisible = !dashboardAmountsVisible; render(); return; }
+    if (name === "finance-quick") {
+      const dialog = $("#platform-dialog");
+      dialog.onclick = null;
+      const options = [["income", "Income"], ["expense", "Expense"], ["transfer", "Transfer"],
+        ["account", "New account"], ["assetPosition", "Add asset"], ["installment", "New installment"]];
+      dialog.innerHTML = `<header><h2>${bilingual("Quick entry", "ثبت سریع")}</h2><form method="dialog"><button class="platform-button">${t("Close")}</button></form></header>
+        <div class="widget-library">${options.map(([kind, label]) => `<button type="button" class="platform-button" data-quick-finance="${kind}">${t(label)}</button>`).join("")}</div>`;
+      dialog.querySelectorAll("[data-quick-finance]").forEach(button => button.onclick = () => {
+        dialog.close(); platform.callbacks.action(button.dataset.quickFinance);
+      });
+      dialog.showModal();
+      return;
+    }
+    if (name.startsWith("goal-")) {
+      const record = ofKind("personalGoal").find(row => row.id === name.split(":")[1]);
+      editGoal(platform.grid, record,
+        (data, old) => commit("personalGoal", data, old?.id, false, old?.version),
+        old => commit("personalGoal", old.data, old.id, true, old.version));
+      return;
+    }
+    if (name === "task") { planner.dialog(null, { kind: "task", startDate: today() }); return; }
+    if (name === "word" || name === "learning-goal") {
+      const goal = name === "learning-goal";
+      const vocabulary = dailyVocabulary(records(), today());
+      const previousGoal = ofKind("languageGoal")[0];
+      const dialog = platform.grid.dialog(goal ? bilingual("Daily goal", "هدف روزانه") : bilingual("Add word", "افزودن لغت"),
+        `<form class="workspace-settings" data-language-quick>
+          ${goal ? `<label>${bilingual("Words per day", "لغت در روز")}<input name="dailyWords" type="number" min="1" max="500" required value="${previousGoal?.data.dailyWords || 10}"></label>` :
+            `<label>${bilingual("Word", "لغت")}<input name="term" maxlength="160" required dir="auto"></label>
+             <label>${bilingual("Meaning", "معنی")}<input name="meaning" maxlength="300" required dir="auto"></label>
+             <label>${bilingual("Example", "مثال")}<input name="example" maxlength="500" dir="auto"></label>`}
+          <p class="form-error" role="alert"></p><button class="platform-button platform-action">${t("Save")}</button></form>`);
+      const form = dialog.querySelector("[data-language-quick]");
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        const button = form.querySelector("button");
+        button.disabled = true;
+        try {
+          if (goal) await commit("languageGoal", { dailyWords: Number(data.dailyWords) }, previousGoal?.id, false, previousGoal?.version);
+          else {
+            const word = { term: data.term.trim(), meaning: data.meaning.trim(), example: data.example.trim() };
+            const old = vocabulary.data;
+            await commit("languageVocabulary", { ...old, title: old.title || bilingual("Daily words", "لغت‌های امروز"),
+              topic: old.topic || bilingual("Daily practice", "تمرین روزانه"), words: [...old.words, word] },
+              vocabulary.id || undefined, false, vocabulary.version);
+          }
+          dialog.close();
+        } catch (error) { form.querySelector(".form-error").textContent = error.message; }
+        finally { button.disabled = false; }
+      };
+      return;
+    }
+    if (["income", "expense", "transfer"].includes(name)) { openEditor("transaction", null, name); return; }
+    openEditor(name);
+  }
+});
+$("#view").addEventListener("click", event => platform.handle(event));
+$("#view").addEventListener("submit", event => {
+  if (!event.target.matches("[data-platform-search]")) return;
+  event.preventDefault();
+  $("#workspace-search-input").value = new FormData(event.target).get("query");
+  openWorkspaceSearch();
+});
+Object.assign(sections, {
+  workspace: ["Workspace", sections.overview[1]],
+  routines: ["RoozBeRooz", sections.habits[1]],
+  savings: ["Savings goals", sections.goals[1]],
+  flashcards: ["Flashcards", sections.languageVocabulary[1]],
+  languageProgress: ["Learning progress", sections.learning[1]]
+});
+
 function toast(key, type = "success") {
   showFeedback(t(key), { type });
 }
@@ -534,7 +620,10 @@ function render() {
   notePage.capture();
   language.capture();
   deskTools.capture();
-  const route=resolveLearningRoute(location.hash.slice(1));
+  const rawPage = location.hash.slice(1);
+  const application = platform.route(isNoteRoute(rawPage) ? "notes" : rawPage);
+  if (!application) { platform.renderUnavailable($("#view")); return; }
+  const route=resolveLearningRoute(rawPage);
   const requested = route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
@@ -543,17 +632,28 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) ? hash : "overview";
+  page = application && (!application.enabled || !rawPage || rawPage === "overview" && application.definition.key === "dastpor") ? "workspace"
+    : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) ? hash : application ? "workspace" : "overview";
+  if (application?.definition.key === "dastpor" && page === "goals") page = "savings";
   trackPageView(page, session.csrf);
   document.body.classList.toggle("workbench-fullscreen", page === "workbench");
   renderChrome();
+  platform.renderHeader(page, sections);
   noteLayout.disconnect();
-  if (!isNoteRoute(hash)) notePage.deactivate();
-  document.body.classList.toggle("notes-workspace",isNoteRoute(hash));
-  if(isNoteRoute(hash) && document.querySelector(".keep-app")?.dataset.scope===space) notePage.update();
-  else $("#view").innerHTML = isNoteRoute(hash) ? notePage.render(context()) : languagePages.includes(page) ? language.render(context()) : renderPage(context());
-  if(languagePages.includes(page)) language.filterLessons();
-  if(isNoteRoute(hash)) notePage.attach();
+  const notesOpen = page === "notes";
+  if (!notesOpen) notePage.deactivate();
+  document.body.classList.toggle("notes-workspace", notesOpen);
+  const c = context();
+  if (application && page !== "settings") { c.records = platform.scopedRecords(c.records); c.product = application.definition.key; }
+  if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
+  else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
+  else if (application && page === "routines") platform.routines.page($("#view"));
+  else if (application && ["flashcards", "languageProgress"].includes(page)) platform.renderLearning($("#view"), c, page);
+  else if (notesOpen && document.querySelector(".keep-app")?.dataset.scope === space) notePage.update();
+  else $("#view").innerHTML = notesOpen ? notePage.render(c) : languagePages.includes(page) ? language.render(c)
+    : renderPage(page === "savings" ? { ...c, page: "goals" } : c);
+  if (languagePages.includes(page)) language.filterLessons();
+  if (notesOpen) notePage.attach();
   document.querySelectorAll('.notes-grid:not(.notes-list) > .note-card').forEach(card => noteLayout.observe(card));
   exerciseClock.attach(space);
   desk.attach();
@@ -578,20 +678,13 @@ function render() {
 function openEditor(kind, id = null, type = null, preset = null) {
   if(kind === "allocationPlan") { openEditor("budget"); return; }
   if (kind === "note") { notePage.open(id, preset); return; }
-  if (kind === "transaction" && (type === "transfer" || preset?.type === "transfer" && !preset?.assetPositionId && !preset?.lockedAssetId)) {
-    toast("Transfers between accounts are unavailable.", "info");
-    return;
-  }
   if (kind === "transaction" && id) {
     const linked = records().find(r => r.id === id)?.data.installmentId;
     if (linked) { openEditor("installment", linked); return; }
     const asset = records().find(r => r.id === id)?.data.assetPositionId;
     if (asset) { openEditor("assetPosition", asset); return; }
     const record = records().find(r => r.id === id);
-    if (record?.data.type === "transfer") {
-      toast("Transfers between accounts are unavailable.", "info");
-      return;
-    }
+    if (record?.data.lockedAssetId) { openEditor("locked", record.data.lockedAssetId); return; }
   }
   if (kind === developmentKind) {
     developmentEditorSpace = space;
@@ -664,6 +757,12 @@ function toggleLockedValue() {
   updateAssetPreview();
 }
 function applyMovementType() {
+  const destination = $("#editor [data-transfer-fields]");
+  const category = $("#editor [data-category-fields]");
+  if (destination) {
+    destination.disabled = destination.hidden = movementType !== "transfer";
+    category.disabled = category.hidden = movementType === "transfer";
+  }
   document
     .querySelectorAll("[data-movement-type]")
     .forEach((button) =>
@@ -790,7 +889,8 @@ function validateData(kind, data, id) {
     throw Error("Enter a name and valid balance.");
   if (kind === "transaction") {
     if (!positive(data.amount)) throw Error("Enter a valid amount.");
-    if (!["income", "expense"].includes(data.type)) throw Error("Transfers between accounts are unavailable.");
+    if (!["income", "expense", "transfer"].includes(data.type)) throw Error("Invalid transaction type.");
+    if (data.type === "transfer" && (!data.destinationId || data.destinationId === data.accountId)) throw Error(bilingual("Choose two different accounts for a transfer.", "برای انتقال، دو حساب متفاوت انتخاب کنید."));
     if (!data.date) throw Error("Choose a date.");
   }
   if (kind === "budget") {
@@ -1047,7 +1147,8 @@ async function submitEditor(event) {
     if (editorKind === "bookmark") { data.tags = [...new Set((data.tagsText || "").split(/[,،]/).map(x => x.trim()).filter(Boolean))]; delete data.tagsText; }
     if (editorKind === "transaction") {
       data.type = movementType;
-      data.destinationId = null;
+      data.destinationId = movementType === "transfer" ? data.destinationId || null : null;
+      if (movementType === "transfer") data.category = "Other";
       const source = editing?.data || editorPreset;
       if (source?.recurringExpenseId) {
         data.recurringExpenseId = source.recurringExpenseId;
@@ -1178,8 +1279,8 @@ async function sync() {
         return;
       }
       session = current;
-      while (state.pending.length) {
-        const changes = financeSyncBatch(state.pending),
+      while (state.pending.some(change => platform.isRecordEnabled(change.kind))) {
+        const changes = financeSyncBatch(state.pending.filter(change => platform.isRecordEnabled(change.kind))),
           result = await network("/api/sync", {
             method: "POST",
             headers: {
@@ -1230,7 +1331,7 @@ async function sync() {
     }
   }).finally(() => {
     syncPromise = null;
-    if (ready) renderChrome();
+    if (ready) { renderChrome(); platform.renderHeader(page, sections); }
   });
   return syncPromise;
 }
@@ -1408,7 +1509,7 @@ async function googleLogin() {
       return;
     }
     localStorage.removeItem(scopedStorageKey("damdast-active-local-workspace"));
-    location.href = "/auth/google?returnUrl=" + encodeURIComponent("/" + location.hash);
+    location.href = "/auth/google?returnUrl=" + encodeURIComponent(location.pathname + location.hash);
   } catch {
     notify("Sign-in failed.", t("Cannot reach the local app server. Start the app and try again."));
   } finally { googleLoginPending = false; }
@@ -1905,7 +2006,7 @@ async function onAction(event) {
     return;
   }
   const typeButton = event.target.closest("[data-movement-type]");
-  if (typeButton && ["income", "expense"].includes(typeButton.dataset.movementType)) {
+  if (typeButton && ["income", "expense", "transfer"].includes(typeButton.dataset.movementType)) {
     movementType = typeButton.dataset.movementType;
     applyMovementType();
     return;
@@ -2963,6 +3064,7 @@ async function boot() {
       const cached = await loadSpace("public:benchmarks");
       if (cached?.series) benchmarkData = cached;
     } catch {}
+    await platform.loadCatalog();
     ready = true;
     render();
     void connected.initialize(session).catch(() => {});
@@ -3444,7 +3546,11 @@ document.addEventListener("click", (event) => {
     if (!detail.contains(event.target)) detail.open = false;
 });
 
-function workspacePages() { return Object.entries(sections).filter(([id]) => resolveFinanceRoute(id) === id).map(([id, [label]]) => ({ id, title: t(label) })); }
+function workspacePages() {
+  const available = platform.current?.definition.pages;
+  return Object.entries(sections).filter(([id]) => available ? available.includes(id) : resolveFinanceRoute(id) === id)
+    .map(([id, [label]]) => ({ id, title: t(label) }));
+}
 function refreshWorkspaceSearch() {
   if (!state) return;
   const query = $("#workspace-search-input").value;
@@ -3452,7 +3558,9 @@ function refreshWorkspaceSearch() {
   $("#workspace-search-results").hidden = !searching;
   $("#navigation").hidden = searching;
   $("#workspace-label").hidden = searching;
-  $("#workspace-search-results").innerHTML = searching ? searchResults(context(), query, workspacePages()) : "";
+  const c = context();
+  c.records = platform.scopedRecords(c.records);
+  $("#workspace-search-results").innerHTML = searching ? searchResults(c, query, workspacePages()) : "";
 }
 function openWorkspaceSearch() {
   window.dispatchEvent(new Event("damedast:menu-open"));

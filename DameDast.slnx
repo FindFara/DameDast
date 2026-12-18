@@ -4,7 +4,19 @@
     <Project Path="src/DameDast.Common/DameDast.Common.csproj" />
     <Project Path="src/DameDast.Domain/DameDast.Domain.csproj" />
     <Project Path="src/DameDast.Infrastructure/DameDast.Infrastructure.csproj" />
-    <Project Path="src/DameDast.Web/DameDast.Web.csproj" />
+    <Project Path="src/DameDast.Web/DameDast.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/DameDast.Contracts/DameDast.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/DameDast.PlatformPersistence/DameDast.PlatformPersistence.csproj" />
+    <Project Path="src/BuildingBlocks/DameDast.WorkspaceEngine/DameDast.WorkspaceEngine.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/DameDast.Modules.DastPor/DameDast.Modules.DastPor.csproj" />
+    <Project Path="src/Modules/DameDast.Modules.Identity/DameDast.Modules.Identity.csproj" />
+    <Project Path="src/Modules/DameDast.Modules.SarOSamoon/DameDast.Modules.SarOSamoon.csproj" />
+    <Project Path="src/Modules/DameDast.Modules.SarZaboon/DameDast.Modules.SarZaboon.csproj" />
+    <Project Path="src/Modules/DameDast.Modules.Workspace/DameDast.Modules.Workspace.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DameDast.Tests/DameDast.Tests.csproj" />

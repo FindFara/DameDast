@@ -680,6 +680,7 @@ export function editorFields(
       `<div class="type-switch">${[
         ["expense", "Expense"],
         ["income", "Income"],
+        ["transfer", "Transfer"],
       ]
         .map(
           ([value, label]) =>
@@ -687,10 +688,10 @@ export function editorFields(
         )
         .join("")}</div>` +
       `<div class="field-grid transaction-amount-date">${moneyField("Amount (toman)", "amount", d.amount || "")}${field("Date", "date", d.date || today(), "date", "required " + dateAttrs)}</div>` +
-      `<div class="field-grid">${selectField("From account", "accountId", accountsList, d.accountId || accountsList[0]?.[0], false)}${selectField(
+      `<div class="field-grid">${selectField("From account", "accountId", accountsList, d.accountId || accountsList[0]?.[0], false)}<fieldset data-transfer-fields ${movementType === "transfer" ? "" : "disabled hidden"}>${selectField("To account", "destinationId", accountsList, d.destinationId || accountsList.find(([id]) => id !== (d.accountId || accountsList[0]?.[0]))?.[0], false)}</fieldset><fieldset data-category-fields ${movementType === "transfer" ? "disabled hidden" : ""}>${selectField(
         "Category", "category", categoryOptions,
         d.category || (movementType === "income" ? "Salary" : "Food & drinks"),
-      )}</div>` +
+      )}</fieldset></div>` +
 
       note()
     );

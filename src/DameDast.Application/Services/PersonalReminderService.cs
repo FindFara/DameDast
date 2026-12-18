@@ -31,6 +31,15 @@ public sealed class PersonalReminderService : IPersonalReminderService
                 foreach (var occurrence in OrganizerRules.DueOccurrences(reminder, now))
                     Add(record, occurrence.Occurrence, null, string.IsNullOrWhiteSpace(note.Title) ? reminder.Title : note.Title, "note", $"/#note/{record.Id}", occurrence.DueAt);
             }
+            else if (record.Kind == "calendarEvent")
+            {
+                var task = FinanceRules.Read<CalendarEntry>(record.Data);
+                if (task.Kind != "task" || task.Task?.Remind != true || !CalendarRules.IsStartOn(task, today) ||
+                    (task.Repeat == "none" ? task.Done : task.CompletedDates?.Contains(today) == true)) continue;
+                var time = TimeOnly.TryParse(task.StartTime, out var at) ? at : new TimeOnly(9, 0);
+                var due = Time.TehranAt(today, time);
+                if (due <= now) Add(record, $"{today:yyyy-MM-dd}T{time:HH:mm}", null, task.Title, "task", "/sarosamoon#tasks", due);
+            }
             else if (record.Kind == "locked")
             {
                 var asset = FinanceRules.Read<LockedAsset>(record.Data);

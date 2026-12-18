@@ -170,6 +170,10 @@ export class PlannerController {
     form.addEventListener("change", (event) => {
       if (event.target.name === "allDay") toggle();
       if (event.target.name === "repeat") toggleRepeat();
+      if (event.target.name === "kind") {
+        const fields = form.querySelector("[data-task-details]");
+        if (fields) fields.hidden = fields.disabled = event.target.value !== "task";
+      }
     });
     dialog
       .querySelectorAll("[data-close]")
@@ -226,6 +230,16 @@ export class PlannerController {
             repeat: values.repeat,
             repeatUntil: values.repeat === "none" ? null : values.repeatUntil || null,
           };
+          if (next.kind === "task") {
+            const checked = new Set(new FormData(form).getAll("doneSubtask").map(Number));
+            const previous = new Map((d.task?.subtasks || []).map((item, index) => [item.title, checked.has(index)]));
+            const lines = [...new Set((values.subtasks || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
+            const tags = [...new Set((values.taskTags || "").split(/[,،]/).map(tag => tag.trim()).filter(Boolean))];
+            if (lines.length > 30 || lines.some(line => line.length > 120) || tags.length > 20 || tags.some(tag => tag.length > 40))
+              throw Error("Check the task priority, tags and subtasks.");
+            next.task = { priority: values.priority || "normal", category: values.taskCategory?.trim() || "", tags,
+              subtasks: lines.map(title => ({ title, done: previous.get(title) || false })), remind: !!values.remind };
+          } else delete next.task;
           if (next.repeat !== "none") {
             next.done = false;
             next.completedDates = [

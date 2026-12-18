@@ -1,0 +1,291 @@
+import { Routines } from "../sarosamoon/routines.js";
+import { escapeHtml as esc, today } from "../../finance.js";
+import { locale, t } from "../../i18n.js";
+import { deskWidgets } from "../damedast/widgets.js";
+import { financeWidgets } from "../dastpor/widgets.js";
+import { productivityWidgets } from "../sarosamoon/widgets.js";
+import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
+import { openApplications, switcherMarkup } from "./application-switcher.js";
+import { accepts, firstPosition, instantiate } from "./layout.js";
+import { bilingual, platformText, productDescription, productName } from "./text.js";
+import { WorkspaceGrid } from "./workspace.js";
+import { action } from "./widgets.js";
+
+const prefix = "/api/platform";
+const catalogKey = "damedast:application-catalog";
+const renderers = { damedast: deskWidgets, dastpor: financeWidgets, sarosamoon: productivityWidgets, sarzaboon: languageWidgets };
+const kinds = {
+  damedast: new Set(["bookmark", "workbench", "workoutProgram", "weightEntry", "weightGoal"]),
+  sarosamoon: new Set(["task", "note", "noteLabel", "habit", "habitLog", "project", "calendarEvent", "reminder", "personalGoal", "notificationRead"]),
+  sarzaboon: new Set(["languageVocabulary", "languageEssay", "languageLesson", "languageReview", "languageGoal", "developmentEntry", "learningSection"])
+};
+const pageTitles = {
+  routines: "RoozBeRooz", flashcards: "Flashcards", languageProgress: "Learning progress", savings: "Savings goals",
+  workbench: "Tools", goals: "Goals", habits: "Habits"
+};
+const legacyPages = {
+  overview: "dastpor", goals: "dastpor", connected: "dastpor", monthlyPlan: "dastpor",
+  monthlyExpenses: "dastpor", locked: "dastpor", receivables: "dastpor",
+  weeklyPlan: "sarzaboon", developmentStudy: "sarzaboon", developmentExercise: "damedast",
+  workoutPrograms: "damedast", workoutTimer: "damedast", weightPlan: "damedast"
+};
+
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const write = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+};
+
+// Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
+function importGuestLayout(app, records) {
+  const keys = { clock: "damedast.clock", plainCalendar: "damedast.calendar", search: "damedast.search",
+    summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
+    assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
+    notes: "sarosamoon.notes", tasks: "sarosamoon.tasks", reminders: "sarosamoon.reminders" };
+  const old = records.find(row => row.kind === "workbench")?.data;
+  if (!old?.widgets?.length) return instantiate(app.defaults);
+  const items = [];
+  const scale = old.columns > 12 ? 2 : 1;
+  for (const widget of old.widgets.slice().sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const definition = app.widgets.find(type => type.key === keys[widget.type]);
+    if (!definition || items.some(item => item.id === widget.id)) continue;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.floor(value / scale)));
+    const width = clamp(widget.width, definition.minimumSize.width, definition.maximumSize.width);
+    const height = clamp(widget.height, definition.minimumSize.height, definition.maximumSize.height);
+    const configuration = widget.title ? { title: String(widget.title).slice(0, 80) } : null;
+    const candidate = { id: widget.id, widgetKey: definition.key, width, height, configuration,
+      positionX: clamp(widget.x, 0, 12 - width), positionY: clamp(widget.y, 0, 256 - height) };
+    const placement = accepts(items, candidate, definition) ? candidate : firstPosition(items, definition, widget.id);
+    if (placement) items.push({ ...placement, configuration });
+    if (items.length >= 64) break;
+  }
+  return items.length ? items : instantiate(app.defaults);
+}
+
+export class ProductPlatform {
+  constructor(callbacks) {
+    this.callbacks = callbacks;
+    this.catalog = read(catalogKey, []);
+    this.workspaces = new Map();
+    this.waiting = new Set();
+    this.failed = new Set();
+    this.flashIndex = 0;
+    this.routines = new Routines(this);
+    this.revealed = false;
+    this.grid = new WorkspaceGrid({
+      icon: callbacks.icon, error: callbacks.error, render: callbacks.render,
+      save: items => this.replace(items), reset: () => this.replace(null)
+    });
+    this.shell = document.querySelector("#platform-shell");
+    this.dialog = document.querySelector("#platform-dialog");
+    this.shell.addEventListener("click", event => this.handle(event));
+    this.shell.addEventListener("click", event => {
+      if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
+    });
+    setInterval(() => {
+      const clock = document.querySelector("[data-platform-clock]");
+      if (clock) clock.textContent = new Intl.DateTimeFormat(locale(), { timeStyle: "short" }).format(new Date());
+    }, 10000);
+  }
+
+  get scope() { return this.callbacks.scope(); }
+  get authenticated() { return this.callbacks.session().authenticated && this.scope === `google:${this.callbacks.session().userId}`; }
+  get accessKey() { return `damedast:application-access:${this.scope}`; }
+  localKey(product) { return `damedast:workspace:${this.scope}:${product}`; }
+
+  async loadCatalog() {
+    try {
+      if (!navigator.onLine) return;
+      const accountScope = this.scope;
+      const response = await this.request("/applications");
+      if (this.scope !== accountScope) return;
+      this.catalog = response.map(({ definition, widgets, defaults }) => ({ definition, widgets, defaults }));
+      write(catalogKey, this.catalog);
+      if (this.authenticated) write(this.accessKey, response.filter(app => !app.enabled).map(app => app.definition.key));
+    } catch { /* The locally cached registry works offline. */ }
+  }
+
+  apps() {
+    const disabled = read(this.accessKey, []);
+    return this.catalog.map(app => ({ ...app, enabled: !disabled.includes(app.definition.key) }));
+  }
+
+  route(hash) {
+    if (!this.catalog.length) return null;
+    const pathname = location.pathname.replace(/\/$/, "") || "/";
+    const direct = this.apps().find(app => app.definition.route === pathname);
+    if (!direct) return null;
+    let app = direct;
+    if (hash && !["workspace", "settings"].includes(hash) && !direct.definition.pages.includes(hash) &&
+      !(direct.definition.key === "dastpor" && ["overview", "savings"].includes(hash))) {
+      const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
+      app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
+    }
+    const route = app.definition.route;
+    if (route !== pathname) history.replaceState(null, "", route + location.search + location.hash);
+    if (this.current?.definition.key !== app.definition.key) this.grid.editing = false;
+    this.current = app;
+    return app;
+  }
+
+  isRecordEnabled(kind) {
+    if (!this.catalog.length) return true;
+    const owner = Object.entries(kinds).find(([, allowed]) => allowed.has(kind))?.[0] || "dastpor";
+    return this.apps().some(app => app.enabled && app.definition.key === owner);
+  }
+
+  scopedRecords(records) {
+    const key = this.current?.definition.key;
+    if (!key) return records;
+    const allowed = kinds[key];
+    return records.filter(item => allowed ? allowed.has(item.kind) : !Object.values(kinds).some(set => set.has(item.kind)));
+  }
+
+  renderUnavailable(root) {
+    this.shell.hidden = true;
+    document.body.dataset.product = "damedast";
+    root.innerHTML = `<section class="platform-card platform-empty"><p>${bilingual("The applications could not be loaded.", "بارگیری فهرست محصولات انجام نشد.")}</p><button class="platform-button" data-platform="catalog-retry">${bilingual("Try again", "تلاش دوباره")}</button></section>`;
+  }
+
+  renderHeader(page, sections) {
+    if (!this.current) return;
+    const { definition } = this.current;
+    const navigation = ["workspace", ...definition.pages];
+    const pageName = name => name === "workspace" ? bilingual("Home", "خانه") :
+      pageTitles[name] ? (name === "workbench" ? bilingual("Tools", "ابزارها") : platformText(pageTitles[name])) :
+      name === "languageLessons" ? platformText("Grammar") :
+      name === "assets" ? platformText("Investments") : t(sections[name]?.[0] || name);
+    const active = name => name === page ? 'aria-current="page"' : "";
+    const navMarkup = pages => pages.map(name =>
+      `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
+    document.body.dataset.product = definition.key;
+    document.querySelector(".brand").href = definition.route;
+    this.shell.hidden = false;
+    this.shell.innerHTML = `<div class="product-topbar"><div class="product-brand">
+        <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
+        <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
+      </div>${switcherMarkup(this.apps(), definition.key, this.callbacks.icon)}</div>
+      ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+    const menu = document.querySelector("#navigation");
+    const mobile = document.querySelector("#mobile-navigation");
+    menu.innerHTML = `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
+    mobile.innerHTML = `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+  }
+
+  renderWorkspace(root, context) {
+    const app = this.current;
+    const key = app.definition.key;
+    if (!app.enabled) {
+      root.innerHTML = `<section class="platform-card platform-empty"><h2>${esc(productName(app.definition))}</h2><p>${bilingual("This application is inactive.", "این محصول غیرفعال است.")}</p><button class="platform-button platform-action" data-platform="activate">${bilingual("Activate application", "فعال‌کردن محصول")}</button></section>`;
+      return;
+    }
+    const localKey = this.localKey(key);
+    const layout = this.workspaces.get(localKey);
+    if (!layout && !this.failed.has(localKey)) void this.loadWorkspace(app, localKey, context.records);
+    if (!layout && this.failed.has(localKey)) {
+      root.innerHTML = `<section class="platform-card platform-empty"><p>${bilingual("The workspace could not be loaded.", "بارگیری میز کار انجام نشد.")}</p><button class="platform-button" data-platform="retry">${bilingual("Try again", "تلاش دوباره")}</button></section>`;
+      return;
+    }
+    const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
+    const controls = key === "dastpor" ? `${action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy")}
+      ${action(bilingual("Quick entry", "ثبت سریع"), "finance-quick")}`
+      : key === "sarosamoon" ? action(t("New task"), "task") + action(t("New note"), "note") : "";
+    root.innerHTML = this.grid.markup(layout, app.widgets, widget => renderers[key](widget.slice(key.length + 1), c), controls);
+    this.grid.attach(root, layout, app.widgets);
+  }
+
+  renderLearning(root, context, page) {
+    const c = { ...context, today: today(), records: this.scopedRecords(context.records) };
+    this.reviewCard = reviewQueue(c)[this.flashIndex] || reviewQueue(c)[0];
+    root.innerHTML = page === "flashcards"
+      ? flashcardsPage(this.reviewCard, reviewQueue(c).length, this.revealed)
+      : `<section class="platform-card"><h2>${platformText("Learning progress")}</h2>${languageWidgets("learning-progress", c)}${languageWidgets("study-calendar", c)}</section>`;
+  }
+
+  async loadWorkspace(app, localKey, records) {
+    if (this.waiting.has(localKey)) return;
+    this.waiting.add(localKey);
+    const scope = this.scope;
+    await Promise.resolve();
+    try {
+      const cached = read(localKey, null);
+      const layout = this.authenticated ? await this.request(`/${app.definition.key}/workspace`) : cached || {
+        id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
+      };
+      if (scope !== this.scope) return;
+      this.workspaces.set(localKey, layout);
+      write(localKey, layout);
+    } catch {
+      const cached = read(localKey, null);
+      if (cached) this.workspaces.set(localKey, cached);
+      else this.failed.add(localKey);
+    } finally {
+      this.waiting.delete(localKey);
+      if (scope === this.scope) this.callbacks.render();
+    }
+  }
+
+  async replace(items) {
+    if (this.saving) return;
+    const app = this.current;
+    const key = this.localKey(app.definition.key);
+    const current = this.workspaces.get(key);
+    if (!current) return;
+    this.saving = true;
+    try {
+      const path = `/${app.definition.key}/workspace`;
+      const layout = this.authenticated
+        ? await this.request(items === null ? `${path}/reset` : path, items === null ? "POST" : "PUT",
+          items === null ? { revision: current.revision } : { revision: current.revision, widgets: items })
+        : { ...current, revision: current.revision + 1, widgets: items || instantiate(app.defaults) };
+      this.workspaces.set(key, layout);
+      write(key, layout);
+      this.callbacks.render();
+    } finally { this.saving = false; }
+  }
+
+  async changeApplication(product, enabled) {
+    try {
+      if (this.authenticated) await this.request(`/applications/${product}`, "PUT", { enabled });
+      const disabled = new Set(read(this.accessKey, []));
+      if (enabled) disabled.delete(product);
+      else disabled.add(product);
+      write(this.accessKey, [...disabled]);
+      this.callbacks.render();
+      if (this.authenticated) void this.callbacks.sync();
+    } catch (error) { this.callbacks.error(error); }
+  }
+
+  handle(event) {
+    const platform = event.target.closest("[data-platform]")?.dataset.platform;
+    if (platform === "applications") openApplications(this.dialog, this.apps(), this.callbacks.icon, (key, enabled) => this.changeApplication(key, enabled));
+    if (platform === "activate") void this.changeApplication(this.current.definition.key, true);
+    if (platform === "catalog-retry") void this.loadCatalog().then(this.callbacks.render);
+    if (platform === "retry") { this.failed.delete(this.localKey(this.current.definition.key)); this.callbacks.render(); }
+    const action = event.target.closest("[data-product-action]")?.dataset.productAction;
+    if (action?.startsWith("routine-")) this.routines.handle(action);
+    else if (action === "flash-reveal") { this.revealed = true; this.callbacks.render(); }
+    else if (action === "flash-next") { this.revealed = false; this.flashIndex++; this.callbacks.render(); }
+    else if (["flash-again", "flash-know"].includes(action) && this.reviewCard) {
+      this.revealed = false;
+      void this.callbacks.review(this.reviewCard, action === "flash-know").catch(this.callbacks.error);
+    }
+    else if (action) this.callbacks.action(action);
+  }
+
+  async request(path, method = "GET", data = null) {
+    const session = this.callbacks.session();
+    const response = await this.callbacks.network(prefix + path, { method, signal: path === "/applications" ? AbortSignal.timeout(6000) : undefined, headers: method === "GET" ? {} :
+      { "Content-Type": "application/json", "X-CSRF-TOKEN": session.csrf || "" }, body: data ? JSON.stringify(data) : undefined });
+    if (!response.ok) {
+      if (response.status === 409 && path.includes("workspace")) {
+        this.workspaces.delete(this.localKey(this.current.definition.key));
+        this.callbacks.render();
+      }
+      const error = await response.json().catch(() => null);
+      throw new Error(error?.error || bilingual("The request failed. Try again.", "درخواست ناموفق بود. دوباره تلاش کنید."));
+    }
+    return response.status === 204 ? null : response.json();
+  }
+}

@@ -54,3 +54,13 @@ With the example hostname, open `https://localhost`. Caddy uses a local certific
 For Google sign-in, create a web OAuth client with the authorized callback `https://YOUR-DOMAIN/signin-google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the deployment environment. For local use, add `http://localhost:5000/signin-google` and store the values with `dotnet user-secrets` under `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret`. Set `PUSH_SUBJECT` to a contact URI if you enable Web Push.
 
 For hosting outside Compose, configure `ReverseProxy__KnownProxy` when you control the proxy address. Enable `ReverseProxy__TrustAllProxies` only behind an edge that replaces incoming forwarding headers and is the application's sole ingress.
+
+
+## Product smoke tests
+
+With the Host running, install the locked JavaScript dependencies and run the platform test. The browser test can use an installed Chromium binary via `DAMEDAST_CHROMIUM`. To use Playwright's browser, install Chromium with `npx playwright install chromium`.
+
+```sh
+npm ci
+DAMEDAST_UI_URL=http://127.0.0.1:5000 npm run test:platform
+```

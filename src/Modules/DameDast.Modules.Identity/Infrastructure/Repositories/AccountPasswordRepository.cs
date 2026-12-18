@@ -2,9 +2,9 @@ using DameDast.Application.Interfaces.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace DameDast.Infrastructure;
+namespace DameDast.Modules.Identity;
 
-internal sealed class AccountPasswordRepository(FinanceDb db) : IAccountPasswordRepository
+internal sealed class AccountPasswordRepository(IdentityDbContext db) : IAccountPasswordRepository
 {
     public Task<bool> CanSetPasswordAsync(string userId, CancellationToken ct) =>
         db.Users.AnyAsync(user => user.Id == userId && user.IsActive && user.PasswordHash == null, ct);

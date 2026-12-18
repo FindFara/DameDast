@@ -64,6 +64,14 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
+  "No records yet.": "هنوز موردی ثبت نشده است.",
+  "Add asset": "افزودن دارایی",
+  "Priority": "اولویت",
+  "Subtasks": "زیرکارها",
+  "Normal": "عادی",
+  "High": "زیاد",
+  "Low": "کم",
+  "Check the task priority, tags and subtasks.": "اولویت، برچسب‌ها و زیرکارها را بررسی کنید.",
   "Follow-ups": "پیگیری‌ها",
   "Checks": "بررسی‌ها",
   "Review task": "بررسی کار",

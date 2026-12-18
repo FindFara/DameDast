@@ -7,6 +7,9 @@ public sealed record LanguageEssay(DateOnly Date, string Title, string Body, Gui
 public sealed record LessonAnnotation(Guid Id, int Start, string Text, string Prefix = "", string Suffix = "", string Meaning = "");
 public sealed record LanguageLesson(string Title, string Markdown, string FileName, IReadOnlyList<LessonAnnotation>? Annotations = null, string TitleDirection = "auto", string MarkdownDirection = "auto");
 
+public sealed record LanguageReview(Guid VocabularyId, string Term, DateOnly ReviewedOn, DateOnly DueOn, int IntervalDays);
+public sealed record LanguageGoal(int DailyWords);
+
 public static class LanguageRules
 {
     public static bool TryValidate(IReadOnlyList<FinanceRecord> records, Mutation change)
@@ -24,6 +27,21 @@ public static class LanguageRules
                 return true;
             case "languageEssay":
                 ValidateEssay(records, change, FinanceRules.Read<LanguageEssay>(change.Data));
+                return true;
+            case "languageReview":
+                var review = FinanceRules.Read<LanguageReview>(change.Data);
+                RequireText(review.Term, 160);
+                var captured = records.FirstOrDefault(x => x.Kind == "languageVocabulary" && x.Id == review.VocabularyId && !x.Deleted);
+                if (captured is null || !FinanceRules.Read<LanguageVocabulary>(captured.Data).Words.Any(word => word.Term == review.Term) ||
+                    review.ReviewedOn.Year is < 2000 or > 2100 || review.IntervalDays is < 1 or > 90 || review.DueOn != review.ReviewedOn.AddDays(review.IntervalDays) ||
+                    records.Any(x => !x.Deleted && x.Kind == "languageReview" && x.Id != change.Id &&
+                        FinanceRules.Read<LanguageReview>(x.Data) is { } current && current.VocabularyId == review.VocabularyId && current.Term == review.Term))
+                    throw new FinanceException("Enter a valid vocabulary review.");
+                return true;
+            case "languageGoal":
+                if (FinanceRules.Read<LanguageGoal>(change.Data).DailyWords is < 1 or > 500 ||
+                    records.Any(x => x.Kind == "languageGoal" && !x.Deleted && x.Id != change.Id))
+                    throw new FinanceException("Choose a daily word goal from 1 to 500.");
                 return true;
             case "languageLesson":
                 var lesson = FinanceRules.Read<LanguageLesson>(change.Data);

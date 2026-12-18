@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../DameDast.Application/DameDast.Application.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/DameDast.Contracts/DameDast.Contracts.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/DameDast.PlatformPersistence/DameDast.PlatformPersistence.csproj" />
+  </ItemGroup>
+</Project>

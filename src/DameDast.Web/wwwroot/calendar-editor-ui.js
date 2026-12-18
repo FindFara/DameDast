@@ -14,6 +14,16 @@ export function calendarEditorFields(d, dateField, linkedTask = false) {
     <label class="field">${t("Description")}<textarea name="description" maxlength="4000" rows="3" dir="auto">${esc(d.description || "")}</textarea></label>
     <div class="calendar-field-pair calendar-recurrence"><label class="field">${t("Repeat")}<select name="repeat">${[["none", "Does not repeat"], ["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([value, label]) => `<option value="${value}" ${value === d.repeat ? "selected" : ""}>${t(label)}</option>`).join("")}</select></label><div data-repeat-until>${dateField("Repeat until", "repeatUntil", d.repeatUntil, false)}</div></div>
     <label class="field">${t("Color")}<select name="color">${eventColors.map((color, i) => `<option value="${color}" ${color === d.color ? "selected" : ""}>${t(["Sage", "Blue", "Purple", "Gold", "Rose", "Teal"][i])}</option>`).join("")}</select></label>`}
+    <fieldset data-task-details ${d.kind === "task" ? "" : "disabled hidden"}><legend>${t("Task")}</legend>
+      <label class="field">${t("Priority")}<select name="priority">${[["normal","Normal"],["high","High"],["low","Low"]].map(([value,label]) =>
+        `<option value="${value}" ${d.task?.priority === value ? "selected" : ""}>${t(label)}</option>`).join("")}</select></label>
+      ${field("Category", "taskCategory", d.task?.category, 'maxlength="80"')}
+      ${field("Tags (comma separated)", "taskTags", d.task?.tags?.join(", "), 'maxlength="600"')}
+      <label class="field">${t("Subtasks")}<textarea name="subtasks" rows="3" maxlength="3600" dir="auto">${esc(d.task?.subtasks?.map(task => task.title).join("\n") || "")}</textarea></label>
+      ${d.task?.subtasks?.length ? `<div class="task-subtasks">${d.task.subtasks.map((task, i) =>
+        `<label class="checkbox-field"><input type="checkbox" name="doneSubtask" value="${i}" ${task.done ? "checked" : ""}>${esc(task.title)}</label>`).join("")}</div>` : ""}
+      <label class="checkbox-field"><input type="checkbox" name="remind" ${d.task?.remind ? "checked" : ""}>${t("Reminder")}</label>
+    </fieldset>
     <label class="checkbox-field"><input name="done" type="checkbox" ${d.completedForEditor ? "checked" : ""}>${t("Completed")}${d.repeat !== "none" ? " · " + t("This occurrence") : ""}</label>
     </div></details>`;
 }

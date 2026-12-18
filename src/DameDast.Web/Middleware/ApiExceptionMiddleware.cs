@@ -19,6 +19,10 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         {
             await WriteErrorAsync(context, StatusCodes.Status409Conflict, new { error = exception.Message, recordId = exception.RecordId });
         }
+        catch (DameDast.Contracts.ApplicationDisabledException exception)
+        {
+            await WriteErrorAsync(context, StatusCodes.Status403Forbidden, new { error = exception.Message });
+        }
         catch (FinanceException exception)
         {
             await WriteErrorAsync(context, StatusCodes.Status400BadRequest, new { error = exception.Message });

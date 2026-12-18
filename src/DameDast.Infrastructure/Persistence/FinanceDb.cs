@@ -22,6 +22,12 @@ public sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext(o
     public DbSet<WhiteboardShare> WhiteboardShares => Set<WhiteboardShare>();
     public DbSet<WhiteboardLibrary> WhiteboardLibraries => Set<WhiteboardLibrary>();
 
-    protected override void OnModelCreating(ModelBuilder model) =>
+    protected override void OnModelCreating(ModelBuilder model)
+    {
         model.ApplyConfigurationsFromAssembly(typeof(FinanceDb).Assembly);
+        model.ApplyConfigurationsFromAssembly(typeof(AppUser).Assembly);
+        model.ApplyConfigurationsFromAssembly(typeof(MarketSample).Assembly);
+        model.ApplyConfigurationsFromAssembly(typeof(WhiteboardRow).Assembly);
+        model.Entity<MarketSymbolRequest>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
 }

@@ -30,7 +30,7 @@ public sealed class FinanceTests
     private static Mutation Upsert(string kind, object data, Guid? id = null, long version = 0) => new(Guid.NewGuid(), id ?? Guid.NewGuid(), kind, version, false, JsonSerializer.SerializeToElement(data, FinanceRules.Json));
     private static Mutation Account(string name = "account") => Upsert("account", new Wallet(name, 10000, "teal"));
     [Fact]
-    public void TransfersBetweenAccountsAreDisabled()
+    public void TransfersRequireTwoDifferentOwnedAccounts()
     {
         var create = Account();
         var record = FinanceRules.Apply([], create);
@@ -44,13 +44,16 @@ public sealed class FinanceTests
     }
 
     [Fact]
-    public void TransferBetweenTwoValidAccountsIsRejected()
+    public void TransferBetweenTwoValidAccountsKeepsExactAmount()
     {
         var source = FinanceRules.Apply([], Account("source"));
         var destination = FinanceRules.Apply([source], Account("destination"));
         var change = Upsert("transaction", new Movement(source.Id, destination.Id, "transfer",
             50, "Other", new DateOnly(2026, 11, 15), ""));
-        Assert.Throws<FinanceException>(() => FinanceRules.Apply([source, destination], change));
+        var transfer = FinanceRules.Read<Movement>(FinanceRules.Apply([source, destination], change).Data);
+        Assert.Equal(source.Id, transfer.AccountId);
+        Assert.Equal(destination.Id, transfer.DestinationId);
+        Assert.Equal(50m, transfer.Amount);
     }
 
     [Fact]
@@ -169,9 +172,10 @@ public sealed class FinanceTests
         Assert.Empty(data!.Records);
     }
 
-    internal sealed class TestApp(Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
+    internal sealed class TestApp(Action<IServiceCollection>? configure = null) : WebApplicationFactory<DameDast.Host.HostMarker>
     {
         private readonly PostgreSqlTestDatabase database = new();
+        internal PostgreSqlTestDatabase Database => database;
         private readonly string dataDirectory = Path.Combine(Path.GetTempPath(), "damdast-tests-" + Guid.NewGuid().ToString("N"));
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

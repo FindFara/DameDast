@@ -6,6 +6,7 @@ using DameDast.Application.Features.Organizer.Queries;
 
 namespace DameDast.Web.Controllers;
 
+[DameDast.Web.Filters.ProductAccess("sarosamoon")]
 [ApiController]
 [Authorize]
 [Route("api/organizer")]

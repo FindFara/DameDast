@@ -120,7 +120,7 @@ public sealed class GoogleAuthenticationTests
         Assert.Equal("/?authError=correlation", invalid.Headers.Location!.ToString());
     }
 
-    private static WebApplicationFactory<Program> Configure(FinanceTests.TestApp original) => original.WithWebHostBuilder(builder =>
+    private static WebApplicationFactory<DameDast.Host.HostMarker> Configure(FinanceTests.TestApp original) => original.WithWebHostBuilder(builder =>
     {
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string,string?> {
             ["Authentication:Google:ClientId"] = "test-client.apps.googleusercontent.com", ["Authentication:Google:ClientSecret"] = "test-server-secret"

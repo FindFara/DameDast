@@ -1,0 +1,107 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+
+const root = process.env.DAMEDAST_UI_URL || "http://127.0.0.1:3000";
+const browser = await chromium.launch({
+  executablePath: process.env.DAMEDAST_CHROMIUM || undefined,
+  args: ["--no-sandbox"],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const products = [["/", "damedast", "دم‌دست"], ["/dastpor", "dastpor", "دست‌پر"],
+    ["/sarosamoon", "sarosamoon", "سروسامون"], ["/sarzaboon", "sarzaboon", "سرزبون"]];
+  for (const [path, key, title] of products) {
+    await page.goto(root + path);
+    await page.locator(".product-grid .product-widget").first().waitFor();
+    assert.equal(await page.locator(".product-brand h1").textContent(), title);
+    assert.equal(await page.locator("body").getAttribute("data-product"), key);
+    assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
+    await page.locator(".product-grid").evaluate(grid => {
+      if (grid.scrollWidth > grid.clientWidth + 2) throw Error("Workspace overflows");
+    });
+  }
+
+  await page.goto(root + "/");
+  await page.getByRole("button", { name: "ویرایش چیدمان" }).click();
+  const first = page.locator(".product-widget").first();
+  const id = await first.getAttribute("data-instance");
+  const grip = await first.locator('[data-grid="move"]').boundingBox();
+  const step = await page.locator(".product-grid").evaluate(grid => {
+    const css = getComputedStyle(grid);
+    return parseFloat(css.gridAutoRows) + parseFloat(css.rowGap);
+  });
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 4, { steps: 10 });
+  await page.mouse.up();
+  const moved = page.locator(`[data-instance="${id}"]`);
+  await moved.locator('[data-grid="settings"]').click();
+  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '4');
+  await page.locator('#platform-dialog [name="width"]').fill("5");
+  await page.locator("#platform-dialog .platform-action").click();
+  await page.locator("#platform-dialog").waitFor({ state: "hidden" });
+  assert.match(await moved.getAttribute("style"), /span 5/);
+  await page.getByRole("button", { name: "افزودن ویجت" }).click();
+  const libraryBefore = await page.locator(".widget-library [data-widget-key]").count();
+  assert.ok(libraryBefore >= 5);
+  assert.equal(await page.locator('.widget-library [data-widget-key]:not([data-widget-key^="damedast."])').count(), 0);
+  const numberOfWidgets = await page.locator(".product-widget").count();
+  await page.getByRole("button", { name: "نشانک‌ها", exact: true }).click();
+  await page.locator(".product-widget").nth(numberOfWidgets).waitFor();
+  await page.reload();
+  await page.locator(".product-widget").nth(numberOfWidgets).waitFor();
+  await page.getByRole("button", { name: "ویرایش چیدمان" }).click();
+  await page.getByRole("button", { name: "بازنشانی چیدمان" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "بازنشانی چیدمان" }).click();
+  await page.locator("#platform-dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".product-widget").count(), numberOfWidgets);
+
+  await page.locator(".application-switcher summary").click();
+  await page.getByRole("button", { name: "افزودن محصول" }).click();
+  await page.locator('[data-application="dastpor"]').click();
+  await page.goto(root + "/dastpor");
+  await page.getByRole("button", { name: "فعال‌کردن محصول" }).click();
+  await page.locator(".product-widget").first().waitFor();
+
+  await page.goto(root + "/sarosamoon#routines");
+  await page.getByRole("button", { name: "قالب‌ها" }).click();
+  await page.getByRole("button", { name: /ورزش/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "ذخیره", exact: true }).click();
+  await page.locator(".routine-card").getByRole("heading", { name: "ورزش" }).waitFor();
+  await page.getByRole("button", { name: "ثبت فعالیت" }).click();
+  await page.getByRole("button", { name: "انجام شد", exact: true }).click();
+  await page.getByText("تکمیل‌شده", { exact: true }).waitFor();
+
+  if (process.env.DAMEDAST_SCREENSHOTS)
+    await page.screenshot({ path: process.env.DAMEDAST_SCREENSHOTS + "/routine-desktop.png", fullPage: true });
+
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    for (const [theme, palette] of [["dark", "dark-green"], ["light", "white-green"]]) {
+      await page.evaluate(palette => localStorage.setItem("damdast-theme", palette), palette);
+      for (const [path, key] of products) {
+        await page.goto(root + path);
+        await page.locator(".product-grid .product-widget").first().waitFor();
+        assert.equal(await page.locator("body").getAttribute("data-product"), key);
+        assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
+        if (process.env.DAMEDAST_SCREENSHOTS && theme === "light")
+          await page.screenshot({ path: process.env.DAMEDAST_SCREENSHOTS + `/${key}-${width}.png`, fullPage: true });
+      }
+    }
+  }
+  await page.goto(root + "/sarzaboon?lang=en");
+  await page.locator(".product-widget").first().waitFor();
+  assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.context().setOffline(true);
+  await page.goto(root + "/dastpor");
+  await page.locator(".product-widget").first().waitFor();
+  await page.context().setOffline(false);
+  assert.deepEqual(errors, []);
+  console.log("Four products in RTL desktop/mobile light/dark, English LTR, widget drag/resize/reset, application activation, routine check-in and offline PWA passed.");
+} finally {
+  await browser.close();
+}

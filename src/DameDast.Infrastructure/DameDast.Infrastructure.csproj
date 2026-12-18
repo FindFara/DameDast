@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../Modules/DameDast.Modules.DastPor/DameDast.Modules.DastPor.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.SarOSamoon/DameDast.Modules.SarOSamoon.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.Identity/DameDast.Modules.Identity.csproj" />
+    <ProjectReference Include="../BuildingBlocks/DameDast.PlatformPersistence/DameDast.PlatformPersistence.csproj" />
     <ProjectReference Include="../DameDast.Application/DameDast.Application.csproj" />
     <ProjectReference Include="../DameDast.Common/DameDast.Common.csproj" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />

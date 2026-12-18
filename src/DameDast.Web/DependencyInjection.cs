@@ -16,7 +16,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<CsrfValidationFilter>();
-        services.AddControllersWithViews(options => options.Filters.AddService<CsrfValidationFilter>()).ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Invalid request. Check the submitted fields." }));
+        services.AddControllersWithViews(options => options.Filters.AddService<CsrfValidationFilter>()).AddApplicationPart(typeof(DameDast.Modules.Workspace.Endpoints.PlatformController).Assembly).AddApplicationPart(typeof(DameDast.Modules.SarOSamoon.Features.RoozBeRooz.RoutinesController).Assembly).ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Invalid request. Check the submitted fields." }));
         services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(configuration["Storage:DataDirectory"] ?? "data", "keys"))).SetApplicationName("DameDast");
         services.AddAntiforgery(options =>
         {

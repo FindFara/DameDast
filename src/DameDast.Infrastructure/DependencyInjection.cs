@@ -1,3 +1,4 @@
+using DameDast.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 using DameDast.Infrastructure.Persistence;
 using DameDast.Application.Interfaces.Whiteboards;
@@ -24,21 +25,14 @@ public static class DependencyInjection
     {
         Directory.CreateDirectory(Path.Combine(configuration["Storage:DataDirectory"] ?? "data", "keys"));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddScoped<DameDast.Application.Interfaces.Sessions.IAccountPasswordRepository, AccountPasswordRepository>();
         services.AddDbContextFactory<FinanceDb>(options =>
             options.UseNpgsql(PostgreSqlConfiguration.ReadConnectionString(configuration)));
-        services.AddScoped<DameDast.Application.Interfaces.Administration.IAdministrationRepository, AdministrationRepository>();
-        services.AddSingleton<DameDast.Application.Interfaces.Administration.IPageViewRepository, PageViewRepository>();
         services.AddSingleton<PageViewWorker>();
         services.AddSingleton<DameDast.Application.Interfaces.Administration.IPageViewRecorder>(p => p.GetRequiredService<PageViewWorker>());
         services.AddHostedService(p => p.GetRequiredService<PageViewWorker>());
         services.AddScoped<IFinanceRepository, FinanceRepository>();
         services.AddScoped<IDatabaseHealth, PostgreSqlHealth>();
         services.AddScoped<IWhiteboardRepository, WhiteboardRepository>();
-        services.AddSingleton<IMarketSampleRepository, MarketSampleRepository>();
-        services.AddScoped<IMarketSymbolRequestRepository, MarketSymbolRequestRepository>();
-        services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
-        services.AddScoped<IReminderReceiptRepository, ReminderReceiptRepository>();
         services.AddSingleton<IPushGateway, WebPushGateway>();
         services.AddHttpClient(MarketClient, client =>
         {
@@ -57,8 +51,13 @@ public static class DependencyInjection
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FinanceDb>();
         await db.Database.MigrateAsync(cancellationToken);
+    }
+
+    public static async Task InitializeRuntimeServicesAsync(this IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-        await new AdministrationRepository(scope.ServiceProvider.GetRequiredService<IDbContextFactory<FinanceDb>>(), scope.ServiceProvider.GetRequiredService<TimeProvider>())
+        await scope.ServiceProvider.GetRequiredService<AdministrationRepository<IdentityDbContext>>()
             .BootstrapAsync(config.GetSection("Administration:BootstrapAdminIds").Get<string[]>() ?? [], cancellationToken);
         await services.GetRequiredService<IPushGateway>().InitializeAsync(cancellationToken);
     }

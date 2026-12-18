@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><RootNamespace>DameDast.Web</RootNamespace><UserSecretsId>DameDast-development</UserSecretsId></PropertyGroup>
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <ProjectReference Include="../DameDast.Infrastructure/DameDast.Infrastructure.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.DastPor/DameDast.Modules.DastPor.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.Identity/DameDast.Modules.Identity.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.SarOSamoon/DameDast.Modules.SarOSamoon.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.SarZaboon/DameDast.Modules.SarZaboon.csproj" />
+    <ProjectReference Include="../Modules/DameDast.Modules.Workspace/DameDast.Modules.Workspace.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.0" />
+  </ItemGroup>
+</Project>

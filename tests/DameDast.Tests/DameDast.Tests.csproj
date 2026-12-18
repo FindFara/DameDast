@@ -4,7 +4,7 @@
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/DameDast.Web/DameDast.Web.csproj" />
+    <ProjectReference Include="../../src/DameDast.Web/DameDast.Host.csproj" />
     <ProjectReference Include="../../tools/DameDast.DatabaseMigration/DameDast.DatabaseMigration.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />

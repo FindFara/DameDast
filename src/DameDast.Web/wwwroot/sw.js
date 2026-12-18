@@ -1,5 +1,19 @@
-const CACHE = "damedast-shell-v198";
+const CACHE = "damedast-shell-v199";
 const SHELL = [
+  "/platform/sarosamoon/goals.js",
+  "/platform/sarosamoon/routines.js",
+  "/platform/damedast/widgets.js",
+  "/platform/dastpor/widgets.js",
+  "/platform/sarosamoon/widgets.js",
+  "/platform/sarzaboon/widgets.js",
+  "/platform/shared/application-switcher.js",
+  "/platform/shared/design-system.css",
+  "/platform/shared/layout.js",
+  "/platform/shared/platform.js",
+  "/platform/shared/text.js",
+  "/platform/shared/widgets.js",
+  "/platform/shared/workspace.js",
+
   "/asset-purchase.js",
   "/asset-categories.js",
   "/context-help.js",
@@ -192,7 +206,7 @@ async function showEnabledNotification(data) {
   return self.registration.showNotification(data.title, {
     body: data.body, lang: data.lang || "en", dir: data.dir === "rtl" ? "rtl" : "ltr",
     icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: data.tag,
-    data: { url: ["/#connected", "/#organizer", "/#reminders"].includes(data.url) ? data.url : "/#installments" },
+    data: { url: ["/#connected", "/#organizer", "/#reminders", "/sarosamoon#routines", "/sarosamoon#tasks"].includes(data.url) ? data.url : "/#installments" },
   });
 }
 self.addEventListener("push", (event) => {
@@ -209,7 +223,7 @@ self.addEventListener("push", (event) => {
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = ["/#connected", "/#organizer", "/#reminders"].includes(
+  const target = ["/#connected", "/#organizer", "/#reminders", "/sarosamoon#routines", "/sarosamoon#tasks"].includes(
     event.notification.data?.url,
   )
     ? event.notification.data.url

@@ -1,3 +1,4 @@
+using DameDast.Modules.SarOSamoon;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,7 +10,7 @@ using DameDast.Domain;
 
 namespace DameDast.Infrastructure.Persistence.Repositories;
 
-public sealed class WhiteboardRepository(IDbContextFactory<FinanceDb> factory, TimeProvider clock) : IWhiteboardRepository
+public sealed class WhiteboardRepository(IDbContextFactory<SarOSamoonDbContext> factory, TimeProvider clock) : IWhiteboardRepository
 {
     public async Task<WhiteboardAccess> ReadAsync(Guid id, string? userId, string? token, CancellationToken cancellationToken)
     {
@@ -95,7 +96,7 @@ public sealed class WhiteboardRepository(IDbContextFactory<FinanceDb> factory, T
         { throw new FinanceException("The component library changed on another device."); }
     }
 
-    private async Task<string> AuthorizeAsync(FinanceDb db, Guid id, WhiteboardRow? row, string? userId, string? token, CancellationToken cancellationToken)
+    private async Task<string> AuthorizeAsync(SarOSamoonDbContext db, Guid id, WhiteboardRow? row, string? userId, string? token, CancellationToken cancellationToken)
     {
         if (id == Guid.Empty) throw new FinanceException("Invalid document identifier.");
         if (!string.IsNullOrWhiteSpace(userId) && (row is null || row.OwnerId == userId)) return "owner";

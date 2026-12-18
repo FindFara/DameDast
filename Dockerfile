@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props global.json ./
 COPY src/ ./src/
-RUN dotnet publish src/DameDast.Web/DameDast.Web.csproj -c Release -o /out
+RUN dotnet publish src/DameDast.Web/DameDast.Host.csproj -c Release -o /out
 
 FROM build AS migration-build
 COPY tools/DameDast.DatabaseMigration/ ./tools/DameDast.DatabaseMigration/
@@ -23,4 +23,4 @@ USER app
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 VOLUME ["/app/data"]
-ENTRYPOINT ["dotnet", "DameDast.Web.dll"]
+ENTRYPOINT ["dotnet", "DameDast.Host.dll"]

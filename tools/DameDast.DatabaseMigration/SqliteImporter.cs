@@ -32,6 +32,11 @@ public static class SqliteImporter
 
         await destination.Database.MigrateAsync(cancellationToken);
         await using var transaction = await destination.Database.BeginTransactionAsync(cancellationToken);
+        await destination.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(927614821)", cancellationToken);
+        var modular = await destination.Database.SqlQueryRaw<bool>("""
+            SELECT to_regclass('workspace."LegacyImports"') IS NOT NULL AS "Value"
+            """).SingleAsync(cancellationToken);
+        if (modular) throw new InvalidOperationException("Import SQLite into an empty PostgreSQL database before starting the modular host.");
         var entities = destination.Model.GetEntityTypes()
             .OrderBy(x => x.ClrType == typeof(LedgerRow) ? 0 : x.ClrType == typeof(WhiteboardRow) ? 1 : 2)
             .ThenBy(x => x.GetTableName()).ToArray();
