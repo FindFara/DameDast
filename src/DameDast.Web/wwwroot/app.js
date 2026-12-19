@@ -374,7 +374,28 @@ const network = async (url, options = {}) => {
   return response;
 };
 
+const workspaceSettings = document.createElement("dialog");
+workspaceSettings.id = "workspace-settings-dialog";
+workspaceSettings.setAttribute("aria-labelledby", "workspace-settings-title");
+workspaceSettings.addEventListener("close", () => {
+  if (workspaceSettings.open) return;
+  workspaceSettings.replaceChildren();
+  if (page === "workspace") $(".workspace-avatar")?.focus({ preventScroll: true });
+});
+document.body.append(workspaceSettings);
+
+function renderWorkspaceSettings() {
+  workspaceSettings.innerHTML = `<header>
+    <h2 id="workspace-settings-title">${t("Settings")}</h2>
+    <form method="dialog"><button type="submit" class="platform-button workspace-settings-close" aria-label="${t("Close")}" autofocus><span aria-hidden="true">×</span></button></form>
+  </header><div class="workspace-settings-body">${renderPage({ ...context(), page: "settings", product: platform.current.definition.key })}</div>`;
+}
+
 const platform = new ProductPlatform({
+  openSettings() {
+    renderWorkspaceSettings();
+    if (!workspaceSettings.open) workspaceSettings.showModal();
+  },
   async review(card, known) {
     const intervalDays = known ? Math.min(90, (card.review?.data.intervalDays || 1) * 2) : 1;
     const reviewedOn = today();
@@ -645,6 +666,19 @@ function render() {
   document.body.classList.toggle("notes-workspace", notesOpen);
   const c = context();
   c.product = application.definition.key;
+  if (workspaceSettings.open) {
+    if (page !== "workspace") {
+      workspaceSettings.close();
+      workspaceSettings.replaceChildren();
+    } else {
+      const focused = document.activeElement;
+      const scroll = workspaceSettings.scrollTop;
+      renderWorkspaceSettings();
+      const replacement = focused?.id ? document.getElementById(focused.id) : null;
+      (replacement || workspaceSettings.querySelector('[data-settings-section][aria-current="page"]'))?.focus({ preventScroll: true });
+      workspaceSettings.scrollTop = scroll;
+    }
+  }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
   if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
   else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
@@ -1962,8 +1996,9 @@ async function onAction(event) {
   const settingsSection=event.target.closest('[data-settings-section]');
   if(settingsSection){
     settingsActiveGroup=settingsSection.dataset.settingsSection;
-    for(const panel of document.querySelectorAll('[data-setting-group]'))panel.hidden=panel.dataset.settingGroup!==settingsActiveGroup;
-    for(const button of document.querySelectorAll('[data-settings-section]'))button.setAttribute('aria-current',button===settingsSection?'page':'false');
+    const shell=settingsSection.closest('.settings-shell');
+    for(const panel of shell.querySelectorAll('[data-setting-group]'))panel.hidden=panel.dataset.settingGroup!==settingsActiveGroup;
+    for(const button of shell.querySelectorAll('[data-settings-section]'))button.setAttribute('aria-current',button===settingsSection?'page':'false');
     return;
   }
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');

@@ -185,6 +185,7 @@ const extraIcons = {
   shopping: '<path d="M4 7h16l-1 14H5Zm4 0V5a4 4 0 0 1 8 0v2"/>',
   car: '<path d="m5 7 2-4h10l2 4 2 4v7H3v-7Zm-2 4h18M6 18v3m12-3v3M7 14h1m8 0h1"/>',
   home: '<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-8h6v8"/>',
+  profile: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/>',
   heart: '<path d="M12 21 3 12a5 5 0 0 1 9-6 5 5 0 0 1 9 6Z"/>',
   cup: '<path d="M4 8h12v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Zm12 2h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3"/>',
   book: '<path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/>',

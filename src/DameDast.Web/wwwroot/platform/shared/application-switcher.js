@@ -4,14 +4,14 @@ import { bilingual, productDescription, productName } from "./text.js";
 
 const deskKey = "damedast";
 
-export function workspaceMenu(applications, selected, current, page, icon) {
+export function workspaceMenu(applications, selected, current, page, icon, avatar = false) {
   const links = applications.filter(({ definition, enabled }) => enabled &&
     (definition.key === deskKey || selected.includes(definition.key)));
   const renderLink = ({ definition }) => {
     const active = page === "workspace" && definition.key === current;
     const label = definition.key === deskKey ? bilingual("Default", "پیش‌فرض") : productName(definition);
     return `<a href="${definition.route}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
-      ${icon(definition.icon)}<span>${esc(label)}</span></a>`;
+      ${icon(definition.key === deskKey ? "home" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
     ${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
@@ -24,7 +24,49 @@ export function workspaceMenu(applications, selected, current, page, icon) {
       <a href="/#workbench">${icon("workbench")}<span>${bilingual("Tools", "ابزارها")}</span></a>
       <a href="/#settings" ${page === "settings" ? 'aria-current="page"' : ""}>${icon("settings")}<span>${t("Settings")}</span></a>
     </div>
+    ${avatar ? `<button type="button" class="workspace-menu-action workspace-avatar" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${icon("profile")}<span>${bilingual("Profile and settings", "حساب و تنظیمات")}</span></button>` : ""}
   </nav>`;
+}
+
+export function enableRailTooltips(shell) {
+  const railItem = event => event.target.closest(".workspace-dashboard-nav .workspace-menu :is(a, button)");
+  let pressed, shown, holdTimer, hideTimer, startX, startY;
+  const hide = () => {
+    clearTimeout(hideTimer);
+    if (shown) delete shown.dataset.tipOpen;
+    shown = null;
+  };
+  const release = () => {
+    clearTimeout(holdTimer);
+    if (shown) hideTimer = setTimeout(hide, 1600);
+    pressed = null;
+  };
+  shell.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch") return;
+    release();
+    hide();
+    pressed = railItem(event);
+    if (!pressed) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    holdTimer = setTimeout(() => {
+      shown = pressed;
+      shown.dataset.tipOpen = "";
+    }, 450);
+  });
+  shell.addEventListener("pointermove", event => {
+    if (pressed && Math.hypot(event.clientX - startX, event.clientY - startY) > 10) release();
+  });
+  shell.addEventListener("pointerup", release);
+  shell.addEventListener("pointercancel", release);
+  shell.addEventListener("contextmenu", event => {
+    if (pressed && pressed === railItem(event)) event.preventDefault();
+  });
+  shell.addEventListener("click", event => {
+    if (!shown || shown !== railItem(event) || event.detail === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 }
 
 export function switcherMarkup(menu, icon) {

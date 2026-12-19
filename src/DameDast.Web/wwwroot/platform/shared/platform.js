@@ -5,7 +5,7 @@ import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/w
 import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
-import { openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
+import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
 import { accepts, firstPosition, instantiate } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
@@ -79,6 +79,7 @@ export class ProductPlatform {
     });
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
+    enableRailTooltips(this.shell);
     this.shell.addEventListener("click", event => this.handle(event));
     document.querySelector("#navigation").addEventListener("click", event => this.handle(event));
     this.shell.addEventListener("click", event => {
@@ -182,7 +183,7 @@ export class ProductPlatform {
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${showingWorkspace ? productLink : switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
-      ${showingWorkspace ? `<aside class="workspace-dashboard-nav">${menuMarkup}</aside>` : ""}
+      ${showingWorkspace ? `<aside class="workspace-dashboard-nav">${workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon, true)}</aside>` : ""}
       ${!showingWorkspace && this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
@@ -292,6 +293,7 @@ export class ProductPlatform {
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added));
+    if (platform === "settings") this.callbacks.openSettings();
     if (platform === "activate") void this.changeApplication(this.current.definition.key, true);
     if (platform === "catalog-retry") void this.loadCatalog().then(this.callbacks.render);
     if (platform === "retry") { this.failed.delete(this.localKey(this.current.definition.key)); this.callbacks.render(); }

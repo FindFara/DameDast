@@ -71,6 +71,30 @@ try {
   assert.equal(await page.locator(".product-widget").count(), numberOfWidgets);
 
   const rail = page.locator(".workspace-dashboard-nav");
+  const defaultDesk = rail.locator('[data-workspace-product="damedast"]');
+  const railLabel = defaultDesk.locator("span");
+  assert.ok((await rail.boundingBox()).x > (await page.locator("#view").boundingBox()).x);
+  assert.equal(await railLabel.evaluate(element => getComputedStyle(element).opacity), "0");
+  await defaultDesk.hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".workspace-dashboard-nav [data-workspace-product] span")).opacity === "1");
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await defaultDesk.focus();
+  assert.equal(await defaultDesk.evaluate(element => element.matches(":focus-visible")), true);
+  const avatar = rail.getByRole("button", { name: "حساب و تنظیمات" });
+  const settings = page.locator("#workspace-settings-dialog");
+  await avatar.click();
+  await settings.waitFor();
+  const settingsNav = settings.locator(".settings-submenu");
+  const appearance = settings.locator('[data-setting-group="appearance"]');
+  assert.ok((await settingsNav.boundingBox()).x > (await appearance.boundingBox()).x);
+  await settingsNav.locator('[data-settings-section="account"]').click();
+  assert.equal(await settings.locator('[data-setting-group="account"]').isVisible(), true);
+  assert.equal(await appearance.isVisible(), false);
+  await page.keyboard.press("Escape");
+  await settings.waitFor({ state: "hidden" });
+  assert.equal(await avatar.evaluate(element => element === document.activeElement), true);
+  assert.equal(await page.locator("body").getAttribute("data-platform-page"), "workspace");
   assert.equal(await rail.locator("[data-workspace-product]").first().getAttribute("data-workspace-product"), "damedast");
   await rail.getByRole("button", { name: "افزودن ماژول" }).click();
   const choice = page.locator('[data-application="dastpor"]');
@@ -118,9 +142,27 @@ try {
       }
     }
   }
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await mobile.goto(root + "/");
+  const mobileAvatar = mobile.locator(".workspace-avatar");
+  const touchBox = await mobileAvatar.boundingBox();
+  const cdp = await mobile.context().newCDPSession(mobile);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: touchBox.x + touchBox.width / 2, y: touchBox.y + touchBox.height / 2 }] });
+  await mobile.waitForFunction(() => document.querySelector(".workspace-avatar").hasAttribute("data-tip-open"));
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const mobileSettings = mobile.locator("#workspace-settings-dialog");
+  assert.equal(await mobileSettings.isVisible(), false);
+  await mobileAvatar.tap();
+  await mobileSettings.waitFor();
+  assert.ok(await mobileSettings.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1));
+  await mobileSettings.getByRole("button", { name: "بستن" }).tap();
+  await mobileSettings.waitFor({ state: "hidden" });
+  await mobile.close();
+
   await page.goto(root + "/sarzaboon?lang=en");
   await page.locator(".product-widget").first().waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
+  assert.ok((await rail.boundingBox()).x > (await page.locator("#view").boundingBox()).x);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.context().setOffline(true);
   await page.goto(root + "/dastpor");
