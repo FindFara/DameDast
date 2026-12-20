@@ -46,11 +46,12 @@ try {
   });
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 12, { steps: 10 });
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 7, { steps: 10 });
   await page.mouse.up();
   const moved = page.locator(`[data-instance="${id}"]`);
   await moved.locator('[data-grid="settings"]').click();
-  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '12');
+  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '7');
+  await page.locator('#platform-dialog [name="positionY"]').fill("12");
   await page.locator('#platform-dialog [name="positionX"]').fill("0");
   await page.locator('#platform-dialog [name="width"]').fill("5");
   await page.locator("#platform-dialog .platform-action").click();

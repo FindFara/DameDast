@@ -218,6 +218,16 @@ export class ProductPlatform {
     if (key === "damedast") refreshDeskClocks(root);
   }
 
+  refreshMarket(root, context) {
+    if (this.current?.definition.key !== "damedast") return;
+    const c = { ...context, today: today(), records: this.scopedRecords(context.records) };
+    const layout = this.workspaces.get(this.localKey("damedast"));
+    for (const card of root.querySelectorAll('[data-widget-type="damedast.prices"]')) {
+      const item = layout?.widgets.find(item => item.id === card.dataset.instance);
+      if (item) card.querySelector(".product-widget-content").innerHTML = deskWidgets("prices", this.desk.context(c, item));
+    }
+  }
+
   renderLearning(root, context, page) {
     const c = { ...context, today: today(), records: this.scopedRecords(context.records) };
     this.reviewCard = reviewQueue(c)[this.flashIndex] || reviewQueue(c)[0];

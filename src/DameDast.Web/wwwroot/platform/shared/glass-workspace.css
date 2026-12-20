@@ -357,3 +357,5 @@ html body[data-platform-page="workspace"] :is([data-widget-type="damedast.quick-
 .desk-calendar-days .desk-weekday { line-height:26px; }
 
 html body[data-platform-page="workspace"] :is(.desk-service-grid svg,.desk-link-tiles i svg,.workspace-logo img) { filter:none !important; }
+
+html body[data-platform-page="workspace"] :is(.desk-service-grid svg,.desk-link-tiles i svg) { stroke:none !important; }

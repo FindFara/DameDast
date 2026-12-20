@@ -18,7 +18,7 @@ try {
       await page.locator(".product-widget").first().waitFor();
       assert.equal(await page.locator("html").getAttribute("data-palette"),palette);
       assert.equal(await page.locator(".product-topbar").count(),0);
-      if (width === 1440 && process.env.DAMEDAST_CI_SCREENSHOTS)
+      if ((width === 1440 || width === 1920) && process.env.DAMEDAST_CI_SCREENSHOTS)
         console.log("WORKSPACE_SCREENSHOT_" + palette + ":" + (await page.screenshot({type:"jpeg",quality:45})).toString("base64"));
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1), "horizontal overflow "+width);
       const view = await page.locator("#view").boundingBox();
@@ -26,7 +26,7 @@ try {
         const rail = await page.locator(".workspace-dashboard-nav").boundingBox();
         assert.ok(Math.abs(rail.width-64)<1);
         assert.ok(Math.abs(width-rail.x-rail.width-24)<1);
-        assert.ok(Math.abs(rail.x-view.x-view.width-24)<1);
+        assert.ok(Math.abs(rail.x-view.x-view.width-24)<1, JSON.stringify({width,rail,view,main:await page.locator("main").boundingBox(),body:await page.locator("body").boundingBox(),clientWidth:await page.evaluate(()=>document.documentElement.clientWidth)}));
         assert.ok(Math.abs(view.x-24)<1);
         assert.ok(Math.abs(view.width-(width-136))<1);
       } else {

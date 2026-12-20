@@ -702,7 +702,7 @@ function render() {
   updateStatus();
   synchronizePageToolbar(page,t(sections[page][0]));
   if (
-    ["overview", "market", "assets", "workbench"].includes(page) &&
+    marketIsVisible() &&
     !marketLoading &&
     Date.now() - lastMarketRead > 60000
   )
@@ -1386,9 +1386,9 @@ async function refreshWorkspace() {
       await withLock(async () => { state = await loadSpace(space); });
     }
     if (page === "connected") await connected.sync();
-    if (["overview", "market", "assets", "workbench"].includes(page) && navigator.onLine) await loadMarket();
+    if (marketIsVisible() && navigator.onLine) await loadMarket();
     render();
-    toast(!navigator.onLine ? "Offline. Showing saved data." : marketError && ["overview", "market", "assets", "workbench"].includes(page) ? "Data refreshed. Live prices are unavailable." : "Data and notifications refreshed.");
+    toast(!navigator.onLine ? "Offline. Showing saved data." : marketError && marketIsVisible() ? "Data refreshed. Live prices are unavailable." : "Data and notifications refreshed.");
     return true;
   } catch (error) { showError(error); return false; }
   finally { refreshInProgress = false; renderChrome(); }
@@ -1482,9 +1482,15 @@ async function loadMarket() {
       updateAssetPreview();
   }
 }
+function marketIsVisible() {
+  return ["overview", "market", "assets", "workbench"].includes(page) ||
+    page === "workspace" && platform.current?.definition.key === "damedast" &&
+    !!document.querySelector('[data-widget-type="damedast.prices"]');
+}
 function renderIfMarketVisible() {
-  if (ready && ["overview", "market", "assets", "workbench"].includes(page))
-    render();
+  if (!ready || !marketIsVisible()) return;
+  if (page === "workspace") platform.refreshMarket($("#view"), context());
+  else render();
 }
 async function loadHistory() {
   const generation = ++historyGeneration,
@@ -3005,7 +3011,7 @@ window.addEventListener("beforeinstallprompt", (event) => {
 window.addEventListener("online", () => {
   updateStatus();
   void sync();
-  if (["overview", "market", "workbench"].includes(page)) void loadMarket();
+  if (marketIsVisible()) void loadMarket();
 });
 window.addEventListener("damedast:session-changed", reloadAccount);
 window.addEventListener("offline", () => {
@@ -3043,7 +3049,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && ready) {
     void sync();
     if (
-      ["overview", "market", "assets", "workbench"].includes(page) &&
+      marketIsVisible() &&
       Date.now() - lastMarketRead > 300000
     )
       void loadMarket();
@@ -3058,7 +3064,7 @@ setInterval(() => {
   if (
     ready &&
     document.visibilityState === "visible" &&
-    ["overview", "market", "assets", "workbench"].includes(page)
+    marketIsVisible()
   )
     void loadMarket();
 }, 300000);
