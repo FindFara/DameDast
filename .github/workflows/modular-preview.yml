@@ -1,0 +1,98 @@
+name: Modular live preview
+
+on:
+  push:
+    branches: [preview/modular-20261220]
+    paths: [.github/workflows/modular-preview.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Temporary modular workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ConnectionStrings__Finance: Host=127.0.0.1;Port=5432;Database=damedast_preview;Username=damedast;Password=preview-local;Timeout=5
+      AllowedHosts: '*'
+      Features__DemoData: 'false'
+      ReverseProxy__KnownProxy: 127.0.0.1
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: damedast_preview
+          POSTGRES_USER: damedast
+          POSTGRES_PASSWORD: preview-local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd 'pg_isready -U damedast -d damedast_preview'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Build tested application
+        run: dotnet build src/DameDast.Web --configuration Release
+      - name: Start isolated application
+        run: |
+          dotnet run --project src/DameDast.Web --configuration Release --no-build --no-launch-profile -- --environment Production --urls http://127.0.0.1:5000 > app.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5000/health; then exit 0; fi
+            sleep 1
+          done
+          cat app.log
+          exit 1
+      - name: Open temporary HTTPS preview
+        id: tunnel
+        run: |
+          curl --fail --location --silent --show-error https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64 --output cloudflared
+          echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum --check
+          chmod 700 cloudflared
+          ./cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:5000 > tunnel.log 2>&1 &
+          echo $! > tunnel.pid
+          python3 - <<'PY'
+          import datetime, os, pathlib, re, time, urllib.request
+          found = None
+          for attempt in range(90):
+              text = pathlib.Path('tunnel.log').read_text()
+              found = re.search(r'https://[a-z0-9-]+\.trycloudflare\.com', text)
+              if found:
+                  break
+              time.sleep(1)
+          if not found:
+              raise SystemExit(pathlib.Path('tunnel.log').read_text())
+          url = found.group(0)
+          ready = False
+          for attempt in range(60):
+              try:
+                  with urllib.request.urlopen(url + '/health', timeout=10) as response:
+                      ready = response.status == 200
+                  if ready:
+                      break
+              except Exception:
+                  time.sleep(2)
+          if not ready:
+              raise SystemExit('Preview tunnel did not become ready')
+          now = datetime.datetime.now(datetime.timezone.utc)
+          info = {'url':url,'status':'running','app_commit':'c3bf8dad7fa768890ec325466cd4051766961eae','started_at':now.isoformat(),'expires_at':(now+datetime.timedelta(minutes=45)).isoformat(),'run_id':os.environ['GITHUB_RUN_ID']}
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
+              summary.write('## Temporary DemDast preview\n\n'+url+'\n\nExpires: '+info['expires_at']+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as outputs:
+              outputs.write('url='+url+'\nexpires_at='+info['expires_at']+'\n')
+          print('PREVIEW_URL='+url)
+          PY
+      - name: "Live preview: ${{ steps.tunnel.outputs.url }} | expires: ${{ steps.tunnel.outputs.expires_at }}"
+        run: |
+          for minute in $(seq 1 45); do
+            kill -0 $(cat tunnel.pid)
+            curl --silent --fail http://127.0.0.1:5000/health > /dev/null
+            sleep 60
+          done
