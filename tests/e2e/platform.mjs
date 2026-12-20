@@ -10,6 +10,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "fa-IR" });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  await page.goto(root + "/");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller && sessionStorage.getItem("damdast-refreshed-version") === document.querySelector('meta[name="damdast-version"]')?.content);
   const products = [["/", "damedast", "دم‌دست"], ["/dastpor", "dastpor", "دست‌پر"],
     ["/sarosamoon", "sarosamoon", "سروسامون"], ["/sarzaboon", "sarzaboon", "سرزبون"]];
   for (const [path, key, title] of products) {
@@ -146,6 +148,7 @@ try {
   }
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await mobile.goto(root + "/");
+  await mobile.waitForFunction(() => !!navigator.serviceWorker.controller && sessionStorage.getItem("damdast-refreshed-version") === document.querySelector('meta[name="damdast-version"]')?.content);
   const mobileAvatar = mobile.locator('#mobile-navigation [data-platform="settings"]');
   const mobileSettings = mobile.locator("#workspace-settings-dialog");
   assert.equal(await mobileSettings.isVisible(), false);

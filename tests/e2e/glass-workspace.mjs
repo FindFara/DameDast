@@ -8,6 +8,7 @@ try {
   const errors = [];
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto(root + "/?lang=fa");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller && sessionStorage.getItem("damdast-refreshed-version") === document.querySelector('meta[name="damdast-version"]')?.content);
   await page.locator(".product-widget").first().waitFor();
   await page.evaluate(() => localStorage.setItem("damdast-theme","dark-glass"));
   for (const width of [1920,1440,1024,390]) {
