@@ -23,7 +23,7 @@ export class WorkspaceGrid {
         const definition = definitions.find(type => type.key === item.widgetKey);
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
-        const frameless = ["damedast.search", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
+        const frameless = ["damedast.search", "damedast.calendar", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
         return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
           ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
@@ -124,7 +124,10 @@ export class WorkspaceGrid {
     }
     const gridStyle = getComputedStyle(grid);
     const gap = Number.parseFloat(gridStyle.columnGap);
-    const column = (grid.clientWidth + gap) / columns;
+    const tracks = gridStyle.gridTemplateColumns.split(/\s+/).map(Number.parseFloat);
+    const offsets = [0];
+    for (const width of tracks) offsets.push(offsets.at(-1) + width + gap);
+    const nearest = value => offsets.reduce((best, offset, index) => Math.abs(offset - value) < Math.abs(offsets[best] - value) ? index : best, 0);
     const row = Number.parseFloat(gridStyle.gridAutoRows) + Number.parseFloat(gridStyle.rowGap);
     const direction = gridStyle.direction === "rtl" ? -1 : 1;
     const resize = grip.dataset.grid === "resize";
@@ -133,7 +136,8 @@ export class WorkspaceGrid {
     let moved = false;
     grip.setPointerCapture(event.pointerId);
     grip.onpointermove = move => {
-      const dx = Math.round((move.clientX - event.clientX) / column) * direction;
+      const origin = resize ? item.positionX + item.width : item.positionX;
+      const dx = nearest(offsets[origin] + (move.clientX - event.clientX) * direction) - origin;
       const dy = Math.round((move.clientY - event.clientY) / row);
       const next = resize ? { ...item, width: item.width + dx, height: item.height + dy }
         : { ...item, positionX: item.positionX + dx, positionY: item.positionY + dy };

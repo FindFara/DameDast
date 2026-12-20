@@ -120,12 +120,12 @@ export function translatorMarkup(draft = {}) {
   return `<div class="desk-translator" data-translator><div class="desk-translator-bar">${select("source", source)}${btn(bilingual("Swap languages", "جابه‌جایی زبان‌ها"), "swap-languages", "⇄")}${select("target", target)}${btn(bilingual("Expand", "بزرگ‌نمایی"), "expand-translator", "⤢")}</div>
     <textarea name="text" maxlength="5000" dir="auto" aria-label="${bilingual("Text to translate", "متن برای ترجمه")}" placeholder="${bilingual("Enter your text", "متن مورد نظرت را وارد کن")}">${esc(text)}</textarea>
     <div class="desk-translator-result">${bilingual("Translation service is not connected.", "سرویس ترجمه متصل نیست.")}</div>
-    <div class="desk-translator-actions">${btn(t("Copy"), "copy-source", "⧉")}<a data-translation-link href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t("Open translation")} ↗</a></div>
+    <div class="desk-translator-actions">${btn(t("Copy"), "copy-source", "⧉")}<button type="button" class="platform-icon" disabled aria-label="${bilingual("Copy translation unavailable", "کپی ترجمه در دسترس نیست")}">⧉</button><a data-translation-link href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t("Open translation")} ↗</a></div>
     <output class="desk-status" data-copy-status role="status"></output></div>`;
 }
 function pricesMarkup(c) {
   const selected = c.marketSymbols || defaultMarketSymbols;
-  return `${btn(bilingual("Choose prices", "انتخاب قیمت‌ها"), "choose-prices", "＋")}<ul class="desk-prices">${selected.map(symbol => {
+  return `<div class="desk-links-heading">${btn(bilingual("Choose prices", "انتخاب قیمت‌ها"), "choose-prices", "＋")}${btn(t("Edit"), "edit-prices", "✎")}</div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol => {
     const item = instruments.find(item => item.symbol === symbol);
     if (!item) return "";
     const quote = deskMarketQuote(symbol, c.marketData, c.now);
@@ -133,7 +133,7 @@ function pricesMarkup(c) {
     return `<li>${marketMark(symbol)}<span>${esc(label)}</span><div class="desk-price-value" dir="ltr">
       <strong>${quote ? localizedNumber(quote.price) + " " + t(quote.unit) : "—"}</strong>
       ${quote?.change != null ? `<small data-trend="${quote.change < 0 ? "down" : "up"}">${quote.change < 0 ? "−" : "+"}${localizedNumber(Math.abs(quote.change), 2)}%</small>` : ""}
-      ${quote?.delayed ? `<small>${bilingual("Delayed", "با تأخیر")}</small>` : ""}</div></li>`;
+      ${quote?.delayed ? `<small>${bilingual("Delayed", "با تأخیر")}</small>` : ""}</div>${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
   }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable", "قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
 }
 export function deskWidgets(key, c) {
@@ -145,7 +145,7 @@ export function deskWidgets(key, c) {
       const order = c.bookmarkOrder || [];
       const links = c.records.filter(record => record.kind === "bookmark" && !record.deleted && (key === "bookmarks" || record.data.tags?.includes("quick")));
       links.sort((a,b) => { const rank = id => order.includes(id) ? order.indexOf(id) : order.length; return rank(a.id) - rank(b.id); });
-      return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li></ul>`;
+      return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}${Array.from({length:Math.max(1,12-links.length)}, () => `<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li>`).join("")}</ul>`;
     }
     case "search": return `<form class="desk-search-widget" data-platform-web-search role="search"><input name="query" type="search" maxlength="300" autocomplete="off" aria-label="${t("Search with Google")}" placeholder="${bilingual("Search Google", "جست‌وجو در گوگل")}"><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Voice search unavailable", "جست‌وجوی صوتی در دسترس نیست")}">♩</button><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Image search unavailable", "جست‌وجوی تصویری در دسترس نیست")}">▧</button><button class="search-submit" aria-label="${t("Search with Google")}">${glyph()}</button></form>`;
     case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations);

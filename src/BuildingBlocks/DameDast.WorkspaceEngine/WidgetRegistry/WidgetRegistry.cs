@@ -31,6 +31,11 @@ public sealed class WidgetRegistry
         foreach (var key in providers[module].DefaultWidgets)
         {
             var size = widgets[module][key].DefaultSize;
+            if (providers[module] is ProductWidgets product && product.DefaultPositions.TryGetValue(key, out var position))
+            {
+                items.Add(new(Guid.NewGuid(), key, position.X, position.Y, size.Width, size.Height, null));
+                continue;
+            }
             WidgetPlacement? placement = null;
             for (var y = 0; y + size.Height <= MaximumRows && placement is null; y++)
                 for (var x = 0; x + size.Width <= Columns; x++)

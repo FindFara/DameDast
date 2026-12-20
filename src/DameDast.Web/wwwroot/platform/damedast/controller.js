@@ -19,7 +19,7 @@ export class DeskController {
     const order = read(this.key("bookmark-order"), []);
     const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
     return { ...c, widgetId: item.id, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
-      bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
+      priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }
   attach(root, c) {
     this.current = c;
@@ -29,6 +29,15 @@ export class DeskController {
       if (query) location.assign("https://www.google.com/search?q=" + encodeURIComponent(query));
     });
     this.bindTranslator(root);
+    root.querySelectorAll('[role="tablist"]').forEach(tabs => tabs.onkeydown = event => {
+      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      const buttons = [...tabs.querySelectorAll('[role="tab"]')];
+      const index = buttons.indexOf(document.activeElement);
+      if (index < 0) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length-1 : (index + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].click();
+    });
     root.querySelectorAll("[data-panel-filter],[data-panel-sort]").forEach(select => select.onchange = () => {
       const id = this.id(select);
       const state = this.state(id);
@@ -115,9 +124,16 @@ export class DeskController {
       input.oninput = convert; convert();
       dialog.querySelector("form[data-date-converter]").onsubmit = event => event.preventDefault();
     }
+    if (action === "edit-prices") { this.patch(id, { priceEditing: !state.priceEditing }); callbacks.render(); }
+    if (action === "remove-price") {
+      const current = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
+      const next = current.filter(symbol => symbol !== button.dataset.symbol).join(",");
+      if (validMarketSymbols(next)) { this.patch(id, { symbols: next }); callbacks.render(); }
+      else callbacks.error(new Error(bilingual("Keep at least one price.", "حداقل یک قیمت نگه دار.")));
+    }
     if (action === "choose-prices") {
       const selected = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-      const dialog = this.platform.grid.dialog(bilingual("Choose prices","انتخاب قیمت‌ها"), `<form class="desk-price-chooser">${marketChoices.map(symbol => `<label><input type="checkbox" name="symbols" value="${esc(symbol)}" ${selected.includes(symbol) ? "checked" : ""}><span>${esc(instruments.find(item => item.symbol === symbol)?.nameFa || symbol)}</span></label>`).join("")}<p class="bookmark-error" role="alert"></p><button class="platform-button platform-action">${t("Save")}</button></form>`);
+      const dialog = this.platform.grid.dialog(bilingual("Choose prices","انتخاب قیمت‌ها"), `<form class="desk-price-chooser">${marketChoices.map(symbol => `<label><input type="checkbox" name="symbols" value="${esc(symbol)}" ${selected.includes(symbol) ? "checked" : ""}><span>${esc((() => { const item = instruments.find(item => item.symbol === symbol); return item ? bilingual(item.name,item.nameFa) : symbol; })())}</span></label>`).join("")}<p class="bookmark-error" role="alert"></p><button class="platform-button platform-action">${t("Save")}</button></form>`);
       dialog.querySelector("form.desk-price-chooser").onsubmit = event => {
         event.preventDefault();
         const symbols = [...dialog.querySelectorAll('input[name="symbols"]:checked')].map(input => input.value).join(",");
@@ -160,6 +176,7 @@ export class DeskController {
     if (action === "panel-tab" || action === "notes-privacy") {
       this.patch(id, { panel: { ...state.panel, ...(action === "panel-tab" ? { tab: button.dataset.panelTab } : { private: !state.panel?.private }) } });
       callbacks.render();
+      if (action === "panel-tab" && event.detail === 0) document.querySelector(`[data-instance="${id}"] [data-panel-tab="${button.dataset.panelTab}"]`)?.focus();
     }
     if (action === "open-task") {
       const record = this.current.records.find(row => row.id === button.dataset.id);

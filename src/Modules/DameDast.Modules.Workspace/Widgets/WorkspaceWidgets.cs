@@ -7,6 +7,16 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
     public override IReadOnlyList<string> DefaultWidgets =>
         Defaults("prices", "search", "clock", "quick-links", "calendar", "tools", "banking", "translator", "games");
 
+    public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
+        new Dictionary<string, (int X, int Y)>
+        {
+            ["damedast.prices"] = (0, 0), ["damedast.search"] = (3, 0),
+            ["damedast.clock"] = (9, 0), ["damedast.quick-links"] = (3, 1),
+            ["damedast.calendar"] = (9, 3), ["damedast.tools"] = (3, 3),
+            ["damedast.banking"] = (3, 6), ["damedast.translator"] = (0, 6),
+            ["damedast.games"] = (3, 8)
+        };
+
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
         Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),

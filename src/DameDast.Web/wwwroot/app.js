@@ -31,7 +31,7 @@ import { LanguageController } from "./language-controller.js";
 import { languagePages, validateLanguage } from "./language-model.js";
 import {synchronizePageToolbar, resetPageToolbar} from "./page-toolbar.js";
 import {saveNoteSettings} from "./keep-preferences.js";
-import {validateNote,checkLabelName} from "./keep-model.js";
+import {validateNote,checkLabelName,prepareNoteSave} from "./keep-model.js";
 import { validateProductivity, habitLogId } from "./productivity.js";
 import { searchResults } from "./productivity-ui.js";
 import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
@@ -395,7 +395,7 @@ const platform = new ProductPlatform({
   saveBookmark: (data, old) => commit("bookmark", data, old?.id, false, old?.version),
   newTask: title => planner.dialog(null, { kind: "task", startDate: today(), title }),
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
-  saveNote: text => commit("note", { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage", tags: [], pinned: false }),
+  saveNote: text => commit("note", prepareNoteSave(null, { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage" })),
   openSettings() {
     renderWorkspaceSettings();
     if (!workspaceSettings.open) workspaceSettings.showModal();

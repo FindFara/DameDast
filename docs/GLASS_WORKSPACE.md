@@ -14,7 +14,7 @@ The general widget picker includes clock/weather status, Persian calendar/date c
 
 Tasks and notes remain in SarOSamoon and use the existing records, checklist/calendar actions and commit flow. Note privacy removes content from rendered markup until revealed. Drafts are stored per account and widget instance. Disabling a module does not expose its private data to general widgets.
 
-New/reset layouts use dense first-fit placement and suitable initial widget sizes. Existing layout IDs, revisions and positions are retained. The existing collision validation, drag/resize controls and keyboard-accessible settings remain authoritative. Pointer layout editing below 1280 px opens position/size controls because the responsive grid no longer directly represents the logical twelve-column coordinates.
+New/reset layouts use a reference-inspired preset for the general desk and dense first-fit placement for other products. Wide desktop edge tracks provide 280 px and 320 px side columns, with a flexible middle. Drag calculations follow actual track widths so resizing stays accurate across unequal columns. Existing layout IDs, revisions and positions are retained. The existing collision validation, drag/resize controls and keyboard-accessible settings remain authoritative. Pointer layout editing below 1280 px opens position/size controls because the responsive grid no longer directly represents the logical twelve-column coordinates.
 
 ## Service limitations
 
