@@ -100,3 +100,4 @@ jobs:
           exit 1
       - run: npm run test:glass
       - run: npm run test:platform
+      - run: node tests/e2e/mobile-workspace.mjs

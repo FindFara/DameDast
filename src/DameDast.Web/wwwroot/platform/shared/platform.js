@@ -81,6 +81,15 @@ export class ProductPlatform {
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
     this.desk = new DeskController(this);
+    const syncViewport = () => {
+      const viewport = window.visualViewport;
+      document.documentElement.style.setProperty("--workspace-viewport-height", Math.round(viewport?.height || window.innerHeight) + "px");
+      document.documentElement.style.setProperty("--workspace-viewport-top", Math.max(0, Math.round(viewport?.offsetTop || 0)) + "px");
+    };
+    syncViewport();
+    window.visualViewport?.addEventListener("resize", syncViewport, { passive: true });
+    window.visualViewport?.addEventListener("scroll", syncViewport, { passive: true });
+    window.addEventListener("resize", syncViewport, { passive: true });
     enableRailTooltips(this.shell);
     this.shell.addEventListener("click", event => this.handle(event));
     document.querySelector("#navigation").addEventListener("click", event => this.handle(event));

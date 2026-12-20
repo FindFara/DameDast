@@ -380,7 +380,7 @@ workspaceSettings.setAttribute("aria-labelledby", "workspace-settings-title");
 workspaceSettings.addEventListener("close", () => {
   if (workspaceSettings.open) return;
   workspaceSettings.replaceChildren();
-  if (page === "workspace") $(".workspace-avatar")?.focus({ preventScroll: true });
+  if (page === "workspace") $(matchMedia("(max-width: 899px)").matches ? '#mobile-navigation [data-platform="settings"]' : ".workspace-avatar")?.focus({ preventScroll: true });
 });
 document.body.append(workspaceSettings);
 

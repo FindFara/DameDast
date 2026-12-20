@@ -359,3 +359,83 @@ html body[data-product][data-platform-page="workspace"] :is([data-widget-type="d
 html body[data-product][data-platform-page="workspace"] :is(.desk-service-grid svg,.desk-link-tiles i svg,.workspace-logo img) { filter:none !important; }
 
 html body[data-product][data-platform-page="workspace"] :is(.desk-service-grid svg,.desk-link-tiles i svg) { stroke:none !important; }
+
+/* Narrow screens: keyboard-aware dialogs, comfortable controls and safe-area spacing. */
+@media (max-width:899px) {
+  html body[data-product][data-platform-page="workspace"] main {
+    padding-top:max(20px,env(safe-area-inset-top)) !important;
+    padding-left:max(12px,env(safe-area-inset-left)) !important;
+    padding-right:max(12px,env(safe-area-inset-right)) !important;
+    padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+  html body[data-product][data-platform-page="workspace"] #mobile-navigation {
+    padding-left:max(8px,env(safe-area-inset-left));
+    padding-right:max(8px,env(safe-area-inset-right));
+  }
+  html body[data-product][data-platform-page="workspace"] :where(#view,#platform-dialog,#workspace-settings-dialog) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+    font-size:16px;
+    min-inline-size:0;
+    scroll-margin-block:72px;
+  }
+  html body[data-product][data-platform-page="workspace"] :is(.platform-button,.platform-icon,.desk-icon-control,.search-submit,.desk-task-tools select,.desk-bookmark-menu summary) {
+    min-block-size:44px;
+    min-inline-size:44px;
+  }
+  html body[data-product][data-platform-page="workspace"] :is(#platform-dialog,#workspace-settings-dialog) {
+    position:fixed;
+    inset-block-start:var(--workspace-viewport-top,0px);
+    inset-block-end:auto;
+    margin-block:12px;
+    max-block-size:calc(var(--workspace-viewport-height,100dvh) - 24px);
+    overscroll-behavior:contain;
+    scroll-padding-block:60px;
+  }
+  html body[data-product][data-platform-page="workspace"] #workspace-settings-dialog {
+    block-size:min(680px,calc(var(--workspace-viewport-height,100dvh) - 24px));
+  }
+  html body[data-product][data-platform-page="workspace"] #platform-dialog>header {
+    position:sticky;
+    inset-block-start:-16px;
+    z-index:5;
+    min-block-size:44px;
+    margin:-16px -16px 12px;
+    padding:12px 16px;
+    background:var(--glass-strong);
+    border-block-end:1px solid var(--platform-border);
+  }
+  html body[data-product][data-platform-page="workspace"] #platform-dialog>header h2 {
+    min-inline-size:0;
+    overflow-wrap:anywhere;
+  }
+  .bookmark-form { gap:12px; }
+  .bookmark-preview { min-block-size:104px; }
+  .bookmark-preview>span { inline-size:72px; block-size:72px; }
+  .bookmark-suggestions { max-block-size:100px; }
+  .bookmark-form>[type="submit"] { position:sticky; inset-block-end:0; z-index:4; }
+  .widget-library { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .widget-library .platform-button { overflow-wrap:anywhere; }
+  .desk-link-tiles li:has(.desk-bookmark-menu[open]) { grid-column:1/-1; }
+  .desk-bookmark-menu[open] { position:static; margin-block-start:8px; }
+  .desk-bookmark-menu[open] summary { text-align:end; }
+  .desk-bookmark-menu[open]>div {
+    position:static;
+    inline-size:100%;
+    min-inline-size:0;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px;
+  }
+  .desk-bookmark-menu[open]>div button { min-block-size:44px; overflow-wrap:anywhere; }
+  .desk-calendar-links { gap:4px; }
+  .desk-calendar-links>* { min-inline-size:0; text-align:center; }
+}
+@media (max-width:359px) {
+  .desk-service-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .desk-translator-bar { gap:2px; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px; }
+}
+
+@media (max-width:599px) {
+  html body[data-product][data-platform-page="workspace"] #workspace-settings-dialog .theme-palette-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .theme-palette-option { min-inline-size:0; }
+  .theme-palette-name { overflow-wrap:anywhere; }
+}
