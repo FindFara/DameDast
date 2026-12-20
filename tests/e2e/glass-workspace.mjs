@@ -18,8 +18,7 @@ try {
       await page.locator(".product-widget").first().waitFor();
       assert.equal(await page.locator("html").getAttribute("data-palette"),palette);
       assert.equal(await page.locator(".product-topbar").count(),0);
-      if ((width === 1440 || width === 1920) && process.env.DAMEDAST_CI_SCREENSHOTS)
-        console.log("WORKSPACE_SCREENSHOT_" + palette + ":" + (await page.screenshot({type:"jpeg",quality:45})).toString("base64"));
+
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1), "horizontal overflow "+width);
       const view = await page.locator("#view").boundingBox();
       if(width>=900) {
@@ -32,6 +31,10 @@ try {
       } else {
         assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(),false);
         assert.equal(await page.locator("#mobile-navigation").isVisible(),true);
+      }
+      if (width === 1440 && process.env.DAMEDAST_CI_SCREENSHOTS) {
+        try { console.log("WORKSPACE_SCREENSHOT_" + palette + ":" + (await page.screenshot({type:"jpeg",quality:45,animations:"disabled",timeout:10000})).toString("base64")); }
+        catch(reason) { console.log("Optional screenshot unavailable: " + reason.message); }
       }
     }
   }

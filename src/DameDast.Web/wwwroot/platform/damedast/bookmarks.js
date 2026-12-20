@@ -33,6 +33,7 @@ export function bookmarkDialogMarkup(record = null) {
 }
 export function openBookmarkDialog(dialog, callbacks, record = null, quick = false) {
   const opener = document.activeElement;
+  const origin = opener?.closest("[data-instance]")?.dataset.instance;
   const scope = callbacks.scope();
   dialog.onclick = null;
   dialog.classList.add("bookmark-dialog");
@@ -67,7 +68,9 @@ export function openBookmarkDialog(dialog, callbacks, record = null, quick = fal
     } catch (reason) { error.textContent = reason.message; }
     finally { submit.disabled = !title.value.trim() || !bookmarkUrl(url.value); }
   };
-  dialog.addEventListener("close", () => { dialog.classList.remove("bookmark-dialog"); opener?.isConnected && opener.focus(); }, { once: true });
+  dialog.addEventListener("close", () => { dialog.classList.remove("bookmark-dialog");
+    const fallback = [...document.querySelectorAll("[data-instance]")].find(card => card.dataset.instance === origin)?.querySelector('[data-desk-action="add-bookmark"]');
+    (opener?.isConnected ? opener : fallback)?.focus(); }, { once: true });
   validate();
   if (!dialog.open) dialog.showModal();
   title.focus();
