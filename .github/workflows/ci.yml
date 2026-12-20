@@ -52,3 +52,50 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  workspace-ui:
+    name: Glass workspace browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ConnectionStrings__Finance: Host=127.0.0.1;Port=5432;Database=damedast;Username=damedast;Password=damedast-local;Timeout=5
+      DAMEDAST_UI_URL: http://127.0.0.1:5000
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: damedast
+          POSTGRES_USER: damedast
+          POSTGRES_PASSWORD: damedast-local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U damedast -d damedast"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '>=24.15.0 <25'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: dotnet build DameDast.slnx --configuration Release
+      - name: Start application
+        run: |
+          dotnet run --project src/DameDast.Web --configuration Release --no-build --no-launch-profile -- --environment Development --urls http://127.0.0.1:5000 > app.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5000/health; then exit 0; fi
+            sleep 1
+          done
+          cat app.log
+          exit 1
+      - run: npm run test:glass
+      - run: npm run test:platform

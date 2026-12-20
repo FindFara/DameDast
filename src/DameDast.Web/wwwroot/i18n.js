@@ -11,7 +11,7 @@ let digits = readPreference("damdast-digits", "auto");
 if(!["auto","fa","en"].includes(digits))digits="auto";
 let theme = readPreference("damdast-theme", "white-green");
 if (!["en", "fa"].includes(language)) language = "fa";
-theme = resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
+theme = theme === "system" ? theme : resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
 
 export const getLanguage = () => language;
 export const getTheme = () => theme;
@@ -34,7 +34,7 @@ export function setLanguage(value) {
 }
 export function setTheme(value) {
   if (!isTheme(value)) return;
-  theme = resolveTheme(value, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
+  theme = value === "system" ? value : resolveTheme(value, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
   try {
     globalThis.localStorage?.setItem("damdast-theme", theme);
   } catch {}
@@ -64,6 +64,18 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
+  "Dark glass": "شیشه‌ای تیره",
+  "Light glass": "شیشه‌ای روشن",
+  "Follow device": "هماهنگ با دستگاه",
+  "Reduce transparency": "کاهش شفافیت",
+  "Banking shortcuts": "خدمات بانکی",
+  "Games": "بازی",
+  "Translator": "مترجم",
+  "Weather unavailable": "آب‌وهوا در دسترس نیست",
+  "Open translation": "باز کردن ترجمه",
+  "No tasks yet": "هنوز کاری نداری",
+  "No notes yet": "هنوز یادداشتی نداری",
+  "Prices": "قیمت‌ها",
   "Backup data copies": "نسخه‌های پشتیبان",
   "Data source": "منبع داده",
   "Choose the current account data or a local copy restored from backup.": "داده‌های حساب جاری یا یک نسخهٔ محلی بازیابی‌شده را انتخاب کنید.",

@@ -15,7 +15,7 @@ try {
   for (const [path, key, title] of products) {
     await page.goto(root + path);
     await page.locator(".product-grid .product-widget").first().waitFor();
-    assert.equal(await page.locator(".product-brand h1").textContent(), title);
+    assert.equal(await page.locator(".product-topbar").count(), 0);
     assert.equal(await page.locator("body").getAttribute("data-product"), key);
     assert.equal(await page.locator(".shell-tools").isVisible(), false);
     assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(), true);
@@ -36,8 +36,8 @@ try {
   await calendar.getByRole("button", { name: "ماه قبل" }).click();
   assert.equal(await calendar.getAttribute("data-desk-calendar"), currentMonth);
   assert.equal(await calendar.locator('[aria-current="date"]').count(), 1);
-  await page.getByRole("button", { name: "ویرایش چیدمان" }).click();
-  const first = page.locator(".product-widget").first();
+  await page.locator('.workspace-dashboard-nav [data-platform="edit-layout"]').click();
+  const first = page.locator('[data-widget-type="damedast.clock"]');
   const id = await first.getAttribute("data-instance");
   const grip = await first.locator('[data-grid="move"]').boundingBox();
   const step = await page.locator(".product-grid").evaluate(grid => {
@@ -46,25 +46,26 @@ try {
   });
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 4, { steps: 10 });
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 12, { steps: 10 });
   await page.mouse.up();
   const moved = page.locator(`[data-instance="${id}"]`);
   await moved.locator('[data-grid="settings"]').click();
-  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '4');
+  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '12');
+  await page.locator('#platform-dialog [name="positionX"]').fill("0");
   await page.locator('#platform-dialog [name="width"]').fill("5");
   await page.locator("#platform-dialog .platform-action").click();
   await page.locator("#platform-dialog").waitFor({ state: "hidden" });
   assert.match(await moved.getAttribute("style"), /span 5/);
-  await page.getByRole("button", { name: "افزودن ویجت" }).click();
+  await page.locator('[data-grid="add"]').click();
   const libraryBefore = await page.locator(".widget-library [data-widget-key]").count();
   assert.ok(libraryBefore >= 5);
   assert.equal(await page.locator('.widget-library [data-widget-key]:not([data-widget-key^="damedast."])').count(), 0);
   const numberOfWidgets = await page.locator(".product-widget").count();
-  await page.getByRole("button", { name: "نشانک‌ها", exact: true }).click();
+  await page.locator('.widget-library [data-widget-key="damedast.bookmarks"]').click();
   await page.locator(".product-widget").nth(numberOfWidgets).waitFor();
   await page.reload();
   await page.locator(".product-widget").nth(numberOfWidgets).waitFor();
-  await page.getByRole("button", { name: "ویرایش چیدمان" }).click();
+  await page.locator('.workspace-dashboard-nav [data-platform="edit-layout"]').click();
   await page.getByRole("button", { name: "بازنشانی چیدمان" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "بازنشانی چیدمان" }).click();
   await page.locator("#platform-dialog").waitFor({ state: "hidden" });
@@ -134,7 +135,7 @@ try {
         await page.locator(".product-grid .product-widget").first().waitFor();
         assert.equal(await page.locator("body").getAttribute("data-product"), key);
     assert.equal(await page.locator(".shell-tools").isVisible(), false);
-    assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(), true);
+    assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(), width >= 900);
         assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
         if (process.env.DAMEDAST_SCREENSHOTS && theme === "light")
@@ -144,12 +145,7 @@ try {
   }
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await mobile.goto(root + "/");
-  const mobileAvatar = mobile.locator(".workspace-avatar");
-  const touchBox = await mobileAvatar.boundingBox();
-  const cdp = await mobile.context().newCDPSession(mobile);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: touchBox.x + touchBox.width / 2, y: touchBox.y + touchBox.height / 2 }] });
-  await mobile.waitForFunction(() => document.querySelector(".workspace-avatar").hasAttribute("data-tip-open"));
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const mobileAvatar = mobile.locator('#mobile-navigation [data-platform="settings"]');
   const mobileSettings = mobile.locator("#workspace-settings-dialog");
   assert.equal(await mobileSettings.isVisible(), false);
   await mobileAvatar.tap();
@@ -159,6 +155,7 @@ try {
   await mobileSettings.waitFor({ state: "hidden" });
   await mobile.close();
 
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(root + "/sarzaboon?lang=en");
   await page.locator(".product-widget").first().waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"), "ltr");

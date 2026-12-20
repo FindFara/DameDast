@@ -1,3 +1,4 @@
+import { DeskController } from "../damedast/controller.js";
 import { Routines } from "../sarosamoon/routines.js";
 import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
@@ -79,9 +80,11 @@ export class ProductPlatform {
     });
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
+    this.desk = new DeskController(this);
     enableRailTooltips(this.shell);
     this.shell.addEventListener("click", event => this.handle(event));
     document.querySelector("#navigation").addEventListener("click", event => this.handle(event));
+    document.querySelector("#mobile-navigation").addEventListener("click", event => this.handle(event));
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
@@ -172,24 +175,25 @@ export class ProductPlatform {
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
-    const firstPage = definition.pages[0];
-    const productLink = definition.key !== "damedast" && firstPage && this.current.enabled
-      ? `<a class="platform-button" href="${definition.route}#${firstPage}">${bilingual("Open product", "باز کردن محصول")}</a>` : "";
     document.body.dataset.product = definition.key;
     document.body.dataset.platformPage = page;
     document.querySelector(".brand").href = definition.route;
     this.shell.hidden = false;
-    this.shell.innerHTML = `<div class="product-topbar"><div class="product-brand">
+    this.shell.innerHTML = showingWorkspace
+      ? `<aside class="workspace-dashboard-nav" aria-label="${bilingual("Workspace navigation", "منوی میز کار")}">${workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon, true)}</aside>`
+      : `<div class="product-topbar"><div class="product-brand">
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
-      </div><div class="workspace-top-actions">${showingWorkspace ? productLink : switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
-      ${showingWorkspace ? `<aside class="workspace-dashboard-nav">${workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon, true)}</aside>` : ""}
-      ${!showingWorkspace && this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+      </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
+      ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
     menu.innerHTML = showingWorkspace ? menuMarkup : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = showingWorkspace ? `<a href="/">${this.callbacks.icon("overview")}<span>${bilingual("Default", "پیش‌فرض")}</span></a>
-      <a href="/#settings">${this.callbacks.icon("settings")}<span>${t("Settings")}</span></a>` : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+    mobile.innerHTML = showingWorkspace ? `<a href="/"><span aria-hidden="true">${this.callbacks.icon("home")}</span><span>${bilingual("Home", "خانه")}</span></a>
+      <button type="button" data-platform="add-widget">${this.callbacks.icon("plus")}<span>${bilingual("Add widget", "افزودن ویجت")}</span></button>
+      <button type="button" data-platform="edit-layout" aria-pressed="${this.grid.editing === true}">${this.callbacks.icon("edit")}<span>${this.grid.editing ? t("Done") : t("Edit")}</span></button>
+      <button type="button" data-platform="applications">${this.callbacks.icon("workbench")}<span>${bilingual("Modules", "ماژول‌ها")}</span></button>
+      <button type="button" data-platform="settings">${this.callbacks.icon("settings")}<span>${t("Settings")}</span></button>` : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
   }
 
   renderWorkspace(root, context) {
@@ -208,8 +212,9 @@ export class ProductPlatform {
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
-    root.innerHTML = this.grid.markup(layout, app.widgets, widget => renderers[key](widget.slice(key.length + 1), c), controls);
+    root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), this.desk.context(c, item)), controls);
     this.grid.attach(root, layout, app.widgets);
+    this.desk.attach(root, c);
     if (key === "damedast") refreshDeskClocks(root);
   }
 
@@ -289,11 +294,18 @@ export class ProductPlatform {
   }
 
   handle(event) {
+    if (this.desk.handle(event)) return;
     const calendarControl = event.target.closest("[data-desk-month]");
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added));
     if (platform === "settings") this.callbacks.openSettings();
+    if (platform === "sync") void this.callbacks.sync().catch(this.callbacks.error);
+    if (platform === "edit-layout") { this.grid.editing = !this.grid.editing; this.callbacks.render(); }
+    if (platform === "add-widget") {
+      const layout = this.current && this.workspaces.get(this.localKey(this.current.definition.key));
+      if (layout && this.current.enabled) this.grid.addDialog(layout, this.current.widgets);
+    }
     if (platform === "activate") void this.changeApplication(this.current.definition.key, true);
     if (platform === "catalog-retry") void this.loadCatalog().then(this.callbacks.render);
     if (platform === "retry") { this.failed.delete(this.localKey(this.current.definition.key)); this.callbacks.render(); }

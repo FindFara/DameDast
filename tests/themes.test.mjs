@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { themeOptions, isTheme, resolveTheme } from '../src/DameDast.Web/wwwroot/themes.js';
 import { setTheme, getTheme, effectiveTheme, applyPreferences } from '../src/DameDast.Web/wwwroot/i18n.js';
-const custom = ['dark-green', 'dark-blue', 'gray-yellow', 'white-yellow', 'white-green', 'dracula', 'nord', 'catppuccin-mocha', 'tokyo-night', 'gruvbox'];
+const custom = ['dark-glass', 'light-glass', 'dark-green', 'dark-blue', 'gray-yellow', 'white-yellow', 'white-green', 'dracula', 'nord', 'catppuccin-mocha', 'tokyo-night', 'gruvbox'];
 const bootstrap = fs.readFileSync(new URL('../src/DameDast.Web/wwwroot/appearance.js',import.meta.url),'utf8');
 test('all custom themes restore the same palette and light/dark behavior before and after app startup',()=>{
   assert.ok(custom.every(isTheme));
@@ -57,12 +57,12 @@ test('palette text, muted labels and primary buttons have readable contrast',()=
   }
 });
 
-test('theme picker offers exactly ten two-color radio choices and an explicit save action',async()=>{
+test('theme picker offers glass palettes, legacy palettes and a persistent system choice and an explicit save action',async()=>{
   const { parseHTML } = await import('linkedom');
   const { themePicker } = await import('../src/DameDast.Web/wwwroot/settings-ui.js');
   const previous = getTheme();
   const {document}=parseHTML(themePicker('dark-blue'));
-  assert.equal(document.querySelectorAll('input[type="radio"]').length,10);
+  assert.equal(document.querySelectorAll('input[type="radio"]').length,13);
   assert.equal(document.querySelector('input:checked').value,'dark-blue');
   assert.equal(document.querySelector('select'),null);
   assert.ok(document.querySelector('[data-theme-form] button[type="submit"]'));
@@ -77,14 +77,14 @@ test('theme picker offers exactly ten two-color radio choices and an explicit sa
 test('new users start with white-green even on dark devices, and saved choices remain intact',async context=>{
   const old={localStorage:globalThis.localStorage,matchMedia:globalThis.matchMedia};
   context.after(()=>{for(const [key,value] of Object.entries(old))if(value===undefined)delete globalThis[key];else globalThis[key]=value;});
-  for(const [saved,dark,expected] of [[null,true,'white-green'],[null,false,'white-green'],['',true,'white-green'],['dracula',true,'dracula'],['dark-blue',false,'dark-blue'],['white-yellow',true,'white-yellow'],['system',true,'dark-green']]){
+  for(const [saved,dark,expected] of [[null,true,'white-green'],[null,false,'white-green'],['',true,'white-green'],['dracula',true,'dracula'],['dark-blue',false,'dark-blue'],['white-yellow',true,'white-yellow'],['system',true,'dark-glass']]){
     const writes=[];
     globalThis.localStorage={getItem:key=>key==='damdast-theme'?saved:null,setItem:(...args)=>writes.push(args)};
     globalThis.matchMedia=()=>({matches:dark});
     const root={dataset:{},style:{}};
     vm.runInNewContext(bootstrap,{URLSearchParams,location:{search:''},localStorage:globalThis.localStorage,matchMedia:globalThis.matchMedia,document:{documentElement:root}});
     const runtime=await import(`../src/DameDast.Web/wwwroot/i18n.js?initial=${saved}-${dark}`);
-    assert.equal(root.dataset.palette,expected);assert.equal(runtime.getTheme(),expected);
+    assert.equal(root.dataset.palette,expected);assert.equal(runtime.getTheme(),saved==='system'?'system':expected);
     assert.equal(writes.some(([key])=>key==='damdast-theme'),false);
   }
 });

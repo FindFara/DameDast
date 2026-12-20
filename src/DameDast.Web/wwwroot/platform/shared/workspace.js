@@ -12,22 +12,23 @@ export class WorkspaceGrid {
     if (!layout) return `<section class="workspace-skeleton" aria-busy="true" aria-label="${bilingual("Loading workspace", "در حال بارگیری میز کار")}"><i></i><i></i><i></i></section>`;
     const edit = this.editing === true;
     const widgets = [...layout.widgets].sort((a, b) => a.positionY - b.positionY || a.positionX - b.positionX);
-    return `<section class="product-workspace"><div class="workspace-toolbar">
+    return `<section class="product-workspace">${edit || controls ? `<div class="workspace-toolbar">
       ${controls}
       <button class="platform-button" data-grid="edit" aria-pressed="${edit}">${edit ? t("Done") : bilingual("Edit layout", "ویرایش چیدمان")}</button>
       ${edit ? `<button class="platform-button platform-action" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button>
         <button class="platform-button" data-grid="reset">${bilingual("Reset layout", "بازنشانی چیدمان")}</button>` : ""}
-      </div>
+      </div>` : ""}
       ${!widgets.length ? `<section class="platform-card platform-empty"><p>${bilingual("Your workspace is empty.", "میز کار شما خالی است.")}</p><button class="platform-button" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button></section>` : ""}
       <div class="product-grid ${edit ? "is-editing" : ""}">${widgets.map(item => {
         const definition = definitions.find(type => type.key === item.widgetKey);
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
-        return `<article class="platform-card product-widget" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
-          <header>${this.icon(definition.icon)} <h2>${title}</h2>
+        const frameless = ["damedast.search", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
+        return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
+          ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
-            <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>
-          <div class="product-widget-content">${contents(item.widgetKey)}</div>
+            <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>` : ""}
+          <div class="product-widget-content">${contents(item.widgetKey, item)}</div>
           ${edit ? `<button class="platform-icon widget-resize" data-grid="resize" aria-label="${bilingual("Resize widget", "تغییر اندازه ویجت")}">⤡</button>` : ""}
         </article>`;
       }).join("")}</div></section>`;
@@ -61,7 +62,9 @@ export class WorkspaceGrid {
 
   addDialog(layout, definitions) {
     const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.map(definition =>
-      `<button type="button" class="platform-button" data-widget-key="${definition.key}">${this.icon(definition.icon)} ${esc(platformText(definition.displayName))}</button>`).join("")}</div>`);
+      `<button type="button" class="platform-button" data-widget-key="${definition.key}">${this.icon(definition.icon)} <strong>${esc(platformText(definition.displayName))}</strong><small>${esc(platformText(definition.description))}</small></button>`).join("")}</div>`);
+    dialog.classList.add("widget-picker");
+    dialog.addEventListener("close", () => dialog.classList.remove("widget-picker"), { once: true });
     dialog.onclick = event => {
       const key = event.target.closest("[data-widget-key]")?.dataset.widgetKey;
       if (!key) return;
@@ -115,7 +118,7 @@ export class WorkspaceGrid {
     const grid = card.parentElement;
     const item = layout.widgets.find(widget => widget.id === card.dataset.instance);
     const definition = definitions.find(type => type.key === item.widgetKey);
-    if (getComputedStyle(grid).display !== "grid" || matchMedia("(max-width: 720px)").matches) {
+    if (getComputedStyle(grid).display !== "grid" || matchMedia("(max-width: 1279px)").matches) {
       this.settingsDialog(layout, item, definition);
       return;
     }

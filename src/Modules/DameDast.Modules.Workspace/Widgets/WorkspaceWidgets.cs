@@ -4,14 +4,21 @@ namespace DameDast.Modules.Workspace;
 
 public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
-    public override IReadOnlyList<string> DefaultWidgets => Defaults("clock", "calendar", "quick-links", "bookmarks", "search");
+    public override IReadOnlyList<string> DefaultWidgets =>
+        Defaults("prices", "search", "clock", "quick-links", "calendar", "tools", "banking", "translator", "games");
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
-        Define("clock", "Clock", "Clock", "overview"),
-        Define("calendar", "Calendar", "Calendar", "calendar"),
-        Define("quick-links", "Quick links", "Quick links", "bookmarks"),
-        Define("bookmarks", "Bookmarks", "Bookmarks", "bookmarks"),
-        Define("search", "Search", "Search", "search")
+        Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
+        Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 4),
+        Define("quick-links", "Quick links", "Quick links", "bookmarks", width: 6),
+        Define("bookmarks", "Bookmarks", "Bookmarks", "bookmarks", width: 6),
+        Define("search", "Search", "Search with Google", "search", width: 6, height: 1) with
+            { MinimumSize = new(3, 1) },
+        Define("tools", "Everyday tools", "Google services", "workbench", width: 6, height: 3),
+        Define("banking", "Banking shortcuts", "Banking shortcuts", "accounts", width: 6),
+        Define("games", "Games", "Games", "workbench", width: 6),
+        Define("translator", "Translator", "Translator", "language", width: 3, height: 3),
+        Define("prices", "Prices", "Prices", "market", width: 3, height: 6)
     ];
 }

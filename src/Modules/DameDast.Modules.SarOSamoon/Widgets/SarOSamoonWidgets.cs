@@ -4,13 +4,13 @@ namespace DameDast.Modules.SarOSamoon;
 
 public sealed class SarOSamoonWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
-    public override IReadOnlyList<string> DefaultWidgets => Defaults("today", "tasks", "notes", "routines", "habits", "goals", "reminders", "daily-progress");
+    public override IReadOnlyList<string> DefaultWidgets => Defaults("tasks", "today", "notes", "routines", "habits", "goals", "reminders", "daily-progress");
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
-        Define("today", "Today", "Today’s tasks and due dates", "calendar", width: 8),
-        Define("tasks", "Tasks", "Tasks", "tasks"),
-        Define("notes", "Notes", "Notes", "notes"),
+        Define("today", "Today", "Today’s tasks and due dates", "calendar", width: 6),
+        Define("tasks", "Tasks", "Tasks", "tasks", width: 3, height: 6) with { MaximumSize = new(12, 24) },
+        Define("notes", "Notes", "Notes", "notes", width: 3, height: 4) with { MaximumSize = new(12, 24) },
         Define("routines", "Routines", "Routines", "habits"),
         Define("habits", "Habits", "Habits", "habits"),
         Define("goals", "Goals", "Goals", "goals"),

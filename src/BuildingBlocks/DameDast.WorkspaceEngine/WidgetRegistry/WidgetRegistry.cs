@@ -28,21 +28,23 @@ public sealed class WidgetRegistry
     public IReadOnlyList<WidgetPlacement> CreateDefault(string module)
     {
         var items = new List<WidgetPlacement>();
-        var x = 0;
-        var y = 0;
-        var rowHeight = 0;
         foreach (var key in providers[module].DefaultWidgets)
         {
             var size = widgets[module][key].DefaultSize;
-            if (x + size.Width > Columns)
-            {
-                x = 0;
-                y += rowHeight;
-                rowHeight = 0;
-            }
-            items.Add(new(Guid.NewGuid(), key, x, y, size.Width, size.Height, null));
-            x += size.Width;
-            rowHeight = Math.Max(rowHeight, size.Height);
+            WidgetPlacement? placement = null;
+            for (var y = 0; y + size.Height <= MaximumRows && placement is null; y++)
+                for (var x = 0; x + size.Width <= Columns; x++)
+                {
+                    var candidate = new WidgetPlacement(Guid.NewGuid(), key, x, y, size.Width, size.Height, null);
+                    if (items.Any(other =>
+                        candidate.PositionX < other.PositionX + other.Width &&
+                        candidate.PositionX + candidate.Width > other.PositionX &&
+                        candidate.PositionY < other.PositionY + other.Height &&
+                        candidate.PositionY + candidate.Height > other.PositionY)) continue;
+                    placement = candidate;
+                    break;
+                }
+            items.Add(placement ?? throw new InvalidOperationException($"No room for default widget {key}."));
         }
         Validate(module, items);
         return items;

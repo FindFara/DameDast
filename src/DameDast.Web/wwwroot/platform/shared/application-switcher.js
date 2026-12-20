@@ -14,16 +14,24 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
       ${icon(definition.key === deskKey ? "home" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
+    ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/logo.png" width="32" height="32" alt=""></a>
+      <button type="button" class="workspace-menu-action" data-platform="add-widget">${icon("plus")}<span>${bilingual("Add widget", "افزودن ویجت")}</span></button>
+      <button type="button" class="workspace-menu-action" data-platform="edit-layout">${icon("edit")}<span>${bilingual("Edit layout", "ویرایش چیدمان")}</span></button>` : ""}
     ${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
     <div class="workspace-menu-modules">
       ${links.filter(({ definition }) => definition.key !== deskKey).map(renderLink).join("")}
       <button type="button" class="workspace-menu-action" data-platform="applications">${icon("plus")}<span>${bilingual("Add module", "افزودن ماژول")}</span></button>
     </div>
+    ${avatar && current !== deskKey ? (() => {
+      const definition = applications.find(app => app.definition.key === current)?.definition;
+      return definition?.pages[0] ? `<a href="${definition.route}#${definition.pages[0]}">${icon("arrow")}<span>${bilingual("Open product", "باز کردن محصول")}</span></a>` : "";
+    })() : ""}
     <div class="workspace-menu-utilities">
       <a href="/#bookmarks">${icon("bookmarks")}<span>${t("Bookmarks")}</span></a>
       <a href="/#workbench">${icon("workbench")}<span>${bilingual("Tools", "ابزارها")}</span></a>
       <a href="/#settings" ${page === "settings" ? 'aria-current="page"' : ""}>${icon("settings")}<span>${t("Settings")}</span></a>
     </div>
+    ${avatar ? `<button type="button" class="workspace-menu-action" data-platform="sync">${icon("sync")}<span>${t("Sync")}</span></button>` : ""}
     ${avatar ? `<button type="button" class="workspace-menu-action workspace-avatar" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${icon("profile")}<span>${bilingual("Profile and settings", "حساب و تنظیمات")}</span></button>` : ""}
   </nav>`;
 }

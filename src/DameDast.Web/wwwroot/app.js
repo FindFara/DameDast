@@ -392,6 +392,10 @@ function renderWorkspaceSettings() {
 }
 
 const platform = new ProductPlatform({
+  saveBookmark: (data, old) => commit("bookmark", data, old?.id, false, old?.version),
+  newTask: title => planner.dialog(null, { kind: "task", startDate: today(), title }),
+  openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
+  saveNote: text => commit("note", { title: text.split("\n")[0].slice(0, 120), body: text, color: "sage", tags: [], pinned: false }),
   openSettings() {
     renderWorkspaceSettings();
     if (!workspaceSettings.open) workspaceSettings.showModal();
@@ -2749,7 +2753,6 @@ document.addEventListener("submit", event => {
   if (!isTheme(selected)) return;
   setTheme(selected);
   themeDraft = null;
-  render();
   toast("Saved.");
 });
 document.addEventListener("submit", event => {
@@ -2945,6 +2948,11 @@ document.addEventListener("change", (event) => {
   if(event.target.id==="digit-style-setting"){setDigitStyle(event.target.value);savePreferences({digits:event.target.value});render();formatNumericFields();return;}
   if (event.target.id === "language-setting")
     void changeLanguage(event.target.value);
+  if (event.target.matches("[data-glass-transparency]")) {
+    const value = event.target.checked ? "reduced" : "glass";
+    document.documentElement.dataset.transparency = value;
+    try { localStorage.setItem("damdast-transparency", value); } catch {}
+  }
   if (event.target.name === "themeChoice") themeDraft = event.target.value;
 });
 document.addEventListener(
@@ -3006,7 +3014,7 @@ window.addEventListener("offline", () => {
   renderIfMarketVisible();
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (getTheme() === "system") render();
+  if (getTheme() === "system") applyPreferences();
 });
 window.addEventListener("storage", (event) => {
   if (event.key === "damdast-language") {
@@ -3014,9 +3022,11 @@ window.addEventListener("storage", (event) => {
     render();
   }
   if(event.key==="damdast-digits"){setDigitStyle(event.newValue);render();formatNumericFields();}
+  if (event.key === "damdast-transparency") {
+    document.documentElement.dataset.transparency = event.newValue === "reduced" ? "reduced" : "glass";
+  }
   if (event.key === "damdast-theme") {
     setTheme(event.newValue);
-    render();
   }
 });
 channel?.addEventListener("message", async (event) => {

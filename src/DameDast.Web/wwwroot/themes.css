@@ -249,3 +249,18 @@
 /* Navigation icons use the chosen accent instead of a separate section palette. */
 :root[data-palette] :is(.nav-group, .nav-link-row) { --nav-color: var(--accent) !important; }
 :root[data-palette] .shell-tools > button { color: var(--accent); }
+
+:root[data-palette="dark-glass"] {
+  --bg: #07111f; --surface: #101c2d; --surface-raised: #19263a; --surface-soft: #172436;
+  --ink: #f5f7fc; --muted: #a5adbc; --faint: #a5adbc; --accent: #9ab8ff; --accent-hover: #bdd0ff;
+  --accent-soft: #253757; --border: #37445a; --track: #26354d; --chart-expense: #93a6d9;
+  --positive: #61d9aa; --negative: #ff7095; --warning-bg: #3a311b; --warning-ink: #ffdf86;
+  --warning-border: #726338; --theme-action: #315fe6; --theme-on-accent: #ffffff;
+}
+:root[data-palette="light-glass"] {
+  --bg: #eef2f8; --surface: #ffffff; --surface-raised: #ffffff; --surface-soft: #f0f4fb;
+  --ink: #172033; --muted: #526078; --faint: #657188; --accent: #315fe6; --accent-hover: #244ec4;
+  --accent-soft: #e8efff; --border: #cbd4e4; --track: #dde5f1; --chart-expense: #537bc7;
+  --positive: #08764f; --negative: #b4234d; --warning-bg: #fff3cc; --warning-ink: #70520b;
+  --warning-border: #dbc26f; --theme-action: #315fe6; --theme-on-accent: #ffffff;
+}

@@ -1,3 +1,4 @@
+import { taskPanelMarkup } from "./task-panel.js";
 import { taskEntries } from "../../notebook.js";
 import { dateText } from "../../finance.js";
 import { localizedNumber, t } from "../../i18n.js";
@@ -15,8 +16,8 @@ export function productivityWidgets(key, c) {
   switch (key) {
     case "today":
       return `<strong class="widget-value">${dateText(c.today, true)}</strong><p>${localizedNumber(current.filter(row => !done(row)).length)} ${bilingual("tasks today", "کار امروز")} · ${localizedNumber(due.filter(row => date(row) < c.today && !done(row)).length)} ${bilingual("overdue", "عقب‌افتاده")}</p>${link(t("Calendar"), "calendar")}`;
-    case "tasks": return list(due.filter(row => !done(row))) + action(t("New task"), "task");
-    case "notes": return list(kind("note").filter(row => !row.data.archived).sort((a, b) => Number(!!b.data.pinned) - Number(!!a.data.pinned))) + action(t("New note"), "note");
+    case "tasks": return taskPanelMarkup(c);
+    case "notes": return taskPanelMarkup(c, "notes");
     case "goals": return list(kind("personalGoal")) + link(t("Goals"), "goals");
     case "reminders": return list(kind("reminder").sort((a, b) => String(a.data.startDate).localeCompare(b.data.startDate))) + link(t("Reminders"), "reminders");
     case "daily-progress":
