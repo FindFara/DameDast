@@ -22,6 +22,6 @@ export function taskPanelMarkup(c, initialTab = "tasks") {
       : `<div class="desk-task-tools"><button type="button" class="platform-icon" data-desk-action="notes-privacy" aria-pressed="${!!panel.private}" aria-label="${bilingual(panel.private ? "Show notes" : "Hide notes", panel.private ? "نمایش یادداشت‌ها" : "پنهان‌کردن یادداشت‌ها")}">${panel.private ? "◉" : "◎"}</button></div>
         ${panel.private ? '<div class="desk-task-empty" aria-label="' + bilingual("Notes hidden","یادداشت‌ها پنهان هستند") + '">••••••</div>' :
           `<ul class="desk-task-items">${notes.map(row => `<li><a href="#note/${row.id}" class="task-title" dir="auto">${esc(row.data.title || t("Note"))}</a></li>`).join("")}</ul>
-          <textarea data-note-draft maxlength="10000" dir="auto" aria-label="${t("New note")}" placeholder="${bilingual("Write your note…","یادداشتت را بنویس…")}">${esc(panel.noteDraft || "")}</textarea><button type="button" class="platform-button platform-action" data-desk-action="save-note" ${!panel.noteDraft?.trim() ? "disabled" : ""}>${t("Save")}</button>`}`}
+          <textarea data-note-draft maxlength="4000" dir="auto" aria-label="${t("New note")}" placeholder="${bilingual("Write your note…","یادداشتت را بنویس…")}">${esc(panel.noteDraft || "")}</textarea><button type="button" class="platform-button platform-action" data-desk-action="save-note" ${!panel.noteDraft?.trim() ? "disabled" : ""}>${t("Save")}</button>`}`}
     </div>`;
 }

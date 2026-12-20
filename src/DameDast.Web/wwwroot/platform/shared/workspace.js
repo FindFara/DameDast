@@ -24,7 +24,7 @@ export class WorkspaceGrid {
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
         const frameless = ["damedast.search", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
-        return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
+        return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
           ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
             <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>` : ""}

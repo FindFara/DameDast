@@ -395,7 +395,7 @@ const platform = new ProductPlatform({
   saveBookmark: (data, old) => commit("bookmark", data, old?.id, false, old?.version),
   newTask: title => planner.dialog(null, { kind: "task", startDate: today(), title }),
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
-  saveNote: text => commit("note", { title: text.split("\n")[0].slice(0, 120), body: text, color: "sage", tags: [], pinned: false }),
+  saveNote: text => commit("note", { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage", tags: [], pinned: false }),
   openSettings() {
     renderWorkspaceSettings();
     if (!workspaceSettings.open) workspaceSettings.showModal();

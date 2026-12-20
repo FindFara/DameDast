@@ -60,6 +60,7 @@ jobs:
     env:
       ConnectionStrings__Finance: Host=127.0.0.1;Port=5432;Database=damedast;Username=damedast;Password=damedast-local;Timeout=5
       DAMEDAST_UI_URL: http://127.0.0.1:5000
+      DAMEDAST_CI_SCREENSHOTS: "1"
     services:
       postgres:
         image: postgres:17-alpine

@@ -51,6 +51,7 @@ function calendarMarkup(month, currentDay) {
   const labels = Array.from({ length: 7 }, (_, index) => shortDay.format(new Date(shiftDay(weekdayStart, index) + "T12:00Z")));
   const control = (step, mark, label) => `<button type="button" class="platform-icon" data-desk-month="${step}" aria-label="${label}">${mark}</button>`;
   return `<div class="desk-calendar-heading">${control(-1, "‹", bilingual("Previous month", "ماه قبل"))}<strong>${monthLabel(month)}</strong>${control(1, "›", bilingual("Next month", "ماه بعد"))}</div>
+    <p class="desk-calendar-secondary">${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US", {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))} · ${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic", {month:"long",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))}</p>
     <div class="desk-calendar-days" aria-label="${monthLabel(month)}">${labels.map(label => `<span class="desk-weekday">${esc(label)}</span>`).join("")}
     ${Array.from({ length: first }, () => '<span aria-hidden="true"></span>').join("")}${days.join("")}</div>
     <footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">${t("Today")}</button>

@@ -18,6 +18,8 @@ try {
       await page.locator(".product-widget").first().waitFor();
       assert.equal(await page.locator("html").getAttribute("data-palette"),palette);
       assert.equal(await page.locator(".product-topbar").count(),0);
+      if (width === 1440 && process.env.DAMEDAST_CI_SCREENSHOTS)
+        console.log("WORKSPACE_SCREENSHOT_" + palette + ":" + (await page.screenshot({type:"jpeg",quality:45})).toString("base64"));
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1), "horizontal overflow "+width);
       const view = await page.locator("#view").boundingBox();
       if(width>=900) {
@@ -42,7 +44,8 @@ try {
   assert.equal(await dialog.locator('.bookmark-form [type="submit"]').isDisabled(),true);
   await dialog.locator('[name="url"]').fill("https://example.com/?hello=world");
   await dialog.locator('.bookmark-form [type="submit"]').click();
-  await dialog.waitFor({state:"hidden"});
+  await page.waitForFunction(() => !document.querySelector("#platform-dialog").open || document.querySelector(".bookmark-error")?.textContent.trim());
+  if (await dialog.isVisible()) throw new Error("Bookmark save: " + await dialog.locator(".bookmark-error").textContent());
   await page.locator('.desk-link-tiles a[title="Workspace bookmark"]').first().waitFor();
   await page.reload();
   await page.locator('.desk-link-tiles a[title="Workspace bookmark"]').first().waitFor();

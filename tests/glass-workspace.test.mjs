@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
-import { bookmarkUrl, bookmarkDialogMarkup } from "../src/DameDast.Web/wwwroot/platform/damedast/bookmarks.js";
+import { JSDOM } from "jsdom";
+import { bookmarkUrl, bookmarkDialogMarkup, bookmarkData } from "../src/DameDast.Web/wwwroot/platform/damedast/bookmarks.js";
 import { translatorMarkup, deskWidgets } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
 import { DeskController } from "../src/DameDast.Web/wwwroot/platform/damedast/controller.js";
+import { validateProductivity } from "../src/DameDast.Web/wwwroot/productivity.js";
 import { taskPanelMarkup } from "../src/DameDast.Web/wwwroot/platform/sarosamoon/task-panel.js";
 import { setLanguage, setTheme, getTheme, effectiveTheme, applyPreferences } from "../src/DameDast.Web/wwwroot/i18n.js";
 
@@ -20,7 +22,7 @@ test("bookmark input rejects executable URLs and escapes saved user content", ()
 
 test("translator links encode input and do not claim a connected translation service", () => {
   setLanguage("en");
-  const {document} = parseHTML(translatorMarkup({ source: "fa", target: "de", text: '<img src=x onerror=alert(1)> & hello' }));
+  const {document} = new JSDOM(translatorMarkup({ source: "fa", target: "de", text: '<img src=x onerror=alert(1)> & hello' })).window;
   assert.equal(document.querySelector("img"), null);
   assert.equal(document.querySelector("textarea").value, "<img src=x onerror=alert(1)> & hello");
   const url = new URL(document.querySelector("[data-translation-link]").href);
@@ -72,4 +74,17 @@ test("bookmarks are not limited to four and unsafe stored URLs cannot become lin
   const {document} = parseHTML(deskWidgets("bookmarks",{records}));
   assert.equal(document.querySelectorAll(".desk-link-tiles a").length,9);
   assert.equal(document.querySelector('[href^="javascript:"]'),null);
+});
+
+test("bookmark creation satisfies existing validation and editing preserves clip metadata", () => {
+  const created = bookmarkData("New link","https://example.com/",null,true);
+  validateProductivity("bookmark",created,[]);
+  assert.deepEqual(created.tags,["quick"]);
+  const previous = { data:{title:"Old",url:"https://example.org/",excerpt:"Saved excerpt",tags:["read"],source:"clip"} };
+  const edited = bookmarkData("Changed","https://example.com/",previous);
+  validateProductivity("bookmark",edited,[]);
+  assert.equal(edited.excerpt,"Saved excerpt");
+  assert.equal(edited.source,"clip");
+  assert.deepEqual(edited.tags,["read"]);
+  assert.equal(bookmarkUrl("https://name:password@example.com/"),null);
 });

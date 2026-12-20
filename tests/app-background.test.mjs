@@ -1,3 +1,4 @@
+import { themeOptions } from "../src/DameDast.Web/wwwroot/themes.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preferences,savePreferences,validatePreferences} from '../src/DameDast.Web/wwwroot/preferences.js';
@@ -22,7 +23,7 @@ test('settings provide theme choices and Save without a custom background picker
  const html=renderPage({page:'settings',records:[],space:'guest',session:{authenticated:false},settingsGroupsOpen:{appearance:true}});
  assert.doesNotMatch(html,/app-background-setting|reset-app-background|type="color"/);
  assert.match(html,/data-theme-form/);
- assert.equal((html.match(/name="themeChoice"/g)||[]).length,10);
+ assert.equal((html.match(/name="themeChoice"/g)||[]).length,themeOptions.length + 1);
 });
 test('legacy desk background metadata never creates a separate workbench background',()=>{
  const layout=defaultWorkbench();layout.background='#ffdf00';

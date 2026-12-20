@@ -275,7 +275,7 @@ html body #platform-dialog.bookmark-dialog { width: min(490px,calc(100vw - 32px)
 .widget-library .platform-button small { font-size: 12px; color: var(--platform-muted); }
 @media (max-width:1279px) and (min-width:900px) {
   html body[data-platform-page="workspace"] .product-grid { grid-template-columns: repeat(6,minmax(0,1fr)); grid-auto-flow: row dense; }
-  html body[data-platform-page="workspace"] .product-widget { grid-column: span min(6,var(--widget-width)) !important; grid-row: span var(--widget-height) !important; }
+  html body[data-platform-page="workspace"] .product-widget { grid-column: span var(--widget-compact-width) !important; grid-row: span var(--widget-height) !important; }
 }
 @media (max-width:899px) {
   html body[data-platform-page="workspace"] main { padding: 24px 16px calc(88px + env(safe-area-inset-bottom)) !important; }
@@ -333,3 +333,5 @@ html body[data-platform-page="workspace"] .product-grid.is-editing .is-frameless
   .desk-search-widget .search-submit { min-width:44px; }
   .desk-search-widget { height:56px; padding:4px; }
 }
+
+.desk-calendar-secondary { text-align:center; font-size:12px; color:var(--platform-muted); margin:0 0 8px; }

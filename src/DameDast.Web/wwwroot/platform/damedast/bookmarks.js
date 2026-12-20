@@ -12,8 +12,12 @@ export const suggestions = Object.freeze([
 export function bookmarkUrl(value) {
   try {
     const url = new URL(String(value).trim());
-    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch { return null; }
+}
+export function bookmarkData(title, url, record = null, quick = false) {
+  return { ...record?.data, title: title.trim(), url: bookmarkUrl(url),
+    excerpt: record?.data.excerpt || "", tags: record?.data.tags || (quick ? ["quick"] : []) };
 }
 export function bookmarkDialogMarkup(record = null) {
   return `<header><h2>${record ? t("Edit") : bilingual("Add bookmark", "افزودن بوکمارک")}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>
@@ -58,10 +62,10 @@ export function openBookmarkDialog(dialog, callbacks, record = null, quick = fal
     submit.disabled = true;
     try {
       if (callbacks.scope() !== scope) throw new Error(bilingual("Account changed. Reopen the form.", "حساب تغییر کرده؛ فرم را دوباره باز کن."));
-      await callbacks.saveBookmark({ title: title.value.trim(), url: bookmarkUrl(url.value), tags: record?.data.tags || (quick ? ["quick"] : []) }, record);
+      await callbacks.saveBookmark(bookmarkData(title.value, url.value, record, quick), record);
       dialog.close();
     } catch (reason) { error.textContent = reason.message; }
-    finally { validate(); }
+    finally { submit.disabled = !title.value.trim() || !bookmarkUrl(url.value); }
   };
   dialog.addEventListener("close", () => { dialog.classList.remove("bookmark-dialog"); opener?.isConnected && opener.focus(); }, { once: true });
   validate();
