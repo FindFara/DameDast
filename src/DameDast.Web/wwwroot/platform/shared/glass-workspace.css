@@ -1113,3 +1113,14 @@ html body[data-product][data-platform-page="workspace"] #platform-dialog.workspa
 html body[data-product][data-platform-page="workspace"] [data-calendar-system="persian"] .desk-calendar-days>time:not([aria-current]) {
  font-weight:600;
 }
+
+/* Workspace/module links remain in the same position in every module. */
+html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { width:min(720px,calc(100vw - 24px)); }
+.workspace-dock-links,.workspace-dock-tools { display:flex;flex:1 1 0;gap:4px;min-width:0; }
+@media(max-width:899px) {
+ html body[data-product][data-platform-page="workspace"] main { padding-bottom:calc(168px + env(safe-area-inset-bottom)) !important; }
+ html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { width:min(480px,calc(100vw - 20px)); }
+ html body[data-product][data-platform-page="workspace"] .workspace-dock { flex-direction:column;gap:3px; }
+ .workspace-dock-links,.workspace-dock-tools { flex:none;width:100%;gap:2px; }
+ .workspace-dock-divider { width:auto;height:1px;margin:1px 8px; }
+}

@@ -96,14 +96,14 @@ export function openApplications(dialog,applications,selected,icon,change,option
  const modules=applications.filter(({definition})=>definition.key!==deskKey);
  dialog.innerHTML=`<header><h2>${bilingual("Workspace modules","ماژول‌های میز کار")}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>
   <ul class="workspace-module-list">${modules.map(({definition,enabled})=>{
-   const added=selected.includes(definition.key),current=options.current===definition.key;
+   const current=options.current===definition.key;
    const page=definition.pages.find(name=>!["workspace","bookmarks","workbench","settings"].includes(name));
    return `<li class="workspace-module-card" ${current ? 'data-current="true"' : ""} data-module="${esc(definition.key)}">
     <span class="workspace-module-mark" aria-hidden="true">${icon(definition.icon)}</span>
     <div class="workspace-module-copy"><a class="workspace-module-title" href="${esc(definition.route)}" data-module-open="${esc(definition.key)}" ${current ? 'aria-current="page"' : ""}>${esc(productName(definition))}</a>
      <p>${esc(productDescription(definition))}</p>
      ${page && enabled ? `<a class="workspace-module-page" href="${esc(definition.route)}#${esc(page)}">${bilingual("Open application","ورود به بخش‌های ماژول")} ←</a>` : ""}
-    </div><button type="button" class="platform-button" data-application="${esc(definition.key)}" aria-pressed="${added}">${added ? bilingual("Remove from menu","برداشتن از منو") : bilingual("Add to menu","افزودن به منو")}</button></li>`;
+    </div>${!enabled ? `<button type="button" class="platform-button" data-application="${esc(definition.key)}" aria-pressed="false">${bilingual("Activate module","فعال‌کردن ماژول")}</button>` : ""}</li>`;
   }).join("")}</ul>
   <footer class="workspace-module-footer">
    ${options.settings ? `<button type="button" class="platform-button" data-module-account>${railIcon("profile",icon)}${bilingual("Account and settings","حساب و تنظیمات")}</button>` : ""}
@@ -135,15 +135,20 @@ export function openApplications(dialog,applications,selected,icon,change,option
 }
 
 export function workspaceDock(applications,current,icon) {
- const active=applications.find(app=>app.definition.key===current)?.definition;
- const mark=(key)=>railIcon(key,icon);
- const moduleActive=current!==deskKey;
+ const mark=key=>railIcon(key,icon);
+ const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
+ const link=(definition,key,label)=>`<a href="${esc(definition.route)}" data-workspace-product="${esc(definition.key)}" ${definition.key===current ? 'aria-current="page"' : ""}>${mark(key)}<span>${esc(label)}</span></a>`;
  return `<nav class="workspace-dock" aria-label="${bilingual("Workspace navigation","منوی میز کار")}">
-  <a href="/" data-workspace-product="${deskKey}" ${moduleActive ? "" : 'aria-current="page"'}>${mark("home")}<span>${bilingual("Workspace","میز کار")}</span></a>
-  <button type="button" data-platform="applications" aria-haspopup="dialog" aria-controls="platform-dialog" ${moduleActive ? 'class="is-active"' : ""} aria-label="${bilingual("Modules","ماژول‌ها")}${moduleActive && active ? " · "+esc(productName(active)) : ""}">${mark(moduleActive && active ? active.icon : "workbench")}<span>${moduleActive && active ? esc(productName(active)) : bilingual("Modules","ماژول‌ها")}</span></button>
+  <div class="workspace-dock-links">
+   ${link({key:deskKey,route:"/"},"home",bilingual("Workspace","میز کار"))}
+   ${modules.map(({definition})=>link(definition,definition.icon,productName(definition))).join("")}
+  </div>
   <span class="workspace-dock-divider" aria-hidden="true"></span>
-  <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
-  <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Edit","ویرایش")}</span></button>
-  <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
+  <div class="workspace-dock-tools">
+   <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
+   <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Edit","ویرایش")}</span></button>
+   <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
+   <button type="button" data-platform="applications" aria-haspopup="dialog" aria-controls="platform-dialog" aria-label="${bilingual("Manage modules and account","مدیریت ماژول‌ها و حساب")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>${bilingual("More","بیشتر")}</span></button>
+  </div>
  </nav>`;
 }

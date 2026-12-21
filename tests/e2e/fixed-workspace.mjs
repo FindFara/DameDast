@@ -39,8 +39,9 @@ try {
     actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44 && b.height>=44;})};
   });
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
-  assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),5);
+  assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),8);
   assert.equal(await page.locator(".workspace-dashboard-nav").count(),0);
+  assert.deepEqual(await page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct)),["damedast","dastpor","sarosamoon","sarzaboon"]);
   if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
   if(size.width===390)await screenshot("WORKSPACE_DOCK_MOBILE");
   await edit();await geometry();
@@ -61,12 +62,9 @@ try {
   assert.equal(await modules.locator('[data-module-open="'+key+'"]').count(),1);
  }
  await screenshot("WORKSPACE_MODULES");
- const addFinance=modules.locator('[data-application="dastpor"]');
- const financeWasAdded=await addFinance.getAttribute("aria-pressed")==="true";
- if(!financeWasAdded){await addFinance.click();await modules.waitFor({state:"hidden"});await dockModules.click();}
  await modules.locator('[data-module-open="dastpor"]').click();
  await page.locator('body[data-product="dastpor"]').waitFor();await page.locator(".product-widget").first().waitFor();
- assert.equal(await page.locator(".workspace-dock .is-active").count(),1);
+ assert.equal(await page.locator('.workspace-dock [data-workspace-product="dastpor"][aria-current="page"]').count(),1);
  assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current]').count(),0);
  await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
  await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
@@ -81,6 +79,19 @@ try {
  assert.equal(await settingsDialog.locator('[data-settings-section="appearance"]').getAttribute("aria-current"),"page");
  await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
  assert.equal(await page.locator('.workspace-dock [data-platform="settings"]').evaluate(el=>el===document.activeElement),true);
+ // Module tabs must stay visible and in the same order after opening each module home.
+ const dockKeys=()=>page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct));
+ for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
+  await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
+  await page.locator('body[data-product="'+key+'"]').waitFor();await page.locator(".product-widget").first().waitFor();
+  assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
+  assert.equal(await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').count(),1);
+  // Going to the same module's home keeps all module links available.
+  await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
+  assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
+ }
+ await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
+ await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
  // The Widgets dock action opens the picker without entering edit mode.
  await page.locator('.workspace-dock [data-platform="add-widget"]').click();
  await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
