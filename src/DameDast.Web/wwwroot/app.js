@@ -649,7 +649,7 @@ function render() {
   const application = platform.route(isNoteRoute(rawPage) ? "notes" : rawPage);
   if (!application) { platform.renderUnavailable($("#view")); return; }
   const route=resolveLearningRoute(rawPage);
-  const requested = route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
+  const requested = ["bookmarks","workbench","settings","developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workspace" : route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
     if (hash in financeFilters) financeFilters[hash] = requested === "monthlyExpenses" ? "monthlyExpense" : requested === "locked" ? "locked" : requested === "receivables" ? "receivable" : "all";

@@ -1,3 +1,5 @@
+import { toolMarkup } from "../../desk-tool-ui.js";
+import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
 import { locale, localizedNumber, t, getLanguage } from "../../i18n.js";
 import { monthBounds, monthLabel, monthOf, shiftMonth, validMonth } from "../../calendar.js";
@@ -138,6 +140,9 @@ function pricesMarkup(c) {
 }
 export function deskWidgets(key, c) {
   switch (key) {
+    case "calculator": return toolMarkup(c,{id:c.widgetId,type:"calculator"});
+    case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
+    case "stopwatch": return workoutTimerPage({embedded:true});
     case "clock": return clockWidget(c);
     case "calendar": { const month = monthOf(c.today); return `<div class="desk-calendar-widget" data-desk-calendar="${month}">${calendarMarkup(month, c.today)}</div>`; }
     case "quick-links":

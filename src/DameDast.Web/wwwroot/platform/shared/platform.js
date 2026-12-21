@@ -40,7 +40,7 @@ const write = (key, value) => {
 
 // Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
 function importGuestLayout(app, records) {
-  const keys = { clock: "damedast.clock", plainCalendar: "damedast.calendar", search: "damedast.search",
+  const keys = { calculator: "damedast.calculator", keyGenerator: "damedast.key-generator", stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar", search: "damedast.search",
     summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
     assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
     notes: "sarosamoon.notes", tasks: "sarosamoon.tasks", reminders: "sarosamoon.reminders" };
@@ -134,6 +134,12 @@ export class ProductPlatform {
 
   route(hash) {
     if (!this.catalog.length) return null;
+    if (["bookmarks","workbench"].includes(hash)) { history.replaceState(null,"","/"); hash = "workspace"; }
+    if (hash === "settings") {
+      this.openSettingsOnRender = true;
+      history.replaceState(null,"",location.pathname+location.search);
+      hash = "workspace";
+    }
     const pathname = location.pathname.replace(/\/$/, "") || "/";
     const direct = this.apps().find(app => app.definition.route === pathname);
     if (!direct) return null;
@@ -173,7 +179,7 @@ export class ProductPlatform {
   renderHeader(page, sections) {
     if (!this.current) return;
     const { definition } = this.current;
-    const navigation = ["workspace", ...definition.pages];
+    const navigation = ["workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
     const pageName = name => name === "workspace" ? bilingual("Home", "خانه") :
       pageTitles[name] ? (name === "workbench" ? bilingual("Tools", "ابزارها") : platformText(pageTitles[name])) :
       name === "languageLessons" ? platformText("Grammar") :
@@ -198,8 +204,7 @@ export class ProductPlatform {
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
     menu.innerHTML = showingWorkspace ? menuMarkup : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = showingWorkspace ? `<a href="/"><span aria-hidden="true">${this.callbacks.icon("home")}</span><span>${bilingual("Home", "خانه")}</span></a>
-      <button type="button" data-platform="add-widget">${this.callbacks.icon("plus")}<span>${bilingual("Add widget", "افزودن ویجت")}</span></button>
+    mobile.innerHTML = showingWorkspace ? `<a href="/"><span aria-hidden="true">${this.callbacks.icon("workbench")}</span><span>${bilingual("Home", "خانه")}</span></a>
       <button type="button" data-platform="edit-layout" aria-pressed="${this.grid.editing === true}">${this.callbacks.icon("edit")}<span>${this.grid.editing ? t("Done") : t("Edit")}</span></button>
       <button type="button" data-platform="applications">${this.callbacks.icon("workbench")}<span>${bilingual("Modules", "ماژول‌ها")}</span></button>
       <button type="button" data-platform="settings">${this.callbacks.icon("settings")}<span>${t("Settings")}</span></button>` : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
@@ -225,6 +230,10 @@ export class ProductPlatform {
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);
     if (key === "damedast") refreshDeskClocks(root);
+    if (this.openSettingsOnRender) {
+      this.openSettingsOnRender = false;
+      queueMicrotask(()=>this.callbacks.openSettings());
+    }
   }
 
   refreshMarket(root, context) {

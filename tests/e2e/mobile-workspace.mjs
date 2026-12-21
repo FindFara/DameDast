@@ -49,12 +49,15 @@ try {
       }
       await menu.locator("summary").tap();
 
-      await page.locator('#mobile-navigation [data-platform="add-widget"]').tap();
+      assert.equal(await page.locator('#mobile-navigation [data-platform="add-widget"]').count(),0);
+      await page.locator('#mobile-navigation [data-platform="edit-layout"]').tap();
+      await page.locator('[data-grid="add"]').tap();
       await inViewport(dialog);
       assert.ok(await dialog.locator("[data-widget-key]").count()>0);
       await dialog.locator('header form button').tap();
       await dialog.waitFor({state:"hidden"});
 
+      await page.locator('#mobile-navigation [data-platform="edit-layout"]').tap();
       await page.locator('[data-desk-action="add-bookmark"]').first().tap();
       await dialog.locator('[name="title"]').fill("Short viewport");
       await dialog.locator('[name="url"]').focus();

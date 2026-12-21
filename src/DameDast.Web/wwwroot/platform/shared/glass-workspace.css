@@ -54,11 +54,14 @@ html body[data-product][data-platform-page="workspace"] #view { width: 100%; min
 html body[data-product][data-platform-page="workspace"] #platform-shell { display: contents; }
 html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav {
   position: fixed;
-  inset: 32px 24px 32px auto;
+  inset: 20dvh 24px auto auto;
+  height: 60dvh;
+  min-height: 0;
+  margin: 0;
   width: 64px;
   box-sizing: border-box;
   display: flex;
-  padding: 8px;
+  padding: clamp(4px,.9dvh,8px);
   z-index: 20;
   border-radius: 18px;
   background: var(--platform-surface);
@@ -67,26 +70,40 @@ html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav
   backdrop-filter: blur(var(--glass-blur)) saturate(125%);
 }
 html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav .workspace-menu {
+  display: grid;
+  grid-auto-rows: minmax(0,1fr);
+  flex: 1;
   width: 100%;
+  height: 100%;
+  min-width: 0;
   min-height: 0;
-  gap: 8px;
-  overflow-y: auto;
-  scrollbar-width: none;
+  gap: clamp(2px,.55dvh,8px);
+  overflow: visible;
 }
-.workspace-dashboard-nav .workspace-menu::-webkit-scrollbar { display: none; }
-.workspace-dashboard-nav .workspace-menu :is(a,button) {
-  flex: none;
-  min-height: 44px;
-  height: 44px;
-  width: 46px;
+/* Share the available height across every action, including selected modules.
+   Keep overflow visible so keyboard and hover labels can extend outside the rail. */
+html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav :is(.workspace-menu-modules,.workspace-menu-utilities) {
+  display: contents;
+}
+html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav .workspace-menu :is(a,button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  margin: 0;
   border-radius: 12px;
 }
-.workspace-dashboard-nav .workspace-menu svg { width: 22px; height: 22px; }
-.workspace-dashboard-nav .workspace-logo { border-bottom: 1px solid var(--platform-border); border-radius: 0; padding-bottom: 8px; height: 52px !important; }
-.workspace-logo img { width: 32px; height: 32px; object-fit: contain; }
-.workspace-dashboard-nav .workspace-menu-utilities { margin-block-start: auto; }
-.workspace-dashboard-nav .workspace-avatar { margin-top: 0; }
-.workspace-dashboard-nav .workspace-avatar svg { width: 22px; height: 22px; padding: 5px; }
+.workspace-dashboard-nav .workspace-menu svg { width: 22px; height: 22px; max-height: 72%; }
+html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav .workspace-logo {
+  border-bottom: 1px solid var(--platform-border);
+  border-radius: 0;
+}
+.workspace-logo img { width: 32px; height: 32px; max-height: 72%; object-fit: contain; }
+.workspace-dashboard-nav .workspace-avatar svg { width: 22px; height: 22px; padding: 0; }
 .workspace-dashboard-nav .workspace-menu :is(a,button)>span {
   position: fixed;
   inset: auto 98px auto auto;
@@ -100,7 +117,7 @@ html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav
 html body[data-product][data-platform-page="workspace"] .product-grid {
   display: grid;
   grid-template-columns: repeat(12,minmax(0,1fr));
-  grid-auto-rows: 84px;
+  grid-auto-rows: minmax(84px,auto);
   gap: 16px;
   min-width: 0;
   align-items: stretch;
@@ -126,7 +143,7 @@ html body[data-product][data-platform-page="workspace"] .product-widget-content 
 html body[data-product][data-platform-page="workspace"] .product-widget.is-frameless>header { display: none; }
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .is-frameless>header { display: flex; }
 html body[data-product][data-platform-page="workspace"] .is-frameless { padding: 12px; }
-html body[data-product][data-platform-page="workspace"] .product-grid.is-editing { grid-auto-rows: 84px; }
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing { grid-auto-rows: minmax(84px,auto); }
 html body[data-product][data-platform-page="workspace"] .workspace-toolbar { gap: 8px; }
 html body[data-product][data-platform-page="workspace"] .workspace-toolbar:empty { display: none; }
 html body[data-product][data-platform-page="workspace"] :is(.platform-button,.platform-icon) {
@@ -439,3 +456,126 @@ html body[data-product][data-platform-page="workspace"] :is(.desk-service-grid s
   .theme-palette-option { min-inline-size:0; }
   .theme-palette-name { overflow-wrap:anywhere; }
 }
+
+/* Content widgets fit their contents; only notes and market lists have a bounded viewport. */
+html body[data-product][data-platform-page="workspace"] .product-grid {
+  --workspace-row-gap:16px;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid .widget-auto-sized {
+  min-height:max-content;
+}
+html body[data-product][data-platform-page="workspace"] .widget-auto-sized .product-widget-content {
+  flex:0 0 auto;
+  overflow:visible;
+}
+html body[data-product][data-platform-page="workspace"] .widget-auto-sized textarea { resize:none; }
+html body[data-product][data-platform-page="workspace"] .product-grid [data-widget-type="damedast.calendar"] {
+  min-height:380px !important;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget.widget-can-resize {
+  min-height:220px !important;
+  height:calc(var(--widget-height) * (84px + var(--workspace-row-gap)) - var(--workspace-row-gap));
+  align-self:start;
+}
+html body[data-product][data-platform-page="workspace"] .widget-can-resize .product-widget-content {
+  overflow:auto;
+  flex:1;
+  min-height:0;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .is-frameless {
+  padding-top:48px;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget > header {
+  flex:none;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .widget-resize {
+  position:absolute;
+  z-index:6;
+  padding:0;
+  min-width:0;
+  min-height:0;
+  touch-action:none;
+  user-select:none;
+  color:var(--platform-accent);
+}
+html body[data-product][data-platform-page="workspace"] .widget-resize-width {
+  inset-inline-end:0;
+  inset-block:48px 32px;
+  width:12px;
+  height:auto;
+  cursor:ew-resize;
+  border:0;
+  background:transparent;
+}
+html body[data-product][data-platform-page="workspace"] .widget-resize-height {
+  inset-inline:32px;
+  inset-block-end:0;
+  width:auto;
+  height:12px;
+  cursor:ns-resize;
+  border:0;
+  background:transparent;
+}
+.widget-resize-width::after,.widget-resize-height::after {
+  content:"";
+  display:block;
+  margin:auto;
+  border-radius:99px;
+  background:var(--platform-accent);
+  opacity:.5;
+}
+.widget-resize-width::after { width:3px; height:32px; }
+.widget-resize-height::after { width:32px; height:3px; }
+html body[data-product][data-platform-page="workspace"] .widget-resize-corner {
+  inset-inline-end:2px;
+  inset-block-end:2px;
+  width:32px;
+  height:32px;
+  cursor:nwse-resize;
+  font-size:22px;
+}
+html[dir="rtl"] body[data-product][data-platform-page="workspace"] .widget-resize-corner {
+  cursor:nesw-resize;
+}
+.product-grid.is-transforming { user-select:none; }
+.product-grid.is-transforming iframe { pointer-events:none; }
+.widget-transforming { z-index:8; }
+@media (min-width:900px) and (max-width:1279px) {
+  html body[data-product][data-platform-page="workspace"] .product-grid.is-editing {
+    grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-auto-flow:row;
+  }
+  html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget {
+    grid-column:calc(var(--widget-x) + 1)/span var(--widget-width) !important;
+    grid-row:calc(var(--widget-y) + 1)/span var(--widget-height) !important;
+  }
+}
+@media (max-width:899px) {
+  html body[data-product][data-platform-page="workspace"] .product-grid.is-editing {
+    grid-auto-rows:auto;
+  }
+  html body[data-product][data-platform-page="workspace"] .widget-resize-width {
+    display:none;
+  }
+  html body[data-product][data-platform-page="workspace"] .widget-resize-corner {
+    width:44px;
+    height:44px;
+    cursor:ns-resize;
+  }
+  html body[data-product][data-platform-page="workspace"] .widget-resize-height {
+    height:24px;
+    inset-inline:48px;
+  }
+}
+@media (max-width:599px) {
+  html body[data-product][data-platform-page="workspace"] .product-grid { --workspace-row-gap:12px; }
+}
+
+html body[data-product][data-platform-page="workspace"] .product-widget :is(.desk-calculator,.desk-key-generator) { max-width:100%; min-width:0; }
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-calculator-keys { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-calculator-keys button { min-height:40px; }
+html body[data-product][data-platform-page="workspace"] .product-widget .exercise-clock-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+html body[data-product][data-platform-page="workspace"] .product-widget .exercise-clock { min-width:0; padding:12px; background:var(--glass-nested); border:1px solid var(--platform-border); border-radius:12px; }
+html body[data-product][data-platform-page="workspace"] .product-widget .exercise-clock-actions { flex-wrap:wrap; }
+html body[data-product][data-platform-page="workspace"] .product-widget .exercise-clock-digits { font-size:clamp(24px,3vw,40px); }
+html body[data-product][data-platform-page="workspace"] .product-widget .exercise-laps { max-height:none; overflow:visible; }

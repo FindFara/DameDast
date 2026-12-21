@@ -101,3 +101,5 @@ jobs:
       - run: npm run test:glass
       - run: npm run test:platform
       - run: node tests/e2e/mobile-workspace.mjs
+
+      - run: node tests/e2e/widget-sizing.mjs
