@@ -11,12 +11,11 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
     const active = page === "workspace" && definition.key === current;
     const label = definition.key === deskKey ? bilingual("Default", "پیش‌فرض") : productName(definition);
     return `<a href="${definition.route}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
-      ${icon(definition.key === deskKey ? "home" : definition.icon)}<span>${esc(label)}</span></a>`;
+      ${icon(definition.key === deskKey ? "workbench" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
     ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/logo.png" width="32" height="32" alt=""></a>
-      <button type="button" class="workspace-menu-action" data-platform="add-widget">${icon("plus")}<span>${bilingual("Add widget", "افزودن ویجت")}</span></button>
-      <button type="button" class="workspace-menu-action" data-platform="edit-layout">${icon("edit")}<span>${bilingual("Edit layout", "ویرایش چیدمان")}</span></button>` : ""}
+` : ""}
     ${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
     <div class="workspace-menu-modules">
       ${links.filter(({ definition }) => definition.key !== deskKey).map(renderLink).join("")}
@@ -27,9 +26,8 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
       return definition?.pages[0] ? `<a href="${definition.route}#${definition.pages[0]}">${icon("arrow")}<span>${bilingual("Open product", "باز کردن محصول")}</span></a>` : "";
     })() : ""}
     <div class="workspace-menu-utilities">
-      <a href="/#bookmarks">${icon("bookmarks")}<span>${t("Bookmarks")}</span></a>
-      <a href="/#workbench">${icon("workbench")}<span>${bilingual("Tools", "ابزارها")}</span></a>
-      <a href="/#settings" ${page === "settings" ? 'aria-current="page"' : ""}>${icon("settings")}<span>${t("Settings")}</span></a>
+      ${avatar ? `<button type="button" class="workspace-menu-action" data-platform="edit-layout">${icon("edit")}<span>${bilingual("Edit layout", "ویرایش چیدمان")}</span></button>` : ""}
+      <button type="button" class="workspace-menu-action" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${icon("settings")}<span>${t("Settings")}</span></button>
     </div>
     ${avatar ? `<button type="button" class="workspace-menu-action" data-platform="sync">${icon("sync")}<span>${t("Sync")}</span></button>` : ""}
     ${avatar ? `<button type="button" class="workspace-menu-action workspace-avatar" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${icon("profile")}<span>${bilingual("Profile and settings", "حساب و تنظیمات")}</span></button>` : ""}

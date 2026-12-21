@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v205";
+const CACHE = "damedast-shell-v206";
 const SHELL = [
   "/platform/shared/glass-workspace.css",
   "/platform/damedast/bookmarks.js",

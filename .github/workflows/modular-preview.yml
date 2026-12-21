@@ -82,7 +82,7 @@ jobs:
           if not ready:
               raise SystemExit('Preview tunnel did not become ready')
           now = datetime.datetime.now(datetime.timezone.utc)
-          info = {'url':url,'status':'running','app_commit':'d66a1e75dc542994e857eb3760d6ef361e444433','started_at':now.isoformat(),'expires_at':(now+datetime.timedelta(minutes=45)).isoformat(),'run_id':os.environ['GITHUB_RUN_ID']}
+          info = {'url':url,'status':'running','app_commit':'608f881b37d76a1c79ceb3ac123c90e995c77f57','started_at':now.isoformat(),'expires_at':(now+datetime.timedelta(minutes=45)).isoformat(),'run_id':os.environ['GITHUB_RUN_ID']}
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
               summary.write('## Temporary DemDast preview\n\n'+url+'\n\nExpires: '+info['expires_at']+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as outputs:

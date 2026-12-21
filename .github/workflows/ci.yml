@@ -98,5 +98,11 @@ jobs:
           done
           cat app.log
           exit 1
-      - run: npm run test:glass
-      - run: npm run test:platform
+      - name: Run workspace browser suites
+        run: |
+          status=0
+          npm run test:glass || status=1
+          npm run test:platform || status=1
+          node tests/e2e/mobile-workspace.mjs || status=1
+          node tests/e2e/widget-sizing.mjs || status=1
+          exit "$status"

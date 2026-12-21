@@ -3,6 +3,8 @@ import { t } from "../../i18n.js";
 import { accepts, columns, firstPosition } from "./layout.js";
 import { bilingual, platformText } from "./text.js";
 
+const resizableWidgets = new Set(["damedast.prices", "sarosamoon.notes", "sarosamoon.tasks"]);
+
 export class WorkspaceGrid {
   constructor({ save, reset, render, icon, error }) {
     Object.assign(this, { save, reset, render, icon, error });
@@ -23,13 +25,16 @@ export class WorkspaceGrid {
         const definition = definitions.find(type => type.key === item.widgetKey);
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
+        const resizable = resizableWidgets.has(item.widgetKey);
         const frameless = ["damedast.search", "damedast.calendar", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
-        return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
+        return `<article class="platform-card product-widget ${resizable ? "widget-can-resize" : "widget-auto-sized"} ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
           ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
             <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>` : ""}
           <div class="product-widget-content">${contents(item.widgetKey, item)}</div>
-          ${edit ? `<button class="platform-icon widget-resize" data-grid="resize" aria-label="${bilingual("Resize widget", "تغییر اندازه ویجت")}">⤡</button>` : ""}
+          ${edit && resizable ? `<button type="button" class="widget-resize widget-resize-width" data-grid="resize" data-resize-axis="width" aria-label="${bilingual("Resize width", "تغییر عرض")}"></button>
+            <button type="button" class="widget-resize widget-resize-height" data-grid="resize" data-resize-axis="height" aria-label="${bilingual("Resize height", "تغییر ارتفاع")}"></button>
+            <button type="button" class="platform-icon widget-resize widget-resize-corner" data-grid="resize" data-resize-axis="both" aria-label="${bilingual("Resize widget", "تغییر اندازه ویجت")}">⤡</button>` : ""}
         </article>`;
       }).join("")}</div></section>`;
   }
@@ -44,11 +49,12 @@ export class WorkspaceGrid {
       if (button.dataset.grid === "edit") { this.editing = !this.editing; this.render(); }
       if (button.dataset.grid === "add") this.addDialog(layout, definitions);
       if (button.dataset.grid === "reset") this.resetDialog();
-      if (button.dataset.grid === "settings" || (event.detail === 0 && ["resize", "move"].includes(button.dataset.grid)))
+      if (button.dataset.grid === "settings")
         this.settingsDialog(layout, item, definition);
     };
     root.querySelectorAll('[data-grid="move"],[data-grid="resize"]').forEach(button => {
       button.onpointerdown = event => this.pointer(event, layout, definitions);
+      button.onkeydown = event => this.keyboard(event, layout, definitions);
     });
   }
 
@@ -61,7 +67,7 @@ export class WorkspaceGrid {
   }
 
   addDialog(layout, definitions) {
-    const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.map(definition =>
+    const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.filter(definition=>definition.key!=="damedast.stopwatch" || !layout.widgets.some(item=>item.widgetKey===definition.key)).map(definition =>
       `<button type="button" class="platform-button" data-widget-key="${definition.key}">${this.icon(definition.icon)} <strong>${esc(platformText(definition.displayName))}</strong><small>${esc(platformText(definition.description))}</small></button>`).join("")}</div>`);
     dialog.classList.add("widget-picker");
     dialog.addEventListener("close", () => dialog.classList.remove("widget-picker"), { once: true });
@@ -76,22 +82,18 @@ export class WorkspaceGrid {
 
   settingsDialog(layout, item, definition) {
     if (!item || !definition) return;
-    const field = (name, label, min, max) => `<label>${label}<input type="number" dir="ltr" name="${name}" min="${min}" max="${max}" value="${item[name]}" required></label>`;
     const dialog = this.dialog(bilingual("Widget settings", "تنظیمات ویجت"), `<form class="workspace-settings">
       <label>${t("Title")}<input name="title" maxlength="80" value="${esc(item.configuration?.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
-      <div class="workspace-settings-grid">
-        ${field("positionX", bilingual("Column (from 0)", "ستون (از صفر)"), 0, 11)}
-        ${field("positionY", bilingual("Row (from 0)", "ردیف (از صفر)"), 0, 255)}
-        ${field("width", bilingual("Width", "عرض"), definition.minimumSize.width, definition.maximumSize.width)}
-        ${field("height", bilingual("Height", "ارتفاع"), definition.minimumSize.height, definition.maximumSize.height)}
-      </div><div class="workspace-toolbar"><button class="platform-button platform-action">${t("Save")}</button>
+      <div class="workspace-toolbar"><button class="platform-button platform-action">${t("Save")}</button>
       <button type="button" class="platform-button" data-remove-widget>${t("Delete")}</button></div></form>`);
     dialog.querySelector(".workspace-settings").onsubmit = event => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const title = fields.get("title").trim();
-      const candidate = { ...item, configuration: title ? { title } : null };
-      for (const key of ["positionX", "positionY", "width", "height"]) candidate[key] = Number(fields.get(key));
+      const configuration = { ...item.configuration };
+      if (title) configuration.title = title;
+      else delete configuration.title;
+      const candidate = { ...item, configuration: Object.keys(configuration).length ? configuration : null };
       if (!accepts(layout.widgets, candidate, definition)) { this.overlapError(); return; }
       void this.commit(dialog, layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
     };
@@ -111,57 +113,128 @@ export class WorkspaceGrid {
     } catch (error) { this.error(error); }
   }
 
+  applyGeometry(card, item) {
+    for (const [name, value] of Object.entries({
+      x:item.positionX, y:item.positionY, width:item.width,
+      "compact-width":Math.min(6,item.width), height:item.height
+    })) card.style.setProperty("--widget-"+name, value);
+    card.style.gridColumn = (item.positionX+1)+"/span "+item.width;
+    card.style.gridRow = (item.positionY+1)+"/span "+item.height;
+  }
+
+  resizeCandidate(item, definition, dx, dy, axis) {
+    const clamp = (value, min, max) => Math.min(max,Math.max(min,value));
+    return {
+      ...item,
+      width:axis === "height" ? item.width : clamp(item.width+dx,definition.minimumSize.width,
+        Math.min(definition.maximumSize.width,columns-item.positionX)),
+      height:axis === "width" ? item.height : clamp(item.height+dy,definition.minimumSize.height,
+        Math.min(definition.maximumSize.height,256-item.positionY))
+    };
+  }
+
+  async keyboard(event, layout, definitions) {
+    if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key) || this.dragging) return;
+    const grip = event.currentTarget;
+    const item = layout.widgets.find(widget=>widget.id===grip.closest("[data-instance]").dataset.instance);
+    const definition = definitions.find(type=>type.key===item.widgetKey);
+    const resize = grip.dataset.grid === "resize";
+    if (resize && !resizableWidgets.has(item.widgetKey)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rtl = getComputedStyle(grip).direction === "rtl" ? -1 : 1;
+    const dx = (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0)*rtl;
+    const dy = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const mobile = matchMedia("(max-width:899px)").matches;
+    const next = resize ? this.resizeCandidate(item,definition,dx,dy,mobile ? "height" : grip.dataset.resizeAxis)
+      : {...item,positionX:item.positionX+dx,positionY:item.positionY+dy};
+    if (!accepts(layout.widgets,next,definition)) { this.overlapError(); return; }
+    this.dragging = true;
+    try {
+      await this.commit(null,layout.widgets.map(widget=>widget.id===item.id ? next : widget));
+      this.render();
+      document.querySelector('[data-instance="'+item.id+'"] [data-grid="'+grip.dataset.grid+'"]'+
+        (resize ? '[data-resize-axis="'+grip.dataset.resizeAxis+'"]' : ""))?.focus();
+    } finally { this.dragging = false; }
+  }
+
   pointer(event, layout, definitions) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || this.dragging) return;
     const grip = event.currentTarget;
     const card = grip.closest("[data-instance]");
     const grid = card.parentElement;
-    const item = layout.widgets.find(widget => widget.id === card.dataset.instance);
-    const definition = definitions.find(type => type.key === item.widgetKey);
-    if (getComputedStyle(grid).display !== "grid" || matchMedia("(max-width: 1279px)").matches) {
-      this.settingsDialog(layout, item, definition);
-      return;
-    }
-    const gridStyle = getComputedStyle(grid);
-    const gap = Number.parseFloat(gridStyle.columnGap);
-    const tracks = gridStyle.gridTemplateColumns.split(/\s+/).map(Number.parseFloat);
-    const offsets = [0];
-    for (const width of tracks) offsets.push(offsets.at(-1) + width + gap);
-    const nearest = value => offsets.reduce((best, offset, index) => Math.abs(offset - value) < Math.abs(offsets[best] - value) ? index : best, 0);
-    const row = Number.parseFloat(gridStyle.gridAutoRows) + Number.parseFloat(gridStyle.rowGap);
-    const direction = gridStyle.direction === "rtl" ? -1 : 1;
+    const item = layout.widgets.find(widget=>widget.id===card.dataset.instance);
+    const definition = definitions.find(type=>type.key===item.widgetKey);
     const resize = grip.dataset.grid === "resize";
-    let candidate = item;
-    let valid = true;
-    let moved = false;
+    if (resize && !resizableWidgets.has(item.widgetKey)) return;
+    const style = getComputedStyle(grid);
+    const mobile = matchMedia("(max-width:899px)").matches;
+    const axis = mobile ? "height" : grip.dataset.resizeAxis;
+    const offsets = (tracks,gap) => {
+      const result = [0];
+      for (const size of tracks) result.push(result.at(-1)+size+gap);
+      return result;
+    };
+    const x = offsets(style.gridTemplateColumns.split(/\s+/).map(Number.parseFloat),parseFloat(style.columnGap)||0);
+    const rowGap = parseFloat(style.rowGap)||0;
+    const y = offsets(style.gridTemplateRows.split(/\s+/).map(Number.parseFloat),rowGap);
+    // Empty rows beyond the rendered grid retain the base row size.
+    while (y.length<=256) y.push(y.at(-1)+84+rowGap);
+    const nearest = (tracks,value) => tracks.reduce((best,offset,index)=>
+      Math.abs(offset-value)<Math.abs(tracks[best]-value) ? index : best,0);
+    const direction = style.direction === "rtl" ? -1 : 1;
+    const originalStyle = card.getAttribute("style");
+    const viewport = {width:innerWidth,height:innerHeight};
+    let candidate = item, valid = true, moved = false;
+    this.dragging = true;
+    event.preventDefault();
     grip.setPointerCapture(event.pointerId);
+    grid.classList.add("is-transforming");
+    card.classList.add("widget-transforming");
+    const restore = () => card.setAttribute("style",originalStyle);
+    const cleanup = () => {
+      grip.onpointermove = grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = null;
+      document.removeEventListener("keydown",escape);
+      window.removeEventListener("resize",cancelOnResize);
+      grid.classList.remove("is-transforming");
+      card.classList.remove("widget-transforming","widget-obstructed");
+      if (grip.hasPointerCapture(event.pointerId)) grip.releasePointerCapture(event.pointerId);
+    };
+    const cancel = () => { cleanup(); restore(); this.dragging = false; };
+    const escape = key => { if (key.key === "Escape") { key.preventDefault(); cancel(); } };
+    const cancelOnResize = () => { if (innerWidth!==viewport.width || innerHeight!==viewport.height) cancel(); };
+    document.addEventListener("keydown",escape);
+    window.addEventListener("resize",cancelOnResize);
     grip.onpointermove = move => {
-      const origin = resize ? item.positionX + item.width : item.positionX;
-      const dx = nearest(offsets[origin] + (move.clientX - event.clientX) * direction) - origin;
-      const dy = Math.round((move.clientY - event.clientY) / row);
-      const next = resize ? { ...item, width: item.width + dx, height: item.height + dy }
-        : { ...item, positionX: item.positionX + dx, positionY: item.positionY + dy };
-      moved ||= dx !== 0 || dy !== 0;
-      valid = accepts(layout.widgets, next, definition);
-      card.classList.toggle("widget-obstructed", !valid);
+      const originX = resize ? item.positionX+item.width : item.positionX;
+      const originY = resize ? item.positionY+item.height : item.positionY;
+      const dx = mobile ? 0 : nearest(x,x[originX]+(move.clientX-event.clientX)*direction)-originX;
+      const dy = mobile ? Math.round((move.clientY-event.clientY)/(84+rowGap))
+        : nearest(y,y[originY]+move.clientY-event.clientY)-originY;
+      moved ||= Math.abs(move.clientX-event.clientX)>3 || Math.abs(move.clientY-event.clientY)>3;
+      const next = resize ? this.resizeCandidate(item,definition,dx,dy,axis)
+        : {...item,positionX:item.positionX+dx,positionY:item.positionY+dy};
+      valid = accepts(layout.widgets,next,definition);
+      card.classList.toggle("widget-obstructed",!valid);
       if (!valid) return;
       candidate = next;
-      card.style.gridColumn = `${next.positionX + 1}/span ${next.width}`;
-      card.style.gridRow = `${next.positionY + 1}/span ${next.height}`;
+      this.applyGeometry(card,next);
+      if (mobile && !resize) card.style.transform = "translateY("+(move.clientY-event.clientY)+"px)";
     };
-    const cleanup = () => {
-      grip.onpointermove = null;
-      grip.onpointerup = null;
-      grip.onpointercancel = null;
-      card.classList.remove("widget-obstructed");
-    };
-    grip.onpointercancel = () => { cleanup(); this.render(); };
+    grip.onpointercancel = cancel;
+    grip.onlostpointercapture = cancel;
     grip.onpointerup = async () => {
       cleanup();
-      if (!moved) { this.settingsDialog(layout, item, definition); return; }
-      if (!valid) { this.render(); this.overlapError(); return; }
-      await this.commit(null, layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
-      this.render();
+      restore();
+      if (!moved) { this.dragging = false; return; }
+      if (!valid) { this.dragging = false; this.overlapError(); return; }
+      const changed = ["positionX","positionY","width","height"].some(key=>candidate[key]!==item[key]);
+      try {
+        if (changed) {
+          await this.commit(null,layout.widgets.map(widget=>widget.id===item.id ? candidate : widget));
+          this.render();
+        }
+      } finally { this.dragging = false; }
     };
   }
 

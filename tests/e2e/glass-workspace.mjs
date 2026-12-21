@@ -25,6 +25,8 @@ try {
       if(width>=900) {
         const rail = await page.locator(".workspace-dashboard-nav").boundingBox();
         assert.ok(Math.abs(rail.width-64)<1);
+        assert.ok(Math.abs(rail.y-900*.2)<1, "rail top margin");
+        assert.ok(Math.abs(rail.height-900*.6)<1, "rail height");
         assert.ok(Math.abs(width-rail.x-rail.width-24)<1);
         assert.ok(Math.abs(rail.x-view.x-view.width-24)<1, JSON.stringify({width,rail,view,main:await page.locator("main").boundingBox(),body:await page.locator("body").boundingBox(),clientWidth:await page.evaluate(()=>document.documentElement.clientWidth)}));
         assert.ok(Math.abs(view.x-24)<1);
@@ -39,6 +41,58 @@ try {
       }
     }
   }
+  // Exercise the fullest rail, including the product shortcut and all modules.
+  await page.setViewportSize({width:1440,height:900});
+  for (const key of ["dastpor","sarosamoon","sarzaboon"]) {
+    await page.locator('.workspace-dashboard-nav [data-platform="applications"]').click();
+    const choice = page.locator('[data-application="'+key+'"]');
+    if (await choice.getAttribute("aria-pressed") !== "true") await choice.click();
+    else await page.keyboard.press("Escape");
+  }
+  await page.goto(root+"/sarosamoon");
+  await page.locator(".product-widget").first().waitFor();
+  assert.equal(await page.locator(".workspace-dashboard-nav .workspace-menu-modules a").count(),3);
+  for (const palette of ["dark-glass","light-glass"]) {
+    await page.evaluate(value=>localStorage.setItem("damdast-theme",value),palette);
+    await page.reload();
+    await page.locator(".product-widget").first().waitFor();
+    for (const height of [600,900,1080]) {
+      await page.setViewportSize({width:1440,height});
+      const geometry = await page.locator(".workspace-dashboard-nav").evaluate(rail=>{
+        const box = rail.getBoundingClientRect();
+        const menu = rail.querySelector(".workspace-menu");
+        const actions = [...menu.querySelectorAll("a,button")];
+        return {
+          top:box.top,height:box.height,bottom:innerHeight-box.bottom,
+          scrolls:[rail,menu].some(node=>{
+            const css=getComputedStyle(node);
+            node.scrollTop=100;
+            node.scrollLeft=100;
+            return ["auto","scroll"].includes(css.overflowX) || ["auto","scroll"].includes(css.overflowY) ||
+              node.scrollTop!==0 || node.scrollLeft!==0;
+          }),
+          clipped:actions.some(node=>{
+            const item=node.getBoundingClientRect();
+            return item.height<1 || item.top<box.top || item.bottom>box.bottom ||
+              item.left<box.left || item.right>box.right;
+          })
+        };
+      });
+      assert.ok(Math.abs(geometry.top-height*.2)<1,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.bottom-height*.2)<1,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.height-height*.6)<1,JSON.stringify(geometry));
+      assert.equal(geometry.scrolls,false,JSON.stringify(geometry));
+      assert.equal(geometry.clipped,false,JSON.stringify(geometry));
+      const avatar = page.locator(".workspace-dashboard-nav .workspace-avatar");
+      await avatar.click();
+      await page.locator("#workspace-settings-dialog").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
+      assert.equal(await avatar.evaluate(node=>node===document.activeElement),true);
+    }
+  }
+  await page.goto(root+"/");
+  await page.locator(".product-widget").first().waitFor();
   await page.setViewportSize({width:1440,height:900});
   const add = page.locator('[data-desk-action="add-bookmark"]').first();
   await add.click();
@@ -88,15 +142,17 @@ try {
   await page.locator('.workspace-dashboard-nav [data-platform="edit-layout"]').click();
   const widget = page.locator('[data-widget-type="damedast.clock"]');
   const id = await widget.getAttribute("data-instance");
+  const before = await widget.getAttribute("style");
+  assert.equal(await widget.locator('[data-grid="resize"]').count(),0);
   await widget.locator('[data-grid="settings"]').click();
-  await dialog.locator('[name="positionX"]').fill("0");
-  await dialog.locator('[name="positionY"]').fill("18");
-  await dialog.locator('[name="width"]').fill("5");
+  assert.equal(await dialog.locator('input[type="number"]').count(),0);
+  await dialog.locator('[name="title"]').fill("Desk clock");
   await dialog.locator(".workspace-settings .platform-action").click();
   await dialog.waitFor({state:"hidden"});
   await page.reload();
-  assert.match(await page.locator('[data-instance="'+id+'"]').getAttribute("style"),/grid-column:1\/span 5/);
-  assert.match(await page.locator('[data-instance="'+id+'"]').getAttribute("style"),/grid-row:19\/span/);
+  const saved = page.locator('[data-instance="'+id+'"]');
+  assert.equal(await saved.getAttribute("aria-label"),"Desk clock");
+  assert.equal(await saved.getAttribute("style"),before);
   assert.deepEqual(errors,[]);
   console.log("Glass workspace: desktop/mobile geometry, both themes, system preference, bookmark persistence, note privacy/save, and layout persistence passed.");
 } finally { await browser.close(); }
