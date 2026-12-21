@@ -999,3 +999,21 @@ html body[data-product][data-platform-page="workspace"] .widget-create-form :is(
  .widget-preview { height:170px;flex-basis:170px; }
  html body[data-product][data-platform-page="workspace"] .widget-create-form :is(input,select) { min-height:44px;font-size:16px; }
 }
+
+/* Keep the card radius consistent even when older widget rules are more specific. */
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget { border-radius:24px;container-type:inline-size; }
+@container (max-width:160px) {
+ .desk-clock-widget { grid-template-columns:1fr; }
+ .desk-clock-reading { padding:4px;text-align:center; }
+ .desk-clock-reading time { font-size:clamp(14px,20cqi,24px);white-space:nowrap; }
+ .desk-clock-reading span { font-size:9px; }
+ .desk-weather { padding:4px;gap:3px;border:0; }
+ .desk-weather svg { width:22px;height:22px; }
+ .desk-weather small { font-size:8px; }
+ .desk-service-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:3px !important; }
+ .desk-service-grid :is(a,button) { font-size:8px !important;height:48px !important;padding:2px !important; }
+ .desk-service-grid svg { width:20px;height:20px; }
+}
+@media(max-width:899px) {
+ html body[data-product][data-platform-page="workspace"] .product-grid .product-widget { border-radius:14px; }
+}
