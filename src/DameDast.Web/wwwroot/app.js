@@ -380,7 +380,7 @@ workspaceSettings.setAttribute("aria-labelledby", "workspace-settings-title");
 workspaceSettings.addEventListener("close", () => {
   if (workspaceSettings.open) return;
   workspaceSettings.replaceChildren();
-  if (page === "workspace") $(matchMedia("(max-width: 899px)").matches ? '#mobile-navigation [data-platform="settings"]' : ".workspace-avatar")?.focus({ preventScroll: true });
+  if (page === "workspace") $('.workspace-dock [data-platform="settings"]')?.focus({ preventScroll: true });
 });
 document.body.append(workspaceSettings);
 
@@ -396,7 +396,8 @@ const platform = new ProductPlatform({
   newTask: title => planner.dialog(null, { kind: "task", startDate: today(), title }),
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
   saveNote: text => commit("note", prepareNoteSave(null, { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage" })),
-  openSettings() {
+  openSettings(group) {
+    if (["appearance", "account"].includes(group)) settingsActiveGroup = group;
     renderWorkspaceSettings();
     if (!workspaceSettings.open) workspaceSettings.showModal();
   },

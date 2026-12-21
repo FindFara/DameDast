@@ -332,8 +332,8 @@ export class ProductPlatform {
     const calendarControl = event.target.closest("[data-desk-month]");
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
-    if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { current: this.current?.definition.key, settings: () => this.callbacks.openSettings(), sync: () => this.callbacks.sync(), error: this.callbacks.error });
-    if (platform === "settings") this.callbacks.openSettings();
+    if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { current: this.current?.definition.key, settings: () => this.callbacks.openSettings("account"), sync: () => this.callbacks.sync(), error: this.callbacks.error });
+    if (platform === "settings") this.callbacks.openSettings(event.target.closest("[data-settings-group]")?.dataset.settingsGroup);
     if (platform === "sync") void this.callbacks.sync().catch(this.callbacks.error);
     if (platform === "edit-layout") { this.grid.editing = !this.grid.editing; this.callbacks.render(); }
     if (platform === "add-widget") {

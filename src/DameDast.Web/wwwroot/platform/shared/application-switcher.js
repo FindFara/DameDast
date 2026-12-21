@@ -144,6 +144,6 @@ export function workspaceDock(applications,current,icon) {
   <span class="workspace-dock-divider" aria-hidden="true"></span>
   <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
   <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Edit","ویرایش")}</span></button>
-  <button type="button" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
+  <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
  </nav>`;
 }

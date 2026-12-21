@@ -116,7 +116,7 @@ export class WorkspaceGrid {
    dialog.querySelector("[data-no-widgets]").hidden=!!count;
   };
   const resized=()=>{if(selected)choose(selected);};window.addEventListener("resize",resized);
-  dialog.addEventListener("close",()=>{dialog.classList.remove("widget-picker","widget-manager-dialog");window.removeEventListener("resize",resized);document.querySelector('[data-grid="add"]')?.focus({preventScroll:true});},{once:true});
+  dialog.addEventListener("close",()=>{dialog.classList.remove("widget-picker","widget-manager-dialog");window.removeEventListener("resize",resized);document.querySelector('.workspace-editbar [data-grid="add"],.workspace-dock [data-platform="add-widget"]')?.focus({preventScroll:true});},{once:true});
   if(available[0])choose(available[0]);dialog.querySelector("[data-widget-search]").focus();
  }
  unplacedDialog(layout,definitions) {

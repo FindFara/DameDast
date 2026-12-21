@@ -71,6 +71,16 @@ try {
  await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
  await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
  assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current="page"]').count(),1);
+ await dockModules.click();
+ await modules.locator("[data-module-account]").click();
+ const settingsDialog=page.locator("#workspace-settings-dialog");
+ await settingsDialog.waitFor();
+ assert.equal(await settingsDialog.locator('[data-settings-section="account"]').getAttribute("aria-current"),"page");
+ await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
+ await page.locator('.workspace-dock [data-platform="settings"]').click();await settingsDialog.waitFor();
+ assert.equal(await settingsDialog.locator('[data-settings-section="appearance"]').getAttribute("aria-current"),"page");
+ await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
+ assert.equal(await page.locator('.workspace-dock [data-platform="settings"]').evaluate(el=>el===document.activeElement),true);
  // The Widgets dock action opens the picker without entering edit mode.
  await page.locator('.workspace-dock [data-platform="add-widget"]').click();
  await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
