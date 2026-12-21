@@ -40,6 +40,15 @@ try {
  const currencyDialog=page.locator("#platform-dialog.currency-picker-dialog");
  const currencySearch=currencyDialog.locator("[data-currency-search]");
  const initialSymbols=await currencyDialog.locator('input[name="symbols"]:checked').evaluateAll(nodes=>nodes.map(el=>el.value));
+ const assertCurrencyTiles=async()=>{
+  const boxes=await currencyDialog.locator(".currency-picker-tile:visible").evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height};}));
+  assert.ok(boxes.every(box=>Math.abs(box.w-box.h)<3));
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];
+   assert.ok(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<1 || Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<1,"Currency cards overlap");
+  }
+ };
+ await assertCurrencyTiles();
  await screenshot("CURRENCY_PICKER_DESKTOP");
  await currencySearch.fill("Ethereum");
  assert.equal(await currencyDialog.locator(".currency-picker-tile:visible").count(),1);
@@ -79,6 +88,7 @@ try {
    await openCurrencyPicker();
    const tiles=await currencyDialog.locator(".currency-picker-tile:visible").evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return {w:b.width,h:b.height};}));
    assert.ok(tiles.every(box=>Math.abs(box.w-box.h)<3),JSON.stringify(tiles.slice(0,5)));
+   await assertCurrencyTiles();
    await screenshot("CURRENCY_PICKER_MOBILE");
    await page.keyboard.press("Escape");await currencyDialog.waitFor({state:"hidden"});
   }

@@ -151,6 +151,13 @@ export class DeskController {
   dialog.classList.add("widget-manager-dialog","currency-picker-dialog");
   dialog.addEventListener("close",()=>dialog.classList.remove("widget-manager-dialog","currency-picker-dialog"),{once:true});
   const form=dialog.querySelector("form.desk-price-chooser"),search=form.querySelector("[data-currency-search]");
+  const options=form.querySelector(".currency-picker-options");
+  const fitTiles=()=>{
+   const tile=[...options.children].find(node=>!node.hidden);
+   if(tile)options.style.gridAutoRows=tile.getBoundingClientRect().width+"px";
+  };
+  const observer=new ResizeObserver(fitTiles);observer.observe(options);
+  dialog.addEventListener("close",()=>observer.disconnect(),{once:true});
   const normalize=value=>value.toLocaleLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ").replace(/\s+/g," ").trim();
   const update=()=>{
    const inputs=[...form.querySelectorAll('input[name="symbols"]')],count=inputs.filter(input=>input.checked).length;
@@ -163,8 +170,10 @@ export class DeskController {
     if(!tile.hidden)shown++;
    }
    form.querySelector(".currency-picker-empty").hidden=shown>0;
+   fitTiles();
   };
   search.oninput=update;form.onchange=update;
+  search.onkeydown=event=>{if(event.key==="Enter")event.preventDefault();};
   form.onsubmit=event=>{
    event.preventDefault();
    if(this.scope!==owner){dialog.close();return;}
