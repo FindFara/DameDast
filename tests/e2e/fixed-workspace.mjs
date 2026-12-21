@@ -258,6 +258,13 @@ try {
   assert.equal(await chartDialog.locator('[data-chart-choice="'+type+'"]').getAttribute("aria-pressed"),"true");
   assert.equal(await chartDialog.locator(".finance-chart").getAttribute("data-chart-type"),type);
  }
+ const financeShots=[["year-income","bar","FINANCE_INCOME_COLUMNS"],["year-expenses","line","FINANCE_EXPENSES_LINE"],["year-balance","area","FINANCE_BALANCE_AREA"],["category-expenses","horizontal","FINANCE_CATEGORIES_BARS"]];
+ for(const [key,type,tag] of financeShots){
+  await chartDialog.locator('[data-widget-key="dastpor.'+key+'"]').click();
+  await chartDialog.locator('[data-chart-choice="'+type+'"]').click();
+  if(process.env.DAMEDAST_CI_SCREENSHOTS)console.log(tag+":"+(await chartDialog.screenshot({type:"jpeg",quality:85})).toString("base64"));
+ }
+ await chartDialog.locator('[data-widget-key="dastpor.year-income"]').click();
  await chartDialog.locator('[data-chart-choice="area"]').click();
  await screenshot("FINANCE_CHART_PICKER");
  await chartDialog.locator('.widget-create-form [type="submit"]').click();await chartDialog.waitFor({state:"hidden"});
