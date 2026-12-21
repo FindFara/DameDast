@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v214";
+const CACHE = "damedast-shell-v215";
 const SHELL = [
   "/icons/demdast-mark.svg",
   "/icons/demdast-mark.png",

@@ -112,6 +112,22 @@ try {
  for(const theme of ["light","dark"]) {
   await page.locator("html").evaluate((el,value)=>el.dataset.theme=value,theme);
   assert.equal(await calendar.evaluate(el=>getComputedStyle(el).borderRadius),"24px");
+  const shortcut=page.locator('.desk-service-grid a').first();
+  await shortcut.evaluate(async el=>{
+   getComputedStyle(el).backgroundColor;
+   await Promise.all(el.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+  });
+  const appearance=await shortcut.evaluate(el=>{
+   const style=getComputedStyle(el),bg=style.backgroundColor.match(/[\d.]+/g).map(Number),fg=style.color.match(/[\d.]+/g).map(Number);
+   return {bg,fg};
+  });
+  if(theme==="dark") {
+   assert.ok(appearance.bg[3]<.5 || appearance.bg.slice(0,3).every(value=>value<100),JSON.stringify(appearance));
+   assert.ok(appearance.fg.slice(0,3).every(value=>value>200),JSON.stringify(appearance));
+  } else {
+   assert.ok(appearance.bg.slice(0,3).every(value=>value>200),JSON.stringify(appearance));
+   assert.ok(appearance.fg.slice(0,3).every(value=>value<100),JSON.stringify(appearance));
+  }
   await screenshot("WIDGET_THEME_"+theme.toUpperCase());
  }
  await page.setViewportSize({width:390,height:844});await edit();

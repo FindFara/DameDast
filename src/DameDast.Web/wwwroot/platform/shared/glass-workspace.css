@@ -1017,3 +1017,10 @@ html body[data-product][data-platform-page="workspace"] .product-grid .product-w
 @media(max-width:899px) {
  html body[data-product][data-platform-page="workspace"] .product-grid .product-widget { border-radius:14px; }
 }
+
+/* Native controls follow the workspace surface rather than a separate page palette. */
+html body[data-product][data-platform-page="workspace"] { color-scheme:light; }
+html[data-theme="dark"] body[data-product][data-platform-page="workspace"] { color-scheme:dark; }
+html body[data-product][data-platform-page="workspace"] .desk-translator-bar select {
+ background:var(--glass-nested);color:var(--platform-ink);border:1px solid var(--platform-border);border-radius:12px;
+}
