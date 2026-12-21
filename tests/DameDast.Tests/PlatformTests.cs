@@ -91,6 +91,31 @@ public sealed class PlatformTests
     }
 
     [Fact]
+    public async Task WidgetSizeIsChosenOnCreationAndCannotBeChangedLater()
+    {
+        await using var app = new FinanceTests.TestApp();
+        using var client = await Client(app, "size-choice");
+        var initial = await ReadWorkspace(client, "damedast");
+        // Use an otherwise empty layout so collision validation cannot mask the size rule.
+        var item = new WidgetPlacement(Guid.NewGuid(), "damedast.bookmark", 0, 0, 2, 1,
+            JsonSerializer.SerializeToElement(new { title = "Bookmark", url = "https://example.com/" }));
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace", new SaveLayout(initial.Revision, [item]))).StatusCode);
+        var created = await ReadWorkspace(client, "damedast");
+        Assert.Equal(2, created.Widgets.Single().Width);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(created.Revision, [item with { Width = 3 }]))).StatusCode);
+        var unchanged = await ReadWorkspace(client, "damedast");
+        Assert.Equal(created.Revision, unchanged.Revision);
+        Assert.Equal(2, unchanged.Widgets.Single().Width);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(unchanged.Revision, [item with { PositionX = 4, PositionY = 3 }]))).StatusCode);
+        var moved = await ReadWorkspace(client, "damedast");
+        Assert.Equal(4, moved.Widgets.Single().PositionX);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace", new SaveLayout(moved.Revision, []))).StatusCode);
+        Assert.Empty((await ReadWorkspace(client, "damedast")).Widgets);
+    }
+
+    [Fact]
     public async Task MigratesPreviousDatabasePreservingArchiveOrderIdsAndReceipts()
     {
         await using var app = new FinanceTests.TestApp();

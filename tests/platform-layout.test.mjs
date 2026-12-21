@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
 const definition = {
@@ -65,4 +65,30 @@ test("legacy bookmark containers become individual one-cell items without placeh
  assert.deepEqual(individualBookmarks(upgraded,records),upgraded);
  assert.deepEqual(individualBookmarks(source,[]),[]);
  assert.equal(source[0].id,"old");
+});
+
+const tileDefinition={key:"damedast.bookmark",defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:15,height:10}};
+test("size presets respect registry bounds and put the default first",()=>{
+ assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1},{width:2,height:1},{width:2,height:2}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.calendar",defaultSize:{width:3,height:3}}),[{width:3,height:3},{width:4,height:3},{width:4,height:4}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,maximumSize:{width:1,height:1}}),[{width:1,height:1}]);
+});
+test("a full board swaps a displaced neighbour into the vacated cell without data loss",()=>{
+ const items=Array.from({length:150},(_,i)=>({id:String(i),widgetKey:tileDefinition.key,positionX:i%15,positionY:Math.floor(i/15),width:1,height:1,configuration:{title:String(i)}}));
+ const before=structuredClone(items),next=moveWithReflow(items,"0",1,0,[tileDefinition]);
+ assert.ok(next);assert.equal(next.length,150);assert.deepEqual(items,before);
+ assert.equal(next[0].positionX,1);assert.equal(next[1].positionX,0);
+ for(const item of next){assert.ok(accepts(next,item,tileDefinition));assert.deepEqual(item.configuration,items[Number(item.id)].configuration);}
+ assert.deepEqual(next.slice(2),items.slice(2));
+ assert.equal(moveWithReflow(items,"0",15,0,[tileDefinition]),null);
+});
+test("moving a large card reflows collisions and preserves sizes and parked items",()=>{
+ const big={id:"big",widgetKey:tileDefinition.key,positionX:0,positionY:0,width:2,height:2,configuration:{title:"keep"}};
+ const items=[big,...Array.from({length:4},(_,i)=>({id:"n"+i,widgetKey:tileDefinition.key,positionX:2+i%2,positionY:Math.floor(i/2),width:1,height:1,configuration:null})),
+  {id:"parked",widgetKey:tileDefinition.key,positionX:-1,positionY:-1,width:1,height:1,configuration:{url:"https://example.com"}}];
+ const next=moveWithReflow(items,"big",2,0,[tileDefinition]);
+ assert.ok(next);assert.deepEqual(next.at(-1),items.at(-1));
+ next.filter(item=>item.positionX>=0).forEach(item=>assert.ok(accepts(next,item,tileDefinition)));
+ assert.deepEqual(next.map(({id,width,height,configuration})=>({id,width,height,configuration})),items.map(({id,width,height,configuration})=>({id,width,height,configuration})));
+ assert.equal(moveWithReflow(items,"missing",0,0,[tileDefinition]),null);
 });

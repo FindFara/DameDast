@@ -76,7 +76,7 @@ export class ProductPlatform {
     this.revealed = false;
     this.grid = new WorkspaceGrid({
       bookmarks: () => this.desk?.current?.records?.filter(record=>record.kind==="bookmark" && !record.deleted) || [],
-      icon: callbacks.icon, error: callbacks.error, render: callbacks.render,
+      icon: callbacks.icon, error: callbacks.error, render: callbacks.render, scope: callbacks.scope,
       save: items => this.replace(items), reset: () => this.replace(null)
     });
     this.shell = document.querySelector("#platform-shell");
@@ -193,6 +193,7 @@ export class ProductPlatform {
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
     document.body.dataset.product = definition.key;
     document.body.dataset.platformPage = page;
+    document.body.dataset.workspaceEditing = String(showingWorkspace && this.grid.editing === true);
     document.querySelector(".brand").href = definition.route;
     this.shell.hidden = false;
     this.shell.innerHTML = showingWorkspace
@@ -227,6 +228,7 @@ export class ProductPlatform {
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
+    this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
     root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), this.desk.context(c, item)), controls);
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);

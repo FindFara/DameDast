@@ -60,3 +60,55 @@ export function individualBookmarks(items, records) {
   }
   return result;
 }
+
+/** Presets are offered only while a new instance is being added. */
+export function suggestedSizes(definition) {
+  const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
+  const presets=key==="damedast.bookmark" ? [[1,1],[2,1],[2,2]] :
+    key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
+    key==="damedast.search" ? [[6,1],[8,1],[10,1]] :
+    /notes|tasks|prices/.test(key) ? [[3,4],[3,6],[4,6],[6,6]] : [[d.width+1,d.height],[d.width,d.height+1]];
+  return [[d.width,d.height],...presets].filter(([w,h],i,all)=>
+    w>=min.width && h>=min.height && w<=Math.min(columns,max.width) && h<=Math.min(maxRows,max.height) &&
+    all.findIndex(([a,b])=>a===w && b===h)===i).map(([width,height])=>({width,height}));
+}
+
+/** Reserve the dragged rectangle, then move neighbours into nearby free space. */
+export function moveWithReflow(items,id,x,y,definitions) {
+  const original=items.find(item=>item.id===id);
+  if(!original) return null;
+  const anchor={...original,positionX:x,positionY:y};
+  const definition=definitions.find(type=>type.key===original.widgetKey);
+  if(!accepts([],anchor,definition)) return null;
+  const visible=items.filter(item=>item.id!==id && item.positionX>=0 && item.positionY>=0);
+  const nearest=(item,placed)=>{
+    const type=definitions.find(type=>type.key===item.widgetKey),positions=[];
+    for(let row=0;row+item.height<=maxRows;row++)
+      for(let col=0;col+item.width<=columns;col++) positions.push({...item,positionX:col,positionY:row});
+    positions.sort((a,b)=>
+      (Math.abs(a.positionX-item.positionX)+Math.abs(a.positionY-item.positionY))-
+      (Math.abs(b.positionX-item.positionX)+Math.abs(b.positionY-item.positionY)) ||
+      (Math.abs(a.positionX-original.positionX)+Math.abs(a.positionY-original.positionY))-
+      (Math.abs(b.positionX-original.positionX)+Math.abs(b.positionY-original.positionY)) ||
+      a.positionY-b.positionY || a.positionX-b.positionX);
+    return positions.find(candidate=>accepts(placed,candidate,type));
+  };
+  const largest=(a,b)=>b.width*b.height-a.width*a.height;
+  for(const preserve of [true,false]) {
+    const placed=[anchor],pending=[];
+    for(const item of visible) {
+      if(preserve && !overlaps(item,anchor)) placed.push(item);
+      else pending.push(item);
+    }
+    let fits=true;
+    for(const item of pending.sort(largest)) {
+      const next=nearest(item,placed);
+      if(!next){fits=false;break;} placed.push(next);
+    }
+    if(fits) {
+      const byId=new Map(placed.map(item=>[item.id,item]));
+      return items.map(item=>byId.get(item.id) || item);
+    }
+  }
+  return null;
+}

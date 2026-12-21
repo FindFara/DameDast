@@ -48,6 +48,10 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
         if (changed == 0) return null;
 
         var old = existing.Widgets.ToDictionary(x => x.Id);
+        var effective = ToLayout(existing).Widgets.ToDictionary(x => x.Id);
+        if (widgets.Any(x => effective.TryGetValue(x.Id, out var previous) &&
+            (previous.Width != x.Width || previous.Height != x.Height)))
+            throw new LayoutValidationException("Choose a widget size when adding it; existing widgets can only be moved or removed.");
         if (widgets.Any(x => old.TryGetValue(x.Id, out var row) && row.WidgetKey != x.WidgetKey))
             throw new LayoutValidationException("A widget instance cannot change its type.");
         await db.WidgetInstances.Where(x => x.WorkspaceId == existing.Id).ExecuteDeleteAsync(ct);
