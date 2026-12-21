@@ -195,9 +195,8 @@ ${item.widgetKey === "damedast.bookmark" ? `<label>${bilingual("Website address"
     const item = layout.widgets.find(widget=>widget.id===card.dataset.instance);
     const definition = definitions.find(type=>type.key===item.widgetKey);
     const resize = grip.dataset.grid === "resize";
-    if (resize && !resizableWidgets.has(item.widgetKey)) return;
     const style = getComputedStyle(grid);
-    const mobile = matchMedia("(max-width:899px)").matches;
+    const mobile = false;
     const axis = mobile ? "height" : grip.dataset.resizeAxis;
     const offsets = (tracks,gap) => {
       const result = [0];
