@@ -40,33 +40,56 @@ export function refreshDeskClocks(root, now = new Date()) {
     if (label) label.textContent = secondary;
   }
 }
-function calendarMarkup(month, currentDay) {
-  const { start, end } = monthBounds(month);
-  const first = (weekday(start) + 1) % 7;
-  const prefs = preferences();
-  const days = [];
-  for (let day = start, number = 1; day < end; day = shiftDay(day, 1), number++) {
-    const holiday = dayHoliday(day, prefs);
-    days.push(`<time datetime="${day}" class="${holiday.weekend || holiday.events.length ? "is-holiday" : ""}" ${day === currentDay ? 'aria-current="date"' : ""}>${localizedNumber(number)}</time>`);
+const gregorianMonth = day => day.slice(0,7);
+const validGregorianMonth = value => /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value);
+function shiftGregorianMonth(month, step) {
+  const [year,number]=month.split("-").map(Number);
+  return new Date(Date.UTC(year,number-1+step,1)).toISOString().slice(0,7);
+}
+function gregorianBounds(month) {
+  const [year,number]=month.split("-").map(Number);
+  return {start:new Date(Date.UTC(year,number-1,1)).toISOString().slice(0,10),
+    end:new Date(Date.UTC(year,number,1)).toISOString().slice(0,10)};
+}
+function calendarMarkup(month, currentDay, system="persian") {
+  const gregorian=system==="gregory",rtl=getLanguage()==="fa";
+  const {start,end}=gregorian ? gregorianBounds(month) : monthBounds(month);
+  const firstDay=rtl || !gregorian ? 6 : 1;
+  const first=(weekday(start)-firstDay+7)%7;
+  const prefs=preferences(),days=[];
+  for(let day=start,number=1;day<end;day=shiftDay(day,1),number++) {
+    const holiday=dayHoliday(day,prefs);
+    days.push('<time datetime="'+day+'" class="'+(holiday.weekend || holiday.events.length ? "is-holiday" : "")+'" '+(day===currentDay ? 'aria-current="date"' : "")+'>'+localizedNumber(number)+'</time>');
   }
-  const shortDay = new Intl.DateTimeFormat(locale(), { weekday: "narrow", timeZone: "UTC" });
-  const labels = Array.from({ length: 7 }, (_, index) => shortDay.format(new Date(shiftDay(weekdayStart, index) + "T12:00Z")));
-  const control = (step, mark, label) => `<button type="button" class="platform-icon" data-desk-month="${step}" aria-label="${label}">${mark}</button>`;
-  return `<div class="desk-calendar-heading">${control(-1, "‹", bilingual("Previous month", "ماه قبل"))}<strong>${monthLabel(month)}</strong>${control(1, "›", bilingual("Next month", "ماه بعد"))}</div>
-    <p class="desk-calendar-secondary">${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US", {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))} · ${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic", {month:"long",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))}</p>
-    <div class="desk-calendar-days" aria-label="${monthLabel(month)}">${labels.map(label => `<span class="desk-weekday">${esc(label)}</span>`).join("")}
-    ${Array.from({ length: first }, () => '<span aria-hidden="true"></span>').join("")}${days.join("")}</div>
-    <footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">${t("Today")}</button>
-      <div class="desk-calendar-links"><a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">${t("Google Calendar")} ↗</a><button type="button" class="platform-button" data-desk-action="convert-date">${bilingual("Date conversion", "تبدیل تاریخ")}</button></div></footer>`;
+  const shortDay=new Intl.DateTimeFormat(locale(),{weekday:"narrow",timeZone:"UTC"});
+  const weekStart=firstDay===6 ? weekdayStart : "2024-06-03";
+  const labels=Array.from({length:7},(_,index)=>shortDay.format(new Date(shiftDay(weekStart,index)+"T12:00Z")));
+  const title=gregorian ? new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory",
+    {month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(start+"T12:00Z")) : monthLabel(month);
+  const otherMonth=gregorian ? monthLabel(monthOf(start)) : new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-gregory" : "en-US",
+    {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
+  const islamic=new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic",
+    {month:"long",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
+  const control=(step,mark,label)=>'<button type="button" class="platform-icon" data-desk-month="'+step+'" aria-label="'+esc(label)+'">'+mark+'</button>';
+  const currentMonth=gregorian ? gregorianMonth(currentDay) : monthOf(currentDay);
+  return '<div class="desk-calendar-heading">'+control(-1,rtl ? "›" : "‹",bilingual("Previous month","ماه قبل"))+'<strong>'+esc(title)+'</strong>'+control(1,rtl ? "‹" : "›",bilingual("Next month","ماه بعد"))+'</div>'+
+    '<p class="desk-calendar-secondary">'+esc(otherMonth)+' · '+esc(islamic)+'</p>'+
+    '<div class="desk-calendar-days" aria-label="'+esc(title)+'">'+labels.map(label=>'<span class="desk-weekday">'+esc(label)+'</span>').join("")+
+    '<span aria-hidden="true"></span>'.repeat(first)+days.join("")+'</div>'+
+    (month!==currentMonth ? '<footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">'+t("Today")+'</button></footer>' : "");
 }
 export function shiftDeskCalendar(button) {
-  const calendar = button.closest("[data-desk-calendar]");
-  if (!calendar) return;
-  const month = button.dataset.deskMonth === "today" ? monthOf(today()) : shiftMonth(calendar.dataset.deskCalendar, Number(button.dataset.deskMonth));
-  if (!validMonth(month) || !validMonth(shiftMonth(month, 1))) return;
-  calendar.dataset.deskCalendar = month;
-  calendar.innerHTML = calendarMarkup(month, today());
-  calendar.querySelector(`[data-desk-month="${button.dataset.deskMonth}"]`)?.focus();
+  const calendar=button.closest("[data-desk-calendar]");
+  if(!calendar) return;
+  const gregorian=calendar.dataset.calendarSystem==="gregory",system=gregorian ? "gregory" : "persian";
+  const currentDay=today();
+  const month=button.dataset.deskMonth==="today" ? (gregorian ? gregorianMonth(currentDay) : monthOf(currentDay))
+    : (gregorian ? shiftGregorianMonth : shiftMonth)(calendar.dataset.deskCalendar,Number(button.dataset.deskMonth));
+  if(gregorian ? !validGregorianMonth(month) : !validMonth(month) || !validMonth(shiftMonth(month,1))) return;
+  calendar.dataset.deskCalendar=month;
+  calendar.innerHTML=calendarMarkup(month,currentDay,system);
+  const focus=button.dataset.deskMonth==="today" ? "-1" : button.dataset.deskMonth;
+  calendar.querySelector('[data-desk-month="'+focus+'"]')?.focus();
 }
 function bookmarkTile(record) {
   const href = bookmarkUrl(record.data.url);
@@ -150,7 +173,12 @@ export function deskWidgets(key, c) {
     case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
     case "stopwatch": return workoutTimerPage({embedded:true});
     case "clock": return clockWidget(c);
-    case "calendar": { const month = monthOf(c.today); return `<div class="desk-calendar-widget" data-desk-calendar="${month}">${calendarMarkup(month, c.today)}</div>`; }
+    case "calendar":
+    case "gregorian-calendar": {
+      const gregorian=key==="gregorian-calendar",system=gregorian ? "gregory" : "persian";
+      const month=gregorian ? gregorianMonth(c.today) : monthOf(c.today);
+      return `<div class="desk-calendar-widget" data-desk-calendar="${month}" data-calendar-system="${system}">${calendarMarkup(month,c.today,system)}</div>`;
+    }
     case "quick-links":
     case "bookmarks": {
       const order = c.bookmarkOrder || [];

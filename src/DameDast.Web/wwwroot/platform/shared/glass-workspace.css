@@ -848,3 +848,12 @@ html body[data-product][data-platform-page="workspace"] .product-widget .desk-li
   min-width:24px;
   width:24px;
 }
+
+/* Leave a clear gap between the secondary date and weekday row. */
+html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:24px 18px minmax(0,1fr) auto; row-gap:6px; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:not(:has(.desk-calendar-footer)) {
+  grid-template-rows:24px 18px minmax(0,1fr);
+}
+html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { border:0; padding:0; }
+
+html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { font-size:10px; line-height:18px; }

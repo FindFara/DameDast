@@ -51,6 +51,38 @@ try {
  const rail=page.locator(".workspace-dashboard-nav");
  await rail.locator('[data-platform="edit-layout"]').click();
  const calendar=page.locator('[data-widget-type="damedast.calendar"]');
+ assert.equal(await calendar.locator('[data-desk-month="today"]').count(),0);
+ assert.equal(await calendar.locator(".desk-calendar-links,a,hr").count(),0);
+ const currentMonth=await calendar.locator("[data-desk-calendar]").getAttribute("data-desk-calendar");
+ const previous=calendar.locator('[data-desk-month="-1"]'),next=calendar.locator('[data-desk-month="1"]');
+ assert.equal(await previous.textContent(),"›");
+ assert.equal(await next.textContent(),"‹");
+ assert.ok((await previous.boundingBox()).x>(await next.boundingBox()).x);
+ await previous.click();
+ assert.equal(await calendar.locator('[data-desk-month="today"]').count(),1);
+ await next.click();
+ assert.equal(await calendar.locator("[data-desk-calendar]").getAttribute("data-desk-calendar"),currentMonth);
+ assert.equal(await calendar.locator('[data-desk-month="today"]').count(),0);
+ const gap=await calendar.evaluate(card=>{
+  const label=card.querySelector(".desk-calendar-secondary").getBoundingClientRect();
+  const days=card.querySelector(".desk-calendar-days").getBoundingClientRect();
+  return days.top-label.bottom;
+ });
+ assert.ok(gap>=5,"secondary date needs spacing before weekday labels");
+ await page.locator('[data-grid="add"]').click();
+ await page.locator('[data-widget-key="damedast.gregorian-calendar"]').click();
+ const gregorian=page.locator('[data-widget-type="damedast.gregorian-calendar"]');
+ await gregorian.waitFor();
+ assert.equal(await gregorian.evaluate(el=>el.style.getPropertyValue("--widget-width")),"3");
+ assert.equal(await gregorian.evaluate(el=>el.style.getPropertyValue("--widget-height")),"3");
+ assert.equal(await gregorian.locator('[data-desk-month="today"]').count(),0);
+ const persianBefore=await calendar.locator("[data-desk-calendar]").getAttribute("data-desk-calendar");
+ await gregorian.locator('[data-desk-month="-1"]').click();
+ assert.equal(await gregorian.locator('[data-desk-month="today"]').count(),1);
+ assert.equal(await calendar.locator("[data-desk-calendar]").getAttribute("data-desk-calendar"),persianBefore);
+ await gregorian.locator('[data-desk-month="today"]').click();
+ assert.equal(await gregorian.locator('[data-desk-month="today"]').count(),0);
+
  assert.equal(await calendar.evaluate(el=>el.style.getPropertyValue("--widget-width")),"3");
  assert.equal(await calendar.evaluate(el=>el.style.getPropertyValue("--widget-height")),"3");
  assert.equal(await calendar.locator('[data-grid="resize"]').count(),3);

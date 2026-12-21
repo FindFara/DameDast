@@ -25,6 +25,7 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("key-generator", "Random key", "Random key", "key", width: 4, height: 3),
         Define("stopwatch", "Stopwatch & timer", "Stopwatch & timer", "clock", width: 6, height: 4),
         Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
+        Define("gregorian-calendar", "Gregorian calendar", "Gregorian calendar", "calendar", width: 3, height: 3),
         Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 3),
         Define("quick-links", "Quick links", "Quick links", "bookmarks", width: 6),
         Define("bookmarks", "Bookmarks", "Bookmarks", "bookmarks", width: 6),
