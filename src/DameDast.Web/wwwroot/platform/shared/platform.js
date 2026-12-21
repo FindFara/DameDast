@@ -7,7 +7,7 @@ import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
-import { accepts, firstPosition, instantiate, fitLayout } from "./layout.js";
+import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
@@ -266,7 +266,9 @@ export class ProductPlatform {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
-      const fitted=fitLayout(layout.widgets,app.widgets);
+      const source=app.definition.key==="damedast" && app.widgets.some(type=>type.key==="damedast.bookmark")
+        ? individualBookmarks(layout.widgets,records) : layout.widgets;
+      const fitted=fitLayout(source,app.widgets);
       if(JSON.stringify(fitted)!==JSON.stringify(layout.widgets) && !read(localKey+":before-fixed-grid",null)) write(localKey+":before-fixed-grid",layout);
       layout={...layout,widgets:fitted};
       this.workspaces.set(localKey, layout);

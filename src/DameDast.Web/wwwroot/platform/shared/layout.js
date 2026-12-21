@@ -41,3 +41,22 @@ export function fitLayout(items, definitions) {
   }
   return result;
 }
+
+export function individualBookmarks(items, records) {
+  const groups=items.filter(item=>["damedast.quick-links","damedast.bookmarks"].includes(item.widgetKey));
+  if(!groups.length) return items;
+  const result=items.filter(item=>!groups.includes(item));
+  const all=groups.some(item=>item.widgetKey==="damedast.bookmarks");
+  for(const record of records) {
+    if(result.length>=150) break;
+    if(record.kind!=="bookmark" || record.deleted || (!all && !record.data.tags?.includes("quick"))) continue;
+    if(result.some(item=>item.id===record.id || (item.widgetKey==="damedast.bookmark" && item.configuration?.url===record.data.url))) continue;
+    try {
+      const url=new URL(record.data.url);
+      if(!["https:","http:"].includes(url.protocol) || url.username || url.password) continue;
+      result.push({id:record.id,widgetKey:"damedast.bookmark",positionX:0,positionY:0,width:1,height:1,
+        configuration:{title:String(record.data.title || url.hostname).slice(0,80),url:url.href}});
+    } catch { /* Invalid legacy links remain in their original records. */ }
+  }
+  return result;
+}

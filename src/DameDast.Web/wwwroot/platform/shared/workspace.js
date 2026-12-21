@@ -69,7 +69,7 @@ export class WorkspaceGrid {
   }
 
   addDialog(layout, definitions) {
-    const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.filter(definition=>definition.key!=="damedast.stopwatch" || !layout.widgets.some(item=>item.widgetKey===definition.key)).map(definition =>
+    const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.filter(definition=>!["damedast.quick-links","damedast.bookmarks"].includes(definition.key) && (definition.key!=="damedast.stopwatch" || !layout.widgets.some(item=>item.widgetKey===definition.key))).map(definition =>
       `<button type="button" class="platform-button" data-widget-key="${definition.key}">${this.icon(definition.icon)} <strong>${esc(platformText(definition.displayName))}</strong><small>${esc(platformText(definition.description))}</small></button>`).join("")}</div>`);
     dialog.classList.add("widget-picker");
     dialog.addEventListener("close", () => dialog.classList.remove("widget-picker"), { once: true });

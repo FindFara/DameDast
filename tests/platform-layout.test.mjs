@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accepts, firstPosition, instantiate, fitLayout } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
 const definition = {
@@ -51,4 +51,18 @@ test("unplaced items stay unplaced across reloads without displacing visible car
  const fitted=fitLayout([parked,visible],[definition]);
  assert.deepEqual(fitted,[parked,visible]);
  assert.deepEqual(fitLayout(fitted,[definition]),fitted);
+});
+
+test("legacy bookmark containers become individual one-cell items without placeholder tiles", () => {
+ const source=[{id:"old",widgetKey:"damedast.quick-links",positionX:0,positionY:0,width:6,height:2}];
+ const records=[{id:"one",kind:"bookmark",data:{title:"One",url:"https://example.com/",tags:["quick"]}}];
+ const upgraded=individualBookmarks(source,records);
+ assert.equal(upgraded.length,1);
+ assert.equal(upgraded[0].id,"one");
+ assert.equal(upgraded[0].width,1);
+ assert.equal(upgraded[0].height,1);
+ assert.equal(upgraded[0].widgetKey,"damedast.bookmark");
+ assert.deepEqual(individualBookmarks(upgraded,records),upgraded);
+ assert.deepEqual(individualBookmarks(source,[]),[]);
+ assert.equal(source[0].id,"old");
 });
