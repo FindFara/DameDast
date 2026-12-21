@@ -137,7 +137,7 @@ jobs:
           echo "advisory_status=$advisory_status" >> "$GITHUB_OUTPUT"
           echo "signature_status=$signature_status" >> "$GITHUB_OUTPUT"
       - name: Restore NuGet dependencies for review
-        run: dotnet restore DameDast.slnx --configfile NuGet.Config -p:TreatWarningsAsErrors=false
+        run: dotnet restore DameDast.slnx --configfile NuGet.Config
       - name: Review NuGet advisories and package signatures
         id: nuget-audit
         shell: bash
