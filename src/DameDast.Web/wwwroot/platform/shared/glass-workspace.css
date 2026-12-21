@@ -54,8 +54,8 @@ html body[data-product][data-platform-page="workspace"] #view { width: 100%; min
 html body[data-product][data-platform-page="workspace"] #platform-shell { display: contents; }
 html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav {
   position: fixed;
-  inset: 20dvh 24px auto auto;
-  height: 60dvh;
+  inset: 8dvh 24px auto auto;
+  height: 84dvh;
   min-height: 0;
   margin: 0;
   width: 64px;

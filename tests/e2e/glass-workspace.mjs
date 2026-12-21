@@ -25,8 +25,8 @@ try {
       if(width>=900) {
         const rail = await page.locator(".workspace-dashboard-nav").boundingBox();
         assert.ok(Math.abs(rail.width-64)<1);
-        assert.ok(Math.abs(rail.y-900*.2)<1, "rail top margin");
-        assert.ok(Math.abs(rail.height-900*.6)<1, "rail height");
+        assert.ok(Math.abs(rail.y-900*.08)<1, "rail top margin");
+        assert.ok(Math.abs(rail.height-900*.84)<1, "rail height");
         assert.ok(Math.abs(width-rail.x-rail.width-24)<1);
         assert.ok(Math.abs(rail.x-view.x-view.width-24)<1, JSON.stringify({width,rail,view,main:await page.locator("main").boundingBox(),body:await page.locator("body").boundingBox(),clientWidth:await page.evaluate(()=>document.documentElement.clientWidth)}));
         assert.ok(Math.abs(view.x-24)<1);
@@ -78,9 +78,9 @@ try {
           })
         };
       });
-      assert.ok(Math.abs(geometry.top-height*.2)<1,JSON.stringify(geometry));
-      assert.ok(Math.abs(geometry.bottom-height*.2)<1,JSON.stringify(geometry));
-      assert.ok(Math.abs(geometry.height-height*.6)<1,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.top-height*.08)<1,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.bottom-height*.08)<1,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.height-height*.84)<1,JSON.stringify(geometry));
       assert.equal(geometry.scrolls,false,JSON.stringify(geometry));
       assert.equal(geometry.clipped,false,JSON.stringify(geometry));
       const avatar = page.locator(".workspace-dashboard-nav .workspace-avatar");
