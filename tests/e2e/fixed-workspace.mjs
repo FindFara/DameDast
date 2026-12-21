@@ -87,7 +87,13 @@ try {
   assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
   assert.equal(await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').count(),1);
   // Going to the same module's home keeps all module links available.
-  await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
+  await Promise.all([
+   page.waitForEvent("domcontentloaded"),
+   page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click()
+  ]);
+  await page.locator('body[data-product="'+key+'"]').waitFor();
+  await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').waitFor();
+  await page.locator(".product-widget").first().waitFor();
   assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
  }
  await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
