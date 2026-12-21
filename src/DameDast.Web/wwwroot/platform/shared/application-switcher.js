@@ -122,7 +122,6 @@ export function workspaceDock(applications,current,icon) {
    <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
    <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Layout","چیدمان")}</span></button>
    <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
-   <button type="button" data-platform="applications" aria-haspopup="true" aria-controls="workspace-modules-menu" aria-label="${bilingual("Manage modules and account","مدیریت ماژول‌ها و حساب")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>${bilingual("More","بیشتر")}</span></button>
   </div>
  </nav>`;
 }

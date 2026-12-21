@@ -39,7 +39,7 @@ try {
     actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44 && b.height>=44;})};
   });
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
-  assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),8);
+  assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),7);
   assert.equal(await page.locator(".workspace-dashboard-nav").count(),0);
   assert.deepEqual(await page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct)),["damedast","dastpor","sarosamoon","sarzaboon"]);
   if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
@@ -54,28 +54,10 @@ try {
   await done();
  }
  await page.setViewportSize({width:1440,height:900});
- const dockModules=page.locator('.workspace-dock [data-platform="applications"]');
- await dockModules.click();
- const modules=page.locator("#workspace-modules-menu.workspace-popover");
- await modules.waitFor();
- for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
-  assert.equal(await modules.locator('[data-module-open="'+key+'"]').count(),1);
- }
- const popoverBox=await modules.boundingBox(),anchorBox=await dockModules.boundingBox();
- assert.ok(popoverBox.y+popoverBox.height<=anchorBox.y-5);
- assert.equal(await page.locator("dialog[open]").count(),0);
- await screenshot("WORKSPACE_MODULES");
- await modules.locator('[data-module-open="dastpor"]').click();
- await page.locator('body[data-product="dastpor"]').waitFor();await page.locator(".product-widget").first().waitFor();
- assert.equal(await page.locator('.workspace-dock [data-workspace-product="dastpor"][aria-current="page"]').count(),1);
- assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current]').count(),0);
- await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
- await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
- assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current="page"]').count(),1);
- await dockModules.click();
- await modules.locator("[data-module-account]").click();
+ assert.equal(await page.locator('.workspace-dock [data-platform="applications"]').count(),0);
  const settingsDialog=page.locator("#workspace-settings-dialog");
- await settingsDialog.waitFor();
+ await page.locator('.workspace-dock [data-platform="settings"]').click();await settingsDialog.waitFor();
+ await settingsDialog.locator('[data-settings-section="account"]').click();
  assert.equal(await settingsDialog.locator('[data-settings-section="account"]').getAttribute("aria-current"),"page");
  await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
  await page.locator('.workspace-dock [data-platform="settings"]').click();await settingsDialog.waitFor();
