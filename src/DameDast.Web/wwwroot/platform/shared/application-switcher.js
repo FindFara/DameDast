@@ -1,3 +1,4 @@
+import { openAnchoredPopover } from "./popover.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { bilingual, productDescription, productName } from "./text.js";
@@ -93,47 +94,20 @@ export function switcherMarkup(menu, icon) {
 }
 
 export function openApplications(dialog,applications,selected,icon,change,options={}) {
+ const anchor=options.anchor || document.querySelector('.workspace-dock [data-platform="applications"]');
+ if(!anchor)return;
  const modules=applications.filter(({definition})=>definition.key!==deskKey);
- dialog.innerHTML=`<header><h2>${bilingual("Workspace modules","ماژول‌های میز کار")}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>
-  <ul class="workspace-module-list">${modules.map(({definition,enabled})=>{
-   const current=options.current===definition.key;
-   const page=definition.pages.find(name=>!["workspace","bookmarks","workbench","settings"].includes(name));
-   return `<li class="workspace-module-card" ${current ? 'data-current="true"' : ""} data-module="${esc(definition.key)}">
-    <span class="workspace-module-mark" aria-hidden="true">${icon(definition.icon)}</span>
-    <div class="workspace-module-copy"><a class="workspace-module-title" href="${esc(definition.route)}" data-module-open="${esc(definition.key)}" ${current ? 'aria-current="page"' : ""}>${esc(productName(definition))}</a>
-     <p>${esc(productDescription(definition))}</p>
-     ${page && enabled ? `<a class="workspace-module-page" href="${esc(definition.route)}#${esc(page)}">${bilingual("Open application","ورود به بخش‌های ماژول")} ←</a>` : ""}
-    </div>${!enabled ? `<button type="button" class="platform-button" data-application="${esc(definition.key)}" aria-pressed="false">${bilingual("Activate module","فعال‌کردن ماژول")}</button>` : ""}</li>`;
-  }).join("")}</ul>
-  <footer class="workspace-module-footer">
-   ${options.settings ? `<button type="button" class="platform-button" data-module-account>${railIcon("profile",icon)}${bilingual("Account and settings","حساب و تنظیمات")}</button>` : ""}
-   ${options.sync ? `<button type="button" class="platform-button" data-module-sync>${railIcon("sync",icon)}${t("Sync")}</button>` : ""}
-   <span role="status" data-module-status></span>
-  </footer>`;
- dialog.classList.add("workspace-module-dialog");
- dialog.addEventListener("close",()=>{
-  dialog.classList.remove("workspace-module-dialog");
-  if(!document.querySelector("dialog[open]"))document.querySelector('.workspace-dock [data-platform="applications"]')?.focus({preventScroll:true});
- },{once:true});
- dialog.onclick=async event=>{
-  const button=event.target.closest("[data-application]");
-  if(button) {
-   button.disabled=true;
-   try{if(await change(button.dataset.application,button.getAttribute("aria-pressed")!=="true"))dialog.close();}
-   finally{button.disabled=false;}
-  }
-  if(event.target.closest("[data-module-account]")){dialog.close();options.settings?.();}
+ const markup=`<div class="workspace-mini-modules" aria-label="${bilingual("Modules","ماژول‌ها")}">${modules.map(({definition})=>`
+  <a href="${esc(definition.route)}" data-module-open="${esc(definition.key)}" ${options.current===definition.key ? 'aria-current="page"' : ""}>${icon(definition.icon)}<span><strong>${esc(productName(definition))}</strong><small>${esc(productDescription(definition))}</small></span></a>`).join("")}</div>
+  <div class="workspace-mini-actions">${options.settings ? `<button type="button" data-module-account>${railIcon("profile",icon)}${bilingual("Account and settings","حساب و تنظیمات")}</button>` : ""}${options.sync ? `<button type="button" data-module-sync>${railIcon("sync",icon)}${t("Sync")}</button>` : ""}<span role="status" data-module-status></span></div>`;
+ const panel=openAnchoredPopover(anchor,markup,async(event,node,close)=>{
+  if(event.target.closest("a"))close();
+  if(event.target.closest("[data-module-account]")){close();options.settings?.();}
   const sync=event.target.closest("[data-module-sync]");
-  if(sync && !sync.disabled) {
-   sync.disabled=true;
-   try{await options.sync?.();dialog.querySelector("[data-module-status]").textContent=bilingual("Synced","همگام‌سازی شد.");}
-   catch(error){options.error?.(error);}
-   finally{sync.disabled=false;}
-  }
- };
- if(!dialog.open)dialog.showModal();
+  if(sync && !sync.disabled){sync.disabled=true;try{await options.sync?.();node.querySelector("[data-module-status]").textContent=bilingual("Synced","همگام‌سازی شد.");}catch(error){options.error?.(error);}finally{sync.disabled=false;}}
+ });
+ panel.id="workspace-modules-menu";
 }
-
 export function workspaceDock(applications,current,icon) {
  const mark=key=>railIcon(key,icon);
  const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
@@ -146,9 +120,9 @@ export function workspaceDock(applications,current,icon) {
   <span class="workspace-dock-divider" aria-hidden="true"></span>
   <div class="workspace-dock-tools">
    <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
-   <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Edit","ویرایش")}</span></button>
+   <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Make it yours!","یه جوری بچینش!")}</span></button>
    <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
-   <button type="button" data-platform="applications" aria-haspopup="dialog" aria-controls="platform-dialog" aria-label="${bilingual("Manage modules and account","مدیریت ماژول‌ها و حساب")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>${bilingual("More","بیشتر")}</span></button>
+   <button type="button" data-platform="applications" aria-haspopup="true" aria-controls="workspace-modules-menu" aria-label="${bilingual("Manage modules and account","مدیریت ماژول‌ها و حساب")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>${bilingual("More","بیشتر")}</span></button>
   </div>
  </nav>`;
 }

@@ -37,8 +37,8 @@ test("Gregorian widget uses civil month boundaries, leap years and independent m
  const persian=document.querySelector('[data-calendar-system="persian"]');
  const persianMonth=persian.dataset.deskCalendar;
  assert.equal(calendar.dataset.deskCalendar,"2028-02");
- assert.equal(calendar.querySelectorAll("time").length,29);
- assert.equal(calendar.querySelector("time").dateTime,"2028-02-01");
+ assert.equal(calendar.querySelectorAll("time.is-current-month").length,29);
+ assert.equal(calendar.querySelector("time.is-current-month").dateTime,"2028-02-01");
  assert.equal(calendar.querySelector('[aria-current="date"]').dateTime,"2028-02-29");
  assert.equal(calendar.querySelector('[data-desk-month="-1"]').textContent,"‹");
  assert.equal(calendar.querySelector('[data-desk-month="1"]').textContent,"›");
@@ -46,10 +46,10 @@ test("Gregorian widget uses civil month boundaries, leap years and independent m
  assert.equal(calendar.dataset.deskCalendar,"2028-01");
  shiftDeskCalendar(calendar.querySelector('[data-desk-month="-1"]'));
  assert.equal(calendar.dataset.deskCalendar,"2027-12");
- assert.equal(calendar.querySelectorAll("time").length,31);
+ assert.equal(calendar.querySelectorAll("time.is-current-month").length,31);
  assert.equal(persian.dataset.deskCalendar,persianMonth);
  const century=new JSDOM(deskWidgets("gregorian-calendar",{today:"2100-02-28",records:[]})).window.document;
- assert.equal(century.querySelectorAll("time").length,28);
+ assert.equal(century.querySelectorAll("time.is-current-month").length,28);
 });
 
 test("Gregorian numerals stay Latin in Persian UI, including headings and after navigation",()=>{
@@ -57,7 +57,7 @@ test("Gregorian numerals stay Latin in Persian UI, including headings and after 
  const document=new JSDOM(deskWidgets("gregorian-calendar",{today:today(),records:[]})).window.document;
  const calendar=document.querySelector('[data-calendar-system="gregory"]');
  const assertDigits=()=>{
-  const days=[...calendar.querySelectorAll("time")].map(node=>node.textContent);
+  const days=[...calendar.querySelectorAll("time.is-current-month")].map(node=>node.textContent);
   assert.deepEqual(days,Array.from({length:days.length},(_,index)=>String(index+1)));
   assert.match(calendar.querySelector(".desk-calendar-heading strong").textContent,/[0-9]{4}/);
   assert.doesNotMatch(calendar.textContent,/[۰-۹٠-٩]/);
@@ -67,4 +67,17 @@ test("Gregorian numerals stay Latin in Persian UI, including headings and after 
  assertDigits();
  shiftDeskCalendar(calendar.querySelector('[data-desk-month="today"]'));
  assertDigits();
+});
+
+test("calendar edge weeks show consecutive muted days from neighbouring months",()=>{
+ setLanguage("fa");
+ for(const key of ["calendar","gregorian-calendar"]) {
+  const document=new JSDOM(deskWidgets(key,{today:"2028-02-15",records:[]})).window.document;
+  const cells=[...document.querySelectorAll(".desk-calendar-days time")];
+  assert.equal(cells.length%7,0);
+  assert.ok(cells.length>=28 && cells.length<=42);
+  assert.ok(document.querySelector("time.is-outside-month"));
+  for(let n=1;n<cells.length;n++)assert.equal(Date.parse(cells[n].dateTime)-Date.parse(cells[n-1].dateTime),86400000);
+  assert.equal(document.querySelectorAll('time.is-outside-month[aria-current]').length,0);
+ }
 });

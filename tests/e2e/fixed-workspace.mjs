@@ -56,11 +56,14 @@ try {
  await page.setViewportSize({width:1440,height:900});
  const dockModules=page.locator('.workspace-dock [data-platform="applications"]');
  await dockModules.click();
- const modules=page.locator("#platform-dialog.workspace-module-dialog");
+ const modules=page.locator("#workspace-modules-menu.workspace-popover");
  await modules.waitFor();
  for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
   assert.equal(await modules.locator('[data-module-open="'+key+'"]').count(),1);
  }
+ const popoverBox=await modules.boundingBox(),anchorBox=await dockModules.boundingBox();
+ assert.ok(popoverBox.y+popoverBox.height<=anchorBox.y-5);
+ assert.equal(await page.locator("dialog[open]").count(),0);
  await screenshot("WORKSPACE_MODULES");
  await modules.locator('[data-module-open="dastpor"]').click();
  await page.locator('body[data-product="dastpor"]').waitFor();await page.locator(".product-widget").first().waitFor();
@@ -109,6 +112,7 @@ try {
  assert.equal(await calendar.locator(".desk-calendar-links,a,hr").count(),0);
  const currentMonth=await calendar.locator("[data-desk-calendar]").getAttribute("data-desk-calendar");
  const previous=calendar.locator('[data-desk-month="-1"]'),next=calendar.locator('[data-desk-month="1"]');
+ assert.equal(await previous.evaluate(el=>getComputedStyle(el).transform),"none");
  assert.equal(await previous.textContent(),"›");assert.equal(await next.textContent(),"‹");
  assert.ok((await previous.boundingBox()).x>(await next.boundingBox()).x);
  await previous.click();assert.equal(await calendar.locator('[data-desk-month="today"]').count(),1);
@@ -116,10 +120,16 @@ try {
  assert.equal(await calendar.locator('[data-desk-month="today"]').count(),0);
  assert.ok(await calendar.evaluate(card=>card.querySelector(".desk-calendar-days").getBoundingClientRect().top-card.querySelector(".desk-calendar-secondary").getBoundingClientRect().bottom>=5));
  await edit();
+ await page.locator('[data-grid="reset"]').click();
+ const confirmDialog=page.locator("#platform-dialog.workspace-confirm-dialog");
+ await confirmDialog.waitFor();
+ assert.ok(await confirmDialog.evaluate(el=>{const b=el.getBoundingClientRect();return Math.abs(b.x+b.width/2-innerWidth/2)<2 && Math.abs(b.y+b.height/2-innerHeight/2)<2;}));
+ await page.keyboard.press("Escape");await confirmDialog.waitFor({state:"hidden"});
  const dialog=page.locator("#platform-dialog");
  const add=async(key,size,title,url)=>{
   await page.locator('[data-grid="add"]').click();
-  await dialog.locator('[data-widget-key="'+key+'"]').click();
+  await dialog.locator('[data-widget-key="'+(key==="damedast.gregorian-calendar" ? "damedast.calendar" : key)+'"]').click();
+  if(key==="damedast.gregorian-calendar")await dialog.locator('[data-calendar-choice="gregory"]').click();
   if(size)await dialog.locator('[data-widget-size="'+size+'"]').click();
   if(title)await dialog.locator('[name="title"]').fill(title);
   if(url)await dialog.locator('[name="url"]').fill(url);
@@ -127,9 +137,12 @@ try {
   await dialog.locator('.widget-create-form [type="submit"]').click();await dialog.waitFor({state:"hidden"});
  };
  await page.locator('[data-grid="add"]').click();
- await dialog.locator('[data-widget-key="damedast.gregorian-calendar"]').click();
+ await dialog.locator('[data-widget-key="damedast.calendar"]').click();
+ await dialog.locator('[data-calendar-choice="gregory"]').click();
  assert.equal(await dialog.locator('[data-widget-size="3x3"]').getAttribute("aria-pressed"),"true");
  await dialog.locator('[data-widget-size="4x4"]').click();
+ const previewBounds=await dialog.locator(".widget-preview").boundingBox(),cardBounds=await dialog.locator(".widget-preview-card").boundingBox();
+ assert.ok(cardBounds.x>=previewBounds.x && cardBounds.x+cardBounds.width<=previewBounds.x+previewBounds.width && cardBounds.y>=previewBounds.y && cardBounds.y+cardBounds.height<=previewBounds.y+previewBounds.height);
  await screenshot("WIDGET_PICKER_DESKTOP");
  await dialog.locator('.widget-create-form [type="submit"]').click();await dialog.waitFor({state:"hidden"});
  const gregorian=page.locator('.product-grid [data-widget-type="damedast.gregorian-calendar"]');

@@ -1,5 +1,6 @@
-const CACHE = "damedast-shell-v219";
+const CACHE = "damedast-shell-v220";
 const SHELL = [
+  "/platform/shared/popover.js",
   "/icons/demdast-mark.svg",
   "/icons/demdast-mark.png",
   "/platform/shared/glass-workspace.css",

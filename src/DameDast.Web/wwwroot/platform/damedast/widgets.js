@@ -57,9 +57,15 @@ function calendarMarkup(month, currentDay, system="persian") {
   const firstDay=rtl || !gregorian ? 6 : 1;
   const first=(weekday(start)-firstDay+7)%7;
   const prefs=preferences(),days=[];
-  for(let day=start,number=1;day<end;day=shiftDay(day,1),number++) {
+  const daysInMonth=Math.round((Date.parse(end)-Date.parse(start))/86400000);
+  const count=Math.ceil((first+daysInMonth)/7)*7;
+  const persianDay=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{day:"numeric",timeZone:"UTC"});
+  for(let index=0;index<count;index++) {
+    const day=shiftDay(start,index-first),outside=day<start || day>=end;
+    const number=gregorian ? Number(day.slice(8)) : Number(persianDay.format(new Date(day+"T12:00Z")));
     const holiday=dayHoliday(day,prefs);
-    days.push('<time datetime="'+day+'" class="'+(holiday.weekend || holiday.events.length ? "is-holiday" : "")+'" '+(day===currentDay ? 'aria-current="date"' : "")+'>'+localizedNumber(number)+'</time>');
+    const classes=[outside ? "is-outside-month" : "is-current-month",!outside && (holiday.weekend || holiday.events.length) ? "is-holiday" : ""].filter(Boolean).join(" ");
+    days.push('<time datetime="'+day+'" class="'+classes+'" '+(!outside && day===currentDay ? 'aria-current="date"' : "")+'>'+localizedNumber(number)+'</time>');
   }
   const shortDay=new Intl.DateTimeFormat(locale(),{weekday:"narrow",timeZone:"UTC"});
   const weekStart=firstDay===6 ? weekdayStart : "2024-06-03";
@@ -75,7 +81,7 @@ function calendarMarkup(month, currentDay, system="persian") {
   const markup = '<div class="desk-calendar-heading">'+control(-1,rtl ? "›" : "‹",bilingual("Previous month","ماه قبل"))+'<strong>'+esc(title)+'</strong>'+control(1,rtl ? "‹" : "›",bilingual("Next month","ماه بعد"))+'</div>'+
     '<p class="desk-calendar-secondary">'+esc(otherMonth)+' · '+esc(islamic)+'</p>'+
     '<div class="desk-calendar-days" aria-label="'+esc(title)+'">'+labels.map(label=>'<span class="desk-weekday">'+esc(label)+'</span>').join("")+
-    '<span aria-hidden="true"></span>'.repeat(first)+days.join("")+'</div>'+
+    days.join("")+'</div>'+
     (month!==currentMonth ? '<footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">'+t("Today")+'</button></footer>' : "");
   return gregorian ? markup.replace(/[۰-۹٠-٩]/g,digit => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10)) : markup;
 }
@@ -150,17 +156,17 @@ export function translatorMarkup(draft = {}) {
     <output class="desk-status" data-copy-status role="status"></output></div>`;
 }
 function pricesMarkup(c) {
-  const selected = c.marketSymbols || defaultMarketSymbols;
-  return `<div class="desk-links-heading">${btn(bilingual("Choose prices", "انتخاب قیمت‌ها"), "choose-prices", "＋")}${btn(t("Edit"), "edit-prices", "✎")}</div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol => {
-    const item = instruments.find(item => item.symbol === symbol);
-    if (!item) return "";
-    const quote = deskMarketQuote(symbol, c.marketData, c.now);
-    const label = getLanguage() === "fa" ? item.nameFa : item.name;
-    return `<li>${marketMark(symbol)}<span>${esc(label)}</span><div class="desk-price-value" dir="ltr">
-      <strong>${quote ? localizedNumber(quote.price) + " " + t(quote.unit) : "—"}</strong>
-      ${quote?.change != null ? `<small data-trend="${quote.change < 0 ? "down" : "up"}">${quote.change < 0 ? "−" : "+"}${localizedNumber(Math.abs(quote.change), 2)}%</small>` : ""}
-      ${quote?.delayed ? `<small>${bilingual("Delayed", "با تأخیر")}</small>` : ""}</div>${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
-  }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable", "قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
+  const selected=c.marketSymbols || defaultMarketSymbols;
+  return `<div class="desk-links-heading desk-prices-tools"><strong>${esc(c.widgetConfiguration?.title || bilingual("Markets","ویجت ارز"))}</strong>${btn(bilingual("Choose prices","انتخاب ارزها"),"choose-prices","＋")}${btn(t("Edit"),"edit-prices","⋯")}</div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol=>{
+    const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
+    const quote=deskMarketQuote(symbol,c.marketData,c.now),label=getLanguage()==="fa" ? item.nameFa : item.name;
+    return `<li data-market-symbol="${esc(symbol)}"><span class="desk-market-mark">${marketMark(symbol)}</span>
+      <span class="desk-market-name"><b dir="ltr">${esc(symbol)}</b><small>${esc(label)} · ${quote ? t(quote.unit) : ""}</small></span>
+      <div class="desk-price-value"><strong dir="ltr">${quote ? localizedNumber(quote.price) : "—"}</strong>
+      ${quote?.change!=null ? `<small data-trend="${quote.change<0 ? "down" : "up"}" dir="ltr">${localizedNumber(Math.abs(quote.change),2)}% ${quote.change<0 ? "↓" : "↑"}</small>` : ""}
+      ${quote?.delayed ? `<small class="desk-market-delayed">${bilingual("Delayed","با تأخیر")}</small>` : ""}</div>
+      ${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
+  }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable","قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
 }
 export function deskWidgets(key, c) {
   switch (key) {

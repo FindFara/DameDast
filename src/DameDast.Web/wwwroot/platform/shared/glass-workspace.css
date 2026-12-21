@@ -18,8 +18,7 @@ html body[data-product][data-platform-page="workspace"] {
   display: block;
   min-height: 100dvh;
   background-color: var(--platform-background);
-  background-image: radial-gradient(ellipse at 60% 42%,rgba(255,216,140,.35),transparent 16%),
-    radial-gradient(ellipse at 18% 0%,rgba(100,166,224,.3),transparent 58%),
+  background-image: radial-gradient(ellipse at 18% 0%,rgba(100,166,224,.3),transparent 58%),
     linear-gradient(155deg,#d9e8f6 8%,#edf1f8 48%,#c4d6eb 100%);
   background-size: cover;
   background-attachment: fixed;
@@ -38,8 +37,7 @@ html[data-theme="dark"] body[data-product][data-platform-page="workspace"] {
   --glass-danger: #ff7095;
   --glass-positive: #61d9aa;
   --glass-shadow: 0 8px 24px rgba(0,0,0,.18);
-  background-image: radial-gradient(ellipse at 58% 42%,rgba(243,192,79,.35),transparent 12%),
-    radial-gradient(ellipse at 24% -5%,rgba(32,109,166,.7),transparent 62%),
+  background-image: radial-gradient(ellipse at 24% -5%,rgba(32,109,166,.7),transparent 62%),
     linear-gradient(150deg,#143b5b 3%,#101f37 46%,#040914 82%);
 }
 html body[data-product][data-platform-page="workspace"] main {
@@ -1124,3 +1122,101 @@ html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { 
  .workspace-dock-links,.workspace-dock-tools { flex:none;width:100%;gap:2px; }
  .workspace-dock-divider { width:auto;height:1px;margin:1px 8px; }
 }
+
+/* Calendar weeks include muted days from their neighbouring months. */
+html body[data-product][data-platform-page="workspace"] .desk-calendar-heading button { transform:none !important; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time.is-outside-month {
+ color:var(--platform-muted);opacity:.38;background:transparent;font-weight:400;
+}
+.widget-calendar-options { border:0;padding:0;margin:0;display:flex;align-items:center;gap:8px; }
+.widget-calendar-options legend { font-size:12px;color:var(--platform-muted);margin-bottom:8px; }
+.widget-calendar-options button { border:1px solid var(--platform-border);border-radius:999px;background:var(--glass-nested);color:var(--platform-ink);padding:6px 18px;font:inherit;font-size:12px;cursor:pointer; }
+.widget-calendar-options button[aria-pressed="true"] { background:#536dfe;color:#fff;border-color:#536dfe; }
+/* Absolutely centred previews cannot enlarge the preview grid's intrinsic width. */
+.widget-preview { min-width:0;isolation:isolate; }
+.widget-preview-stage { position:absolute;left:50%;top:calc(50% + 10px);transform:translate(-50%,-50%) scale(var(--widget-preview-scale,1));transform-origin:center; }
+.widget-preview-card { flex-direction:column;max-width:100%;border:1px solid var(--platform-border);border-radius:24px; }
+.widget-preview-card :is(form,fieldset,input,textarea,select,.desk-translator,.desk-clock-widget,.desk-calendar-widget) { min-width:0;max-width:100%;box-sizing:border-box; }
+.widget-preview-card .product-widget-content { flex:1 1 0;overflow:auto;scrollbar-width:none; }
+.widget-preview-card .product-widget-content::-webkit-scrollbar { display:none; }
+/* Shared framing for the widget library and settings. */
+html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)[open] {
+ position:fixed;inset:0;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr);
+ box-sizing:border-box;width:min(1080px,calc(100vw - 48px));max-width:calc(100vw - 48px);
+ height:min(740px,calc(var(--workspace-viewport-height,100dvh) - 48px));max-height:calc(var(--workspace-viewport-height,100dvh) - 48px);
+ padding:22px;border:1px solid var(--platform-border);border-radius:24px;background:var(--glass-strong);
+ box-shadow:0 24px 80px #0005;overflow:hidden;
+}
+html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)>header {
+ display:flex;align-items:center;justify-content:space-between;position:static;inset:auto;gap:16px;
+ min-height:38px;margin:0 0 18px;padding:0;border:0;background:transparent;
+}
+html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)>header h2 { font-size:18px;margin:0;text-align:start; }
+html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)>header button { width:36px;height:36px;min-height:36px;min-width:36px;border-radius:12px;font-size:20px; }
+html body[data-product][data-platform-page="workspace"] #workspace-settings-dialog .workspace-settings-body { overflow:auto;min-height:0;padding:0; }
+html body[data-product][data-platform-page="workspace"] #platform-dialog.workspace-confirm-dialog {
+ position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));height:max-content;
+ max-height:calc(100dvh - 32px);border-radius:24px;padding:24px;text-align:center;
+}
+.workspace-confirm-dialog>header { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.workspace-confirm-dialog>header h2 { margin:0;flex:1;font-size:17px;text-align:center; }
+.workspace-confirm-dialog>p { margin:24px 0;line-height:1.9; }
+.workspace-confirm-dialog>[data-confirm-reset] { display:block;margin-inline:auto;min-width:180px; }
+/* Compact, light-dismiss menus appear above their originating button. */
+.workspace-popover {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(310px,calc(100vw - 16px));
+ max-height:calc(100dvh - 16px);overflow:auto;padding:8px;border:1px solid var(--platform-border);
+ border-radius:18px;background:var(--glass-strong);color:var(--platform-ink);
+ box-shadow:0 14px 44px #0003;font:inherit;overscroll-behavior:contain;
+}
+.workspace-popover::backdrop { background:transparent; }
+.workspace-mini-modules { display:grid;gap:3px; }
+.workspace-mini-modules a { display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px;color:var(--platform-ink);text-decoration:none; }
+.workspace-mini-modules a:hover,.workspace-mini-modules a[aria-current] { background:var(--widget-brand-fill); }
+.workspace-mini-modules svg { width:22px;height:22px;flex-shrink:0;color:var(--platform-accent); }
+.workspace-mini-modules span { display:grid;gap:4px;min-width:0; }
+.workspace-mini-modules strong { font-size:13px;font-weight:650; }
+.workspace-mini-modules small { font-size:11px;color:var(--platform-muted);line-height:1.7; }
+.workspace-mini-actions { display:grid;gap:3px;border-top:1px solid var(--platform-border);margin-top:5px;padding-top:5px; }
+.workspace-mini-actions button { display:flex;align-items:center;gap:10px;padding:9px 10px;min-height:36px;border:0;border-radius:10px;background:transparent;color:var(--platform-muted);font:inherit;font-size:12px;cursor:pointer;text-align:start; }
+.workspace-mini-actions button:hover { background:var(--glass-hover); }
+.workspace-mini-actions svg { width:18px;height:18px; }
+.workspace-mini-actions [role="status"] { font-size:10px;text-align:center;color:var(--platform-muted); }
+/* Price rows keep the symbol/description together and the price on the other side. */
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"]>header { padding-inline:4px; }
+html body[data-product][data-platform-page="workspace"] .desk-prices-tools { display:flex;gap:3px;justify-content:flex-end;margin-bottom:4px; }
+html body[data-product][data-platform-page="workspace"] .desk-prices-tools button { width:25px;height:25px;min-height:25px;min-width:25px;border:0;background:transparent;color:var(--platform-muted);font-size:19px; }
+html body[data-product][data-platform-page="workspace"] .desk-prices { display:flex;flex-direction:column;gap:2px;list-style:none;padding:0;margin:0; }
+html body[data-product][data-platform-page="workspace"] .desk-prices li {
+ display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1.05fr);gap:10px;align-items:center;
+ min-height:58px;padding:8px;border:0;border-radius:12px;position:relative;
+}
+html body[data-product][data-platform-page="workspace"] .desk-prices li:nth-child(even) { background:var(--glass-nested); }
+.desk-market-mark { display:grid;place-items:center; }
+html body[data-product][data-platform-page="workspace"] .desk-market-mark svg { width:27px;height:27px;box-shadow:none;background:#68788b; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="BTC"] .desk-market-mark svg { background:#f49b20; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="ETH"] .desk-market-mark svg { background:#667085; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="USDT"] .desk-market-mark svg { background:#26a17b; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol^="GOLD"] .desk-market-mark svg { background:#dca623; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="USD"] .desk-market-mark svg { background:#ab3644; }
+.desk-market-name { display:grid;gap:3px;min-width:0;text-align:start; }
+.desk-market-name b { font-size:12px;font-weight:650;text-align:inherit; }
+.desk-market-name small { font-size:9px;color:var(--platform-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value { display:grid;justify-items:end;gap:3px;min-width:0; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value strong { max-width:100%;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value small { font-size:10px; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value [data-trend="up"] { color:#20b794; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value [data-trend="down"] { color:#ed6479; }
+.desk-market-delayed { color:var(--platform-muted);font-size:9px; }
+html body[data-product][data-platform-page="workspace"] .desk-prices.is-editing li { padding-inline-end:30px; }
+html body[data-product][data-platform-page="workspace"] .desk-prices .desk-price-remove { position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%); }
+@media(max-width:899px) {
+ html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)[open] {
+  width:calc(100vw - 20px);max-width:calc(100vw - 20px);height:calc(var(--workspace-viewport-height,100dvh) - 24px);
+  max-height:calc(var(--workspace-viewport-height,100dvh) - 24px);padding:16px;border-radius:22px;
+ }
+ html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)>header { margin-bottom:14px;min-height:36px; }
+ html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#workspace-settings-dialog)>header h2 { font-size:16px; }
+}
+
+.desk-prices-tools>strong { flex:1;text-align:start;font-size:12px;font-weight:650; }

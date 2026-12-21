@@ -32,5 +32,11 @@ export function marketMark(symbol) {
     USDT:'<path d="M7 8h18v4h-7v3c6 .2 9 1 9 2s-4 2-9 2v8h-4v-8c-5 0-9-1-9-2s3-1.8 9-2v-3H7Zm7 8c-4 .1-6 .5-6 1s3 1 8 1 8-.5 8-1-2-.9-6-1v1h-4Z" fill="white"/>',
     ETH:'<path d="m16 3 8 13-8 5-8-5Zm0 20 8-5-8 11-8-11Z" fill="white"/>',
   };
-  return `<svg viewBox="0 0 32 32" aria-hidden="true">${shapes[symbol]||'<path d="m16 5 11 11-11 11L5 16Z" fill="white"/>'}</svg>`;
+  const colors={BTC:"#f49b20",ETH:"#667085",USDT:"#26a17b",GOLD:"#dca623",SILVER:"#98a2b3",USD:"#ab3644",EUR:"#4269bd",GBP:"#385aa1"};
+  const flags={
+    UAH:'<path fill="#2989d8" d="M0 0h32v16H0z"/><path fill="#ffd34b" d="M0 16h32v16H0z"/>',
+    SGD:'<path fill="#ec4b61" d="M0 0h32v16H0z"/><path fill="#fff" d="M0 16h32v16H0z"/><circle cx="10" cy="8" r="5" fill="#fff"/><circle cx="12" cy="7" r="4" fill="#ec4b61"/>',
+    AED:'<path fill="#2b9e65" d="M0 0h32v11H0z"/><path fill="#fff" d="M0 11h32v10H0z"/><path fill="#222" d="M0 21h32v11H0z"/><path fill="#ec4b61" d="M0 0h9v32H0z"/>'
+  };
+  return `<svg viewBox="0 0 32 32" style="background:${colors[symbol] || "#68788b"}" aria-hidden="true">${flags[symbol] || shapes[symbol]||'<path d="m16 5 11 11-11 11L5 16Z" fill="white"/>'}</svg>`;
 }
