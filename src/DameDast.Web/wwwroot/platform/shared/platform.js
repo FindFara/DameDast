@@ -226,7 +226,7 @@ export class ProductPlatform {
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
-    root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), this.desk.context(c, item)), controls);
+    root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);
     if (key === "damedast") refreshDeskClocks(root);

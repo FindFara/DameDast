@@ -1,5 +1,6 @@
-const CACHE = "damedast-shell-v224";
+const CACHE = "damedast-shell-v225";
 const SHELL = [
+  "/platform/dastpor/charts.js",
   "/platform/shared/popover.js",
   "/icons/demdast-mark.svg",
   "/icons/demdast-mark.png",

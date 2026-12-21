@@ -16,6 +16,18 @@ namespace DameDast.Tests;
 public sealed class PlatformTests
 {
     [Fact]
+    public void FinanceChartVariantsAreValidatedByTheRegistry()
+    {
+        var registry = new WidgetRegistry([new Modules.DastPor.DastPorWidgets()]);
+        var item = new WidgetPlacement(Guid.NewGuid(), "dastpor.year-income", 0, 0, 6, 4,
+            JsonSerializer.SerializeToElement(new { chartType = "area" }));
+        registry.Validate("dastpor", [item]);
+        foreach (var value in new object[] { "script", 1, true })
+            Assert.Throws<LayoutValidationException>(() => registry.Validate("dastpor",
+                [item with { Configuration = JsonSerializer.SerializeToElement(new { chartType = value }) }]));
+    }
+
+    [Fact]
     public void FixedBoardHas150CellsAndPreservesUnplacedLegacyItems()
     {
         var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);

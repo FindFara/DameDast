@@ -247,6 +247,24 @@ try {
   await page.goto(root+"/#"+hash);await page.locator(".product-widget").first().waitFor();
   assert.equal(await page.locator("body").getAttribute("data-platform-page"),"workspace");
  }
+
+ await page.goto(root+"/dastpor");await page.locator(".product-widget").first().waitFor();
+ await page.locator('.workspace-dock [data-platform="add-widget"]').click();
+ const chartDialog=page.locator("#platform-dialog.widget-manager-dialog");
+ await chartDialog.locator('[data-widget-key="dastpor.year-income"]').click();
+ assert.equal(await chartDialog.locator("[data-chart-choice] svg").count(),4);
+ for(const type of ["line","horizontal","area","bar"]){
+  await chartDialog.locator('[data-chart-choice="'+type+'"]').click();
+  assert.equal(await chartDialog.locator('[data-chart-choice="'+type+'"]').getAttribute("aria-pressed"),"true");
+  if(await chartDialog.locator(".finance-chart").count())assert.equal(await chartDialog.locator(".finance-chart").getAttribute("data-chart-type"),type);
+ }
+ await chartDialog.locator('[data-chart-choice="area"]').click();
+ await screenshot("FINANCE_CHART_PICKER");
+ await chartDialog.locator('.widget-create-form [type="submit"]').click();await chartDialog.waitFor({state:"hidden"});
+ const yearCard=page.locator('.product-grid [data-widget-type="dastpor.year-income"]');
+ await yearCard.waitFor();
+ await page.reload();await yearCard.waitFor();
+ if(await yearCard.locator(".finance-chart").count())assert.equal(await yearCard.locator(".finance-chart").getAttribute("data-chart-type"),"area");
  await page.goto(root+"/sarosamoon");await page.locator(".product-widget").first().waitFor();
  const tasks=page.locator('[data-widget-type="sarosamoon.tasks"]');
  await tasks.locator('[data-panel-tab="notes"]').click();

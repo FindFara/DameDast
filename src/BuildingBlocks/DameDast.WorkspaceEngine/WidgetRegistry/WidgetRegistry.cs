@@ -168,6 +168,9 @@ public sealed class WidgetRegistry
                         parameter.Value.GetString()!.Length > 2000 ||
                         !Uri.TryCreate(parameter.Value.GetString(), UriKind.Absolute, out var uri) ||
                         (uri.Scheme != "https" && uri.Scheme != "http") || !string.IsNullOrEmpty(uri.UserInfo),
+                    var enumType when enumType.StartsWith("enum:", StringComparison.Ordinal) =>
+                        parameter.Value.ValueKind != JsonValueKind.String ||
+                        !enumType[5..].Split(',').Contains(parameter.Value.GetString(), StringComparer.Ordinal),
                     "boolean" => parameter.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False),
                     "integer" => parameter.Value.ValueKind != JsonValueKind.Number || !parameter.Value.TryGetInt32(out _),
                     _ => true

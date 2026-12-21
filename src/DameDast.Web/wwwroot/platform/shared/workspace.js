@@ -1,3 +1,4 @@
+import { chartTypes, chartThumb, chartLabel, hasChart } from "../dastpor/charts.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
 import { columns, maxRows, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
@@ -64,11 +65,12 @@ export class WorkspaceGrid {
   const choose=definition=>{
    remember();selected=definition;
    const sizes=suggestedSizes(definition);
-   if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],values:{title:"",url:""}});
+   if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{title:"",url:""}});
    const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [];
    dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(definition.key==="damedast.gregorian-calendar" ? "damedast.calendar" : definition.key))));
    panel.innerHTML=`<header class="widget-choice-heading">${this.icon(definition.icon)}<div><h3>${esc(platformText(definition.displayName))}</h3><p>${esc(platformText(definition.description))}</p></div></header>
     ${["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key) ? `<fieldset class="widget-calendar-options"><legend>${bilingual("Calendar type","نوع تقویم")}</legend><button type="button" data-calendar-choice="persian" aria-pressed="${definition.key==="damedast.calendar"}">${bilingual("Persian","شمسی")}</button><button type="button" data-calendar-choice="gregory" aria-pressed="${definition.key==="damedast.gregorian-calendar"}">${bilingual("Gregorian","میلادی")}</button></fieldset>` : ""}
+    ${hasChart(definition.key) ? `<fieldset class="widget-chart-options"><legend>${bilingual("Choose chart","انتخاب نمودار")}</legend><div>${chartTypes.map(type=>`<button type="button" data-chart-choice="${type}" aria-pressed="${draft.chartType===type}">${chartThumb(type)}<span>${chartLabel(type)}</span></button>`).join("")}</div></fieldset>` : ""}
     <fieldset class="widget-size-options"><legend>${bilingual("Choose widget size","انتخاب اندازهٔ ویجت")}</legend><div>${sizes.map(size=>`<button type="button" data-widget-size="${size.width}x${size.height}" aria-pressed="${size.width===draft.size.width && size.height===draft.size.height}"><bdi dir="ltr">${localizedNumber(size.width)} × ${localizedNumber(size.height)}</bdi></button>`).join("")}</div></fieldset>
     <div class="widget-preview" inert aria-hidden="true"><span class="widget-preview-caption"></span><div class="widget-preview-stage"></div></div>
     <form class="widget-create-form"><label>${t("Title")}<input name="title" maxlength="80" dir="auto" value="${esc(draft.values.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
@@ -82,6 +84,7 @@ export class WorkspaceGrid {
     remember();let url=null;
     if(definition.key==="damedast.bookmark")try{const parsed=new URL(draft.values.url);if(["http:","https:"].includes(parsed.protocol) && !parsed.username && !parsed.password)url=parsed.href;}catch{}
     const configuration={},title=String(draft.values.title || "").trim();
+    if(hasChart(definition.key))configuration.chartType=draft.chartType;
     if(title)configuration.title=title;if(url){configuration.url=url;configuration.title ||= new URL(url).hostname;}
     const placement=firstPosition(layout.widgets,{...definition,defaultSize:draft.size},draft.id);
     const valid=!!placement && layout.widgets.length<150 && (definition.key!=="damedast.bookmark" || !!url);
@@ -94,10 +97,15 @@ export class WorkspaceGrid {
     const bounds=panel.querySelector(".widget-preview").getBoundingClientRect(),stage=panel.querySelector(".widget-preview-stage");
     const scale=Math.min(1,Math.max(1,bounds.width-32)/width,Math.max(1,bounds.height-44)/height);
     stage.style.width=width+"px";stage.style.height=height+"px";stage.style.setProperty("--widget-preview-scale",scale);
-    stage.innerHTML=`<article class="widget-preview-card" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,item) || ""}</div></article>`;
+    stage.innerHTML=`<article class="widget-preview-card" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,{...item,preview:true}) || ""}</div></article>`;
     panel.querySelector(".widget-preview-caption").textContent=bilingual("Preview · ","پیش‌نمایش · ")+localizedNumber(item.width)+" × "+localizedNumber(item.height);
     this.previewReady?.(stage);return valid ? item : null;
    };
+   panel.querySelectorAll("[data-chart-choice]").forEach(button=>button.onclick=()=>{
+    draft.chartType=button.dataset.chartChoice;
+    panel.querySelectorAll("[data-chart-choice]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+    update();
+   });
    form.oninput=update;
    panel.querySelectorAll("[data-widget-size]").forEach(button=>button.onclick=()=>{draft.size=sizes.find(size=>button.dataset.widgetSize===size.width+"x"+size.height);update();});
    const select=panel.querySelector("[data-saved-bookmark]");
