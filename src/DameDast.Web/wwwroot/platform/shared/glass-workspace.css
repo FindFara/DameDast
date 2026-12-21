@@ -819,3 +819,32 @@ html body[data-product][data-platform-page="workspace"] .product-grid .product-w
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing [data-widget-type="damedast.bookmark"] {
   padding:4px;
 }
+
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget {
+  padding-block-start:32px;
+  padding-block-end:24px;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing :is([data-widget-type="damedast.search"],[data-widget-type="damedast.bookmark"]) {
+  padding:4px;
+}
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-service-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(64px,100%),1fr));
+  gap:6px;
+}
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-service-grid :is(a,button) {
+  min-height:0;
+  height:60px;
+  padding:4px;
+  gap:3px;
+  font-size:10px;
+}
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-links-heading {
+  min-height:24px;
+  margin-bottom:4px;
+}
+html body[data-product][data-platform-page="workspace"] .product-widget .desk-links-heading button {
+  min-height:24px;
+  height:24px;
+  min-width:24px;
+  width:24px;
+}
