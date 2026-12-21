@@ -70,7 +70,7 @@ function calendarMarkup(month, currentDay, system="persian") {
     {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
   const islamic=new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic",
     {month:"long",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
-  const control=(step,mark,label)=>'<button type="button" class="platform-icon" data-desk-month="'+step+'" aria-label="'+esc(label)+'">'+mark+'</button>';
+  const control=(step,mark,label)=>'<button type="button" class="platform-icon" data-desk-month="'+step+'" aria-label="'+esc(label)+'"><span aria-hidden="true" dir="ltr">'+mark+'</span></button>';
   const currentMonth=gregorian ? gregorianMonth(currentDay) : monthOf(currentDay);
   return '<div class="desk-calendar-heading">'+control(-1,rtl ? "›" : "‹",bilingual("Previous month","ماه قبل"))+'<strong>'+esc(title)+'</strong>'+control(1,rtl ? "‹" : "›",bilingual("Next month","ماه بعد"))+'</div>'+
     '<p class="desk-calendar-secondary">'+esc(otherMonth)+' · '+esc(islamic)+'</p>'+

@@ -14,6 +14,7 @@ test("both calendars hide Today in the current month and remove external footer 
   assert.equal(document.querySelector('[data-desk-month="today"]'),null);
   assert.equal(document.querySelector(".desk-calendar-links,a,hr,[data-desk-action='convert-date']"),null);
   assert.equal(document.querySelector('[data-desk-month="-1"]').textContent,"›");
+  assert.equal(document.querySelector('[data-desk-month="-1"] span').dir,"ltr");
   assert.equal(document.querySelector('[data-desk-month="1"]').textContent,"‹");
   shiftDeskCalendar(document.querySelector('[data-desk-month="-1"]'));
   assert.notEqual(calendar.dataset.deskCalendar,month);
