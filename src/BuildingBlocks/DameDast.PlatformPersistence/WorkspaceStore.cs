@@ -61,10 +61,10 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
     private static Task<WorkspaceRow?> Read(TContext db, string userId, CancellationToken ct) =>
         db.Workspaces.AsNoTracking().Include(x => x.Widgets).SingleOrDefaultAsync(x => x.UserId == userId, ct);
 
-    private static WorkspaceLayout ToLayout(WorkspaceRow row) => new(row.Id, row.Revision, row.Widgets
+    private WorkspaceLayout ToLayout(WorkspaceRow row) => new(row.Id, row.Revision, registry.Fit(ModuleKey, row.Widgets
         .OrderBy(x => x.PositionY).ThenBy(x => x.PositionX)
         .Select(x => new WidgetPlacement(x.Id, x.WidgetKey, x.PositionX, x.PositionY, x.Width, x.Height,
-            x.ConfigurationJson is null ? null : JsonSerializer.Deserialize<JsonElement>(x.ConfigurationJson))).ToArray());
+            x.ConfigurationJson is null ? null : JsonSerializer.Deserialize<JsonElement>(x.ConfigurationJson))).ToArray()));
 
     private static WidgetRow ToRow(Guid workspaceId, WidgetPlacement item, DateTimeOffset created, DateTimeOffset now) =>
         new() { Id = item.Id, WorkspaceId = workspaceId, WidgetKey = item.WidgetKey, PositionX = item.PositionX,

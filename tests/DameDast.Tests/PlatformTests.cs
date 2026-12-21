@@ -16,6 +16,20 @@ namespace DameDast.Tests;
 public sealed class PlatformTests
 {
     [Fact]
+    public void FixedBoardHas150CellsAndPreservesUnplacedLegacyItems()
+    {
+        var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
+        var tiles = Enumerable.Range(0,150).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%15,i/15,1,1,null)).ToArray();
+        registry.Validate("damedast",tiles);
+        Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionY=10}]));
+        var old = tiles[0] with {PositionX=100,PositionY=100};
+        var fitted = registry.Fit("damedast",tiles.Append(old with {Id=Guid.NewGuid()}).ToArray());
+        Assert.Equal(151,fitted.Count);
+        Assert.Equal(-1,fitted[^1].PositionX);
+        Assert.Equal(old.Configuration,fitted[^1].Configuration);
+    }
+
+    [Fact]
     public void EngineRejectsForeignWidgetsOverlapsAndInvalidSettings()
     {
         var registry = new WidgetRegistry([

@@ -1,32 +1,33 @@
 import { escapeHtml as esc } from "../../finance.js";
 import { t } from "../../i18n.js";
-import { accepts, columns, firstPosition } from "./layout.js";
+import { accepts, columns, maxRows, firstPosition } from "./layout.js";
 import { bilingual, platformText } from "./text.js";
 
-const resizableWidgets = new Set(["damedast.prices", "sarosamoon.notes", "sarosamoon.tasks"]);
+
 
 export class WorkspaceGrid {
-  constructor({ save, reset, render, icon, error }) {
-    Object.assign(this, { save, reset, render, icon, error });
+  constructor({ save, reset, render, icon, error, bookmarks }) {
+    Object.assign(this, { save, reset, render, icon, error, bookmarks });
   }
 
   markup(layout, definitions, contents, controls = "") {
     if (!layout) return `<section class="workspace-skeleton" aria-busy="true" aria-label="${bilingual("Loading workspace", "در حال بارگیری میز کار")}"><i></i><i></i><i></i></section>`;
     const edit = this.editing === true;
-    const widgets = [...layout.widgets].sort((a, b) => a.positionY - b.positionY || a.positionX - b.positionX);
+    const unplaced = layout.widgets.filter(item=>item.positionX<0 || item.positionY<0);
+    const widgets = layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).sort((a, b) => a.positionY - b.positionY || a.positionX - b.positionX);
     return `<section class="product-workspace">${edit || controls ? `<div class="workspace-toolbar">
       ${controls}
       <button class="platform-button" data-grid="edit" aria-pressed="${edit}">${edit ? t("Done") : bilingual("Edit layout", "ویرایش چیدمان")}</button>
       ${edit ? `<button class="platform-button platform-action" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button>
         <button class="platform-button" data-grid="reset">${bilingual("Reset layout", "بازنشانی چیدمان")}</button>` : ""}
       </div>` : ""}
-      ${!widgets.length ? `<section class="platform-card platform-empty"><p>${bilingual("Your workspace is empty.", "میز کار شما خالی است.")}</p><button class="platform-button" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button></section>` : ""}
+      ${edit && unplaced.length ? `<button class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items", "آیتم‌های خارج از چیدمان")} (${unplaced.length})</button>` : ""}
       <div class="product-grid ${edit ? "is-editing" : ""}">${widgets.map(item => {
         const definition = definitions.find(type => type.key === item.widgetKey);
         if (!definition) return "";
         const title = esc(item.configuration?.title || platformText(definition.displayName));
-        const resizable = resizableWidgets.has(item.widgetKey);
-        const frameless = ["damedast.search", "damedast.calendar", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
+        const resizable = true;
+        const frameless = ["damedast.bookmark", "damedast.search", "damedast.calendar", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
         return `<article class="platform-card product-widget ${resizable ? "widget-can-resize" : "widget-auto-sized"} ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
           ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
           ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
@@ -47,6 +48,7 @@ export class WorkspaceGrid {
       const item = layout.widgets.find(widget => widget.id === button.closest("[data-instance]")?.dataset.instance);
       const definition = item && definitions.find(type => type.key === item.widgetKey);
       if (button.dataset.grid === "edit") { this.editing = !this.editing; this.render(); }
+      if (button.dataset.grid === "unplaced") this.unplacedDialog(layout, definitions);
       if (button.dataset.grid === "add") this.addDialog(layout, definitions);
       if (button.dataset.grid === "reset") this.resetDialog();
       if (button.dataset.grid === "settings")
@@ -75,15 +77,17 @@ export class WorkspaceGrid {
       const key = event.target.closest("[data-widget-key]")?.dataset.widgetKey;
       if (!key) return;
       const item = firstPosition(layout.widgets, definitions.find(definition => definition.key === key));
-      if (!item || layout.widgets.length >= 64) { this.error(new Error(bilingual("No room for another widget.", "فضایی برای افزودن ویجت باقی نمانده است."))); return; }
+      if (!item || layout.widgets.length >= 150) { this.error(new Error(bilingual("No room for another widget.", "فضایی برای افزودن ویجت باقی نمانده است."))); return; }
+      if (key === "damedast.bookmark") { dialog.close(); this.settingsDialog(layout,item,definitions.find(type=>type.key===key),true); return; }
       void this.commit(dialog, [...layout.widgets, item]);
     };
   }
 
-  settingsDialog(layout, item, definition) {
+  settingsDialog(layout, item, definition, adding = false) {
     if (!item || !definition) return;
     const dialog = this.dialog(bilingual("Widget settings", "تنظیمات ویجت"), `<form class="workspace-settings">
       <label>${t("Title")}<input name="title" maxlength="80" value="${esc(item.configuration?.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
+${item.widgetKey === "damedast.bookmark" ? `<label>${bilingual("Website address","آدرس سایت")}<input name="url" type="url" maxlength="2000" dir="ltr" required value="${esc(item.configuration?.url || "")}"></label><select data-saved-bookmark aria-label="${bilingual("Saved bookmarks","بوکمارک‌های ذخیره‌شده")}"><option value="">${bilingual("Choose saved bookmark","انتخاب بوکمارک ذخیره‌شده")}</option>${(this.bookmarks?.() || []).map((record,index)=>`<option value="${index}">${esc(record.data.title)}</option>`).join("")}</select>` : ""}
       <div class="workspace-toolbar"><button class="platform-button platform-action">${t("Save")}</button>
       <button type="button" class="platform-button" data-remove-widget>${t("Delete")}</button></div></form>`);
     dialog.querySelector(".workspace-settings").onsubmit = event => {
@@ -91,13 +95,39 @@ export class WorkspaceGrid {
       const fields = new FormData(event.currentTarget);
       const title = fields.get("title").trim();
       const configuration = { ...item.configuration };
+      if (item.widgetKey === "damedast.bookmark") {
+        try { const url=new URL(fields.get("url")); if(!["https:","http:"].includes(url.protocol) || url.username || url.password) return; configuration.url=url.href; } catch { return; }
+      }
       if (title) configuration.title = title;
       else delete configuration.title;
       const candidate = { ...item, configuration: Object.keys(configuration).length ? configuration : null };
       if (!accepts(layout.widgets, candidate, definition)) { this.overlapError(); return; }
-      void this.commit(dialog, layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
+      void this.commit(dialog, adding ? [...layout.widgets,candidate] : layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
+    };
+    const saved=dialog.querySelector("[data-saved-bookmark]");
+    if(saved) saved.onchange=()=>{
+      const record=this.bookmarks?.()[Number(saved.value)];
+      if(saved.value && record) {
+        dialog.querySelector('[name="title"]').value=record.data.title.slice(0,80);
+        dialog.querySelector('[name="url"]').value=record.data.url;
+      }
     };
     dialog.querySelector("[data-remove-widget]").onclick = () => this.commit(dialog, layout.widgets.filter(widget => widget.id !== item.id));
+  }
+
+  unplacedDialog(layout, definitions) {
+    const dialog=this.dialog(bilingual("Unplaced items","آیتم‌های خارج از چیدمان"),
+      '<div class="widget-library">'+layout.widgets.filter(item=>item.positionX<0).map(item=>
+        '<button class="platform-button" data-restore-instance="'+item.id+'">'+esc(item.configuration?.title || platformText(definitions.find(type=>type.key===item.widgetKey)?.displayName || item.widgetKey))+'</button>').join("")+'</div>');
+    dialog.onclick=event=>{
+      const id=event.target.closest("[data-restore-instance]")?.dataset.restoreInstance;
+      if(!id) return;
+      const item=layout.widgets.find(item=>item.id===id);
+      const definition=definitions.find(type=>type.key===item.widgetKey);
+      const next=firstPosition(layout.widgets,{...definition,defaultSize:{width:item.width,height:item.height}},id);
+      if(!next) { this.overlapError(); return; }
+      void this.commit(dialog,layout.widgets.map(old=>old.id===id ? {...item,positionX:next.positionX,positionY:next.positionY} : old));
+    };
   }
 
   resetDialog() {
@@ -129,7 +159,7 @@ export class WorkspaceGrid {
       width:axis === "height" ? item.width : clamp(item.width+dx,definition.minimumSize.width,
         Math.min(definition.maximumSize.width,columns-item.positionX)),
       height:axis === "width" ? item.height : clamp(item.height+dy,definition.minimumSize.height,
-        Math.min(definition.maximumSize.height,256-item.positionY))
+        Math.min(definition.maximumSize.height,maxRows-item.positionY))
     };
   }
 
@@ -139,13 +169,12 @@ export class WorkspaceGrid {
     const item = layout.widgets.find(widget=>widget.id===grip.closest("[data-instance]").dataset.instance);
     const definition = definitions.find(type=>type.key===item.widgetKey);
     const resize = grip.dataset.grid === "resize";
-    if (resize && !resizableWidgets.has(item.widgetKey)) return;
     event.preventDefault();
     event.stopPropagation();
     const rtl = getComputedStyle(grip).direction === "rtl" ? -1 : 1;
     const dx = (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0)*rtl;
     const dy = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    const mobile = matchMedia("(max-width:899px)").matches;
+    const mobile = false;
     const next = resize ? this.resizeCandidate(item,definition,dx,dy,mobile ? "height" : grip.dataset.resizeAxis)
       : {...item,positionX:item.positionX+dx,positionY:item.positionY+dy};
     if (!accepts(layout.widgets,next,definition)) { this.overlapError(); return; }
@@ -178,8 +207,6 @@ export class WorkspaceGrid {
     const x = offsets(style.gridTemplateColumns.split(/\s+/).map(Number.parseFloat),parseFloat(style.columnGap)||0);
     const rowGap = parseFloat(style.rowGap)||0;
     const y = offsets(style.gridTemplateRows.split(/\s+/).map(Number.parseFloat),rowGap);
-    // Empty rows beyond the rendered grid retain the base row size.
-    while (y.length<=256) y.push(y.at(-1)+84+rowGap);
     const nearest = (tracks,value) => tracks.reduce((best,offset,index)=>
       Math.abs(offset-value)<Math.abs(tracks[best]-value) ? index : best,0);
     const direction = style.direction === "rtl" ? -1 : 1;

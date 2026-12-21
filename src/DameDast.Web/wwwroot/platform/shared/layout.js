@@ -1,8 +1,8 @@
-export const columns = 12;
-const maxRows = 256;
+export const columns = 15;
+export const maxRows = 10;
 
 export function overlaps(a, b) {
-  return a.positionX < b.positionX + b.width && a.positionX + a.width > b.positionX &&
+  return a.positionX >= 0 && a.positionY >= 0 && b.positionX >= 0 && b.positionY >= 0 && a.positionX < b.positionX + b.width && a.positionX + a.width > b.positionX &&
     a.positionY < b.positionY + b.height && a.positionY + a.height > b.positionY;
 }
 
@@ -26,3 +26,17 @@ export function firstPosition(items, definition, id = crypto.randomUUID()) {
 }
 
 export const instantiate = defaults => defaults.map(item => ({ ...item, id: crypto.randomUUID(), configuration: null }));
+
+export function fitLayout(items, definitions) {
+  const result=[];
+  for(const old of items) {
+    const definition=definitions.find(type=>type.key===old.widgetKey);
+    if(!definition) { result.push(old); continue; }
+    const candidate={...old,width:Math.min(columns,definition.maximumSize.width,Math.max(definition.minimumSize.width,old.width)),
+      height:Math.min(maxRows,definition.maximumSize.height,Math.max(definition.minimumSize.height,old.height))};
+    if(accepts(result,candidate,definition)) { result.push(candidate); continue; }
+    const placed=firstPosition(result,{...definition,defaultSize:{width:candidate.width,height:candidate.height}},old.id);
+    result.push({...candidate,positionX:placed?.positionX ?? -1,positionY:placed?.positionY ?? -1});
+  }
+  return result;
+}

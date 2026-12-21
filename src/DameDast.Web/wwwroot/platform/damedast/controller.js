@@ -18,7 +18,7 @@ export class DeskController {
     const state = this.state(item.id);
     const order = read(this.key("bookmark-order"), []);
     const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-    return { ...c, widgetId: item.id, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
+    return { ...c, widgetId: item.id, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
       priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }
   attach(root, c) {

@@ -15,7 +15,7 @@ test("layout keeps stable instance IDs and prevents overlaps or going outside th
   assert.notEqual(first.id, second.id);
   assert.equal(second.positionX, 4);
   assert.equal(accepts([first], { ...second, positionX: 3 }, definition), false);
-  assert.equal(accepts([first], { ...second, width: 10 }, definition), false);
+  assert.equal(accepts([first], { ...second, width: 12 }, definition), false);
   assert.equal(accepts([first], { ...second, positionY: 256 }, definition), false);
 });
 
@@ -30,4 +30,17 @@ test("DastPor transfers preserve total balance with exact integer arithmetic", (
   assert.equal(cashForAccount(cash, rows), 474_999_999_992n);
   assert.equal(cashForAccount(bank, rows), 525_000_000_016n);
   assert.equal(cashForAccount(cash, rows) + cashForAccount(bank, rows), 1_000_000_000_008n);
+});
+
+test("fixed desktop board has 150 cells and never spills beyond row ten", () => {
+  const tile={key:"damedast.bookmark",defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:15,height:10}};
+  const items=[];
+  for(let n=0;n<150;n++) {
+    const item=firstPosition(items,tile,String(n));
+    assert.ok(item);
+    items.push(item);
+  }
+  assert.equal(firstPosition(items,tile),null);
+  assert.equal(items.at(-1).positionX,14);
+  assert.equal(items.at(-1).positionY,9);
 });

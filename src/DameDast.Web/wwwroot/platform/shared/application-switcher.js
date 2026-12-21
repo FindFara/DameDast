@@ -3,8 +3,13 @@ import { t } from "../../i18n.js";
 import { bilingual, productDescription, productName } from "./text.js";
 
 const deskKey = "damedast";
+const railPaths = {"workbench":"<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"2\"/><rect x=\"14\" y=\"11\" width=\"7\" height=\"10\" rx=\"2.5\"/><rect x=\"3\" y=\"14\" width=\"8\" height=\"7\" rx=\"2.5\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/><circle cx=\"12\" cy=\"12\" r=\"10\" opacity=\".12\" fill=\"currentColor\" stroke=\"none\"/>","edit":"<path d=\"m6 15 9-9 3 3-9 9-4 1z\"/><path d=\"m14 7 3 3M5 21h14\"/>","settings":"<path d=\"m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z\" fill=\"currentColor\" opacity=\".12\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1v3m0 16v3M1 12h3m16 0h3\"/>","sync":"<path d=\"M6 17a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5 5 0 0 1 1 10\"/><path d=\"m8 13 3 3 5-6\" stroke-width=\"2.4\"/>","profile":"<circle cx=\"12\" cy=\"8\" r=\"4\" fill=\"currentColor\" opacity=\".18\" stroke=\"none\"/><circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21c0-5 3-8 8-8s8 3 8 8\"/>"};
+const railIcon = (key, fallback) => railPaths[key] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${railPaths[key]}</svg>` : fallback(key);
+
 
 export function workspaceMenu(applications, selected, current, page, icon, avatar = false) {
+  const baseIcon = icon;
+  icon = key => railIcon(key,baseIcon);
   const links = applications.filter(({ definition, enabled }) => enabled &&
     (definition.key === deskKey || selected.includes(definition.key)));
   const renderLink = ({ definition }) => {
@@ -14,9 +19,9 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
       ${icon(definition.key === deskKey ? "workbench" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
-    ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/logo.png" width="32" height="32" alt=""></a>
+    ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/demdast-mark.svg" width="32" height="32" alt=""></a>
 ` : ""}
-    ${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
+    <div class="workspace-menu-primary">${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
     <div class="workspace-menu-modules">
       ${links.filter(({ definition }) => definition.key !== deskKey).map(renderLink).join("")}
       <button type="button" class="workspace-menu-action" data-platform="applications">${icon("plus")}<span>${bilingual("Add module", "افزودن ماژول")}</span></button>
@@ -25,7 +30,7 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
       const definition = applications.find(app => app.definition.key === current)?.definition;
       return definition?.pages[0] ? `<a href="${definition.route}#${definition.pages[0]}">${icon("arrow")}<span>${bilingual("Open product", "باز کردن محصول")}</span></a>` : "";
     })() : ""}
-    <div class="workspace-menu-utilities">
+    </div><div class="workspace-menu-utilities">
       ${avatar ? `<button type="button" class="workspace-menu-action" data-platform="edit-layout">${icon("edit")}<span>${bilingual("Edit layout", "ویرایش چیدمان")}</span></button>` : ""}
       <button type="button" class="workspace-menu-action" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${icon("settings")}<span>${t("Settings")}</span></button>
     </div>

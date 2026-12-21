@@ -140,6 +140,12 @@ function pricesMarkup(c) {
 }
 export function deskWidgets(key, c) {
   switch (key) {
+    case "bookmark": {
+      const item=c.widgetConfiguration || {};
+      const href=bookmarkUrl(item.url);
+      const title=item.title || bilingual("Bookmark","بوکمارک");
+      return href ? `<a class="workspace-bookmark" href="${esc(href)}" title="${esc(title)}" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">${esc(Array.from(title)[0] || "↗")}</i><span>${esc(title)}</span></a>` : "";
+    }
     case "calculator": return toolMarkup(c,{id:c.widgetId,type:"calculator"});
     case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
     case "stopwatch": return workoutTimerPage({embedded:true});

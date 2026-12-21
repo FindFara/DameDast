@@ -5,25 +5,27 @@ namespace DameDast.Modules.Workspace;
 public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
     public override IReadOnlyList<string> DefaultWidgets =>
-        Defaults("prices", "search", "clock", "quick-links", "calendar", "tools", "banking", "translator", "games");
+        Defaults("prices", "search", "clock", "calendar", "tools", "banking", "translator", "games");
 
     public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
         new Dictionary<string, (int X, int Y)>
         {
             ["damedast.prices"] = (0, 0), ["damedast.search"] = (3, 0),
-            ["damedast.clock"] = (9, 0), ["damedast.quick-links"] = (3, 1),
-            ["damedast.calendar"] = (9, 3), ["damedast.tools"] = (3, 3),
+            ["damedast.clock"] = (12, 0), ["damedast.quick-links"] = (3, 1),
+            ["damedast.calendar"] = (12, 3), ["damedast.tools"] = (3, 3),
             ["damedast.banking"] = (3, 6), ["damedast.translator"] = (0, 6),
             ["damedast.games"] = (3, 8)
         };
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
+        Define("bookmark", "Bookmark", "Website shortcut", "bookmarks", width: 1, height: 1) with
+            { MinimumSize = new(1,1), ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["url"]="url" } },
         Define("calculator", "Calculator", "Calculator", "calculator", width: 4, height: 4),
         Define("key-generator", "Random key", "Random key", "key", width: 4, height: 3),
         Define("stopwatch", "Stopwatch & timer", "Stopwatch & timer", "clock", width: 6, height: 4),
         Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
-        Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 4),
+        Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 3),
         Define("quick-links", "Quick links", "Quick links", "bookmarks", width: 6),
         Define("bookmarks", "Bookmarks", "Bookmarks", "bookmarks", width: 6),
         Define("search", "Search", "Search with Google", "search", width: 6, height: 1) with

@@ -7,7 +7,7 @@ import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
-import { accepts, firstPosition, instantiate } from "./layout.js";
+import { accepts, firstPosition, instantiate, fitLayout } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
@@ -58,8 +58,8 @@ function importGuestLayout(app, records) {
     const candidate = { id: widget.id, widgetKey: definition.key, width, height, configuration,
       positionX: clamp(widget.x, 0, 12 - width), positionY: clamp(widget.y, 0, 256 - height) };
     const placement = accepts(items, candidate, definition) ? candidate : firstPosition(items, definition, widget.id);
-    if (placement) items.push({ ...placement, configuration });
-    if (items.length >= 64) break;
+    items.push({ ...(placement || {...candidate,positionX:-1,positionY:-1}), configuration });
+    if (items.length >= 150) break;
   }
   return items.length ? items : instantiate(app.defaults);
 }
@@ -75,6 +75,7 @@ export class ProductPlatform {
     this.routines = new Routines(this);
     this.revealed = false;
     this.grid = new WorkspaceGrid({
+      bookmarks: () => this.desk?.current?.records?.filter(record=>record.kind==="bookmark" && !record.deleted) || [],
       icon: callbacks.icon, error: callbacks.error, render: callbacks.render,
       save: items => this.replace(items), reset: () => this.replace(null)
     });
@@ -261,10 +262,13 @@ export class ProductPlatform {
     await Promise.resolve();
     try {
       const cached = read(localKey, null);
-      const layout = this.authenticated ? await this.request(`/${app.definition.key}/workspace`) : cached || {
+      let layout = this.authenticated ? await this.request(`/${app.definition.key}/workspace`) : cached || {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
+      const fitted=fitLayout(layout.widgets,app.widgets);
+      if(JSON.stringify(fitted)!==JSON.stringify(layout.widgets) && !read(localKey+":before-fixed-grid",null)) write(localKey+":before-fixed-grid",layout);
+      layout={...layout,widgets:fitted};
       this.workspaces.set(localKey, layout);
       write(localKey, layout);
     } catch {
@@ -290,6 +294,7 @@ export class ProductPlatform {
         ? await this.request(items === null ? `${path}/reset` : path, items === null ? "POST" : "PUT",
           items === null ? { revision: current.revision } : { revision: current.revision, widgets: items })
         : { ...current, revision: current.revision + 1, widgets: items || instantiate(app.defaults) };
+      layout.widgets=fitLayout(layout.widgets,app.widgets);
       this.workspaces.set(key, layout);
       write(key, layout);
       this.callbacks.render();

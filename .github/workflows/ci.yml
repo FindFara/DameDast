@@ -101,8 +101,5 @@ jobs:
       - name: Run workspace browser suites
         run: |
           status=0
-          npm run test:glass || status=1
-          npm run test:platform || status=1
-          node tests/e2e/mobile-workspace.mjs || status=1
-          node tests/e2e/widget-sizing.mjs || status=1
+          node tests/e2e/fixed-workspace.mjs || status=1
           exit "$status"
