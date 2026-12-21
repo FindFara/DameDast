@@ -5,4 +5,8 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(CI)' != 'true' and '$(ContinuousIntegrationBuild)' != 'true'">
+    <!-- Local network failures must not block cached-package builds; CI and vulnerability findings remain strict. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1905</WarningsNotAsErrors>
+  </PropertyGroup>
 </Project>
