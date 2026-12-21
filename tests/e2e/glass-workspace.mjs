@@ -64,7 +64,13 @@ try {
         const actions = [...menu.querySelectorAll("a,button")];
         return {
           top:box.top,height:box.height,bottom:innerHeight-box.bottom,
-          scrolls:[rail,menu].some(node=>node.scrollHeight>node.clientHeight+1 || node.scrollWidth>node.clientWidth+1),
+          scrolls:[rail,menu].some(node=>{
+            const css=getComputedStyle(node);
+            node.scrollTop=100;
+            node.scrollLeft=100;
+            return ["auto","scroll"].includes(css.overflowX) || ["auto","scroll"].includes(css.overflowY) ||
+              node.scrollTop!==0 || node.scrollLeft!==0;
+          }),
           clipped:actions.some(node=>{
             const item=node.getBoundingClientRect();
             return item.height<1 || item.top<box.top || item.bottom>box.bottom ||
