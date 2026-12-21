@@ -25,14 +25,26 @@ try {
   assert.equal(await page.locator(".product-grid>button").count(),0);
  };
  const edit=async()=>{
-  const button=page.viewportSize().width>=900 ? page.locator('.workspace-dashboard-nav [data-platform="edit-layout"]') : page.locator('#mobile-navigation [data-platform="edit-layout"]');
+  const button=page.locator('.workspace-dock [data-platform="edit-layout"]');
   await button.click();await page.locator(".workspace-editbar").waitFor();
  };
  const done=async()=>{await page.locator('.workspace-editbar [data-grid="edit"]').click();await page.locator(".workspace-editbar").waitFor({state:"hidden"});};
  const screenshot=async tag=>{if(process.env.DAMEDAST_CI_SCREENSHOTS)console.log(tag+":"+(await page.screenshot({type:"jpeg",quality:45})).toString("base64"));};
  for(const size of [{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
-  await page.setViewportSize(size);await geometry();await edit();await geometry();
-  assert.equal(await page.locator(".workspace-dashboard-nav").isVisible(),false);
+  await page.setViewportSize(size);await geometry();
+  const dock=await page.locator(".workspace-dock").evaluate(nav=>{
+   const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect();
+   return {centered:Math.abs(box.left+box.width/2-innerWidth/2)<1,fits:box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight-8,
+    noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:board.bottom<=box.top,
+    actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44 && b.height>=44;})};
+  });
+  assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
+  assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),5);
+  assert.equal(await page.locator(".workspace-dashboard-nav").count(),0);
+  if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
+  if(size.width===390)await screenshot("WORKSPACE_DOCK_MOBILE");
+  await edit();await geometry();
+  assert.equal(await page.locator(".workspace-dock-shell").isVisible(),false);
   assert.equal(await page.locator("#mobile-navigation").isVisible(),false);
   assert.equal(await page.locator('[data-grid="resize"],[data-grid="settings"],[data-grid="move"]').count(),0);
   assert.equal(await page.locator('.is-editing .product-widget-content:not([inert])').count(),0);
@@ -41,6 +53,30 @@ try {
   await done();
  }
  await page.setViewportSize({width:1440,height:900});
+ const dockModules=page.locator('.workspace-dock [data-platform="applications"]');
+ await dockModules.click();
+ const modules=page.locator("#platform-dialog.workspace-module-dialog");
+ await modules.waitFor();
+ for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
+  assert.equal(await modules.locator('[data-module-open="'+key+'"]').count(),1);
+ }
+ await screenshot("WORKSPACE_MODULES");
+ const addFinance=modules.locator('[data-application="dastpor"]');
+ const financeWasAdded=await addFinance.getAttribute("aria-pressed")==="true";
+ if(!financeWasAdded){await addFinance.click();await modules.waitFor({state:"hidden"});await dockModules.click();}
+ await modules.locator('[data-module-open="dastpor"]').click();
+ await page.locator('body[data-product="dastpor"]').waitFor();await page.locator(".product-widget").first().waitFor();
+ assert.equal(await page.locator(".workspace-dock .is-active").count(),1);
+ assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current]').count(),0);
+ await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
+ await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
+ assert.equal(await page.locator('.workspace-dock [data-workspace-product="damedast"][aria-current="page"]').count(),1);
+ // The Widgets dock action opens the picker without entering edit mode.
+ await page.locator('.workspace-dock [data-platform="add-widget"]').click();
+ await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
+ assert.equal(await page.locator(".workspace-editbar").count(),0);
+ await page.keyboard.press("Escape");
+ await page.locator("#platform-dialog").waitFor({state:"hidden"});
  const calendar=page.locator('.product-grid [data-widget-type="damedast.calendar"]');
  assert.equal(await calendar.locator('[data-desk-month="today"]').count(),0);
  assert.equal(await calendar.locator(".desk-calendar-links,a,hr").count(),0);
@@ -106,7 +142,7 @@ try {
  assert.deepEqual(await page.locator(".product-grid [data-instance]").evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>[el.dataset.instance,el.getAttribute("style")]))),originalStyles);
  await second.locator('[data-grid="remove"]').click();await second.waitFor({state:"detached"});
  await done();
- await page.locator('.workspace-dashboard-nav [data-platform="settings"]').first().click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
+ await page.locator('.workspace-dock [data-platform="settings"]').first().click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
  await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
  // Verify both themes use the new neutral palette and rounded cards.
  for(const theme of ["light","dark"]) {

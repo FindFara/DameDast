@@ -4,6 +4,11 @@ import { bilingual, productDescription, productName } from "./text.js";
 
 const deskKey = "damedast";
 const railPaths = {"workbench":"<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"2\"/><rect x=\"14\" y=\"11\" width=\"7\" height=\"10\" rx=\"2.5\"/><rect x=\"3\" y=\"14\" width=\"8\" height=\"7\" rx=\"2.5\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/><circle cx=\"12\" cy=\"12\" r=\"10\" opacity=\".12\" fill=\"currentColor\" stroke=\"none\"/>","edit":"<path d=\"m6 15 9-9 3 3-9 9-4 1z\"/><path d=\"m14 7 3 3M5 21h14\"/>","settings":"<path d=\"m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z\" fill=\"currentColor\" opacity=\".12\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1v3m0 16v3M1 12h3m16 0h3\"/>","sync":"<path d=\"M6 17a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5 5 0 0 1 1 10\"/><path d=\"m8 13 3 3 5-6\" stroke-width=\"2.4\"/>","profile":"<circle cx=\"12\" cy=\"8\" r=\"4\" fill=\"currentColor\" opacity=\".18\" stroke=\"none\"/><circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21c0-5 3-8 8-8s8 3 8 8\"/>"};
+Object.assign(railPaths,{
+ "home":'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ "widgets":'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
+ "appearance":'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2A4 4 0 0 0 21 10c0-4-4-7-9-7z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.5" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="7.5" cy="15" r="1"/>'
+});
 const railIcon = (key, fallback) => railPaths[key] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${railPaths[key]}</svg>` : fallback(key);
 
 
@@ -87,23 +92,58 @@ export function switcherMarkup(menu, icon) {
   </details>`;
 }
 
-export function openApplications(dialog, applications, selected, icon, change) {
-  const modules = applications.filter(({ definition }) => definition.key !== deskKey);
-  dialog.innerHTML = `<header><h2>${bilingual("Workspace modules", "ماژول‌های فضای کار")}</h2><form method="dialog"><button class="platform-button">${t("Close")}</button></form></header>
-    <ul class="application-manager">${modules.map(({ definition }) => {
-      const added = selected.includes(definition.key);
-      return `<li>${icon(definition.icon)}
-      <div><strong>${esc(productName(definition))}</strong><p>${esc(productDescription(definition))}</p></div>
-      <button type="button" class="platform-button" data-application="${definition.key}" aria-pressed="${added}">${added ? bilingual("Remove from menu", "برداشتن از منو") : bilingual("Add workspace", "افزودن به منو")}</button>
-    </li>`;
-    }).join("")}</ul>`;
-  dialog.onclick = async event => {
-    const button = event.target.closest("[data-application]");
-    if (!button) return;
-    button.disabled = true;
-    try {
-      if (await change(button.dataset.application, button.getAttribute("aria-pressed") !== "true")) dialog.close();
-    } finally { button.disabled = false; }
-  };
-  if (!dialog.open) dialog.showModal();
+export function openApplications(dialog,applications,selected,icon,change,options={}) {
+ const modules=applications.filter(({definition})=>definition.key!==deskKey);
+ dialog.innerHTML=`<header><h2>${bilingual("Workspace modules","ماژول‌های میز کار")}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>
+  <ul class="workspace-module-list">${modules.map(({definition,enabled})=>{
+   const added=selected.includes(definition.key),current=options.current===definition.key;
+   const page=definition.pages.find(name=>!["workspace","bookmarks","workbench","settings"].includes(name));
+   return `<li class="workspace-module-card" ${current ? 'data-current="true"' : ""} data-module="${esc(definition.key)}">
+    <span class="workspace-module-mark" aria-hidden="true">${icon(definition.icon)}</span>
+    <div class="workspace-module-copy"><a class="workspace-module-title" href="${esc(definition.route)}" data-module-open="${esc(definition.key)}" ${current ? 'aria-current="page"' : ""}>${esc(productName(definition))}</a>
+     <p>${esc(productDescription(definition))}</p>
+     ${page && enabled ? `<a class="workspace-module-page" href="${esc(definition.route)}#${esc(page)}">${bilingual("Open application","ورود به بخش‌های ماژول")} ←</a>` : ""}
+    </div><button type="button" class="platform-button" data-application="${esc(definition.key)}" aria-pressed="${added}">${added ? bilingual("Remove from menu","برداشتن از منو") : bilingual("Add to menu","افزودن به منو")}</button></li>`;
+  }).join("")}</ul>
+  <footer class="workspace-module-footer">
+   ${options.settings ? `<button type="button" class="platform-button" data-module-account>${railIcon("profile",icon)}${bilingual("Account and settings","حساب و تنظیمات")}</button>` : ""}
+   ${options.sync ? `<button type="button" class="platform-button" data-module-sync>${railIcon("sync",icon)}${t("Sync")}</button>` : ""}
+   <span role="status" data-module-status></span>
+  </footer>`;
+ dialog.classList.add("workspace-module-dialog");
+ dialog.addEventListener("close",()=>{
+  dialog.classList.remove("workspace-module-dialog");
+  if(!document.querySelector("dialog[open]"))document.querySelector('.workspace-dock [data-platform="applications"]')?.focus({preventScroll:true});
+ },{once:true});
+ dialog.onclick=async event=>{
+  const button=event.target.closest("[data-application]");
+  if(button) {
+   button.disabled=true;
+   try{if(await change(button.dataset.application,button.getAttribute("aria-pressed")!=="true"))dialog.close();}
+   finally{button.disabled=false;}
+  }
+  if(event.target.closest("[data-module-account]")){dialog.close();options.settings?.();}
+  const sync=event.target.closest("[data-module-sync]");
+  if(sync && !sync.disabled) {
+   sync.disabled=true;
+   try{await options.sync?.();dialog.querySelector("[data-module-status]").textContent=bilingual("Synced","همگام‌سازی شد.");}
+   catch(error){options.error?.(error);}
+   finally{sync.disabled=false;}
+  }
+ };
+ if(!dialog.open)dialog.showModal();
+}
+
+export function workspaceDock(applications,current,icon) {
+ const active=applications.find(app=>app.definition.key===current)?.definition;
+ const mark=(key)=>railIcon(key,icon);
+ const moduleActive=current!==deskKey;
+ return `<nav class="workspace-dock" aria-label="${bilingual("Workspace navigation","منوی میز کار")}">
+  <a href="/" data-workspace-product="${deskKey}" ${moduleActive ? "" : 'aria-current="page"'}>${mark("home")}<span>${bilingual("Workspace","میز کار")}</span></a>
+  <button type="button" data-platform="applications" aria-haspopup="dialog" aria-controls="platform-dialog" ${moduleActive ? 'class="is-active"' : ""} aria-label="${bilingual("Modules","ماژول‌ها")}${moduleActive && active ? " · "+esc(productName(active)) : ""}">${mark(moduleActive && active ? active.icon : "workbench")}<span>${moduleActive && active ? esc(productName(active)) : bilingual("Modules","ماژول‌ها")}</span></button>
+  <span class="workspace-dock-divider" aria-hidden="true"></span>
+  <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
+  <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Edit","ویرایش")}</span></button>
+  <button type="button" data-platform="settings" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
+ </nav>`;
 }
