@@ -806,3 +806,16 @@ html body[data-product][data-platform-page="workspace"] .product-grid .product-w
   width:100%;
   box-sizing:border-box;
 }
+
+/* Grid items must fill their full spanned area, including while editing. */
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget,
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget.widget-can-resize {
+  align-self:stretch !important;
+  justify-self:stretch !important;
+  height:100% !important;
+  max-height:100%;
+  box-sizing:border-box;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing [data-widget-type="damedast.bookmark"] {
+  padding:4px;
+}

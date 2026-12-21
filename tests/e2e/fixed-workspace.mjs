@@ -23,6 +23,29 @@ try {
   assert.equal(geometry.rows,10,JSON.stringify(geometry));
   assert.ok(geometry.fits && geometry.documentFits && geometry.childrenFit,JSON.stringify(geometry));
   assert.equal(await page.locator(".product-grid>button").count(),0);
+  const assertCellSpans=async()=>{
+    const wrong=await page.locator(".product-grid").evaluate(grid=>{
+      const css=getComputedStyle(grid),rows=css.gridTemplateRows.split(/\s+/).map(parseFloat),cols=css.gridTemplateColumns.split(/\s+/).map(parseFloat);
+      const rowGap=parseFloat(css.rowGap),colGap=parseFloat(css.columnGap);
+      return [...grid.querySelectorAll(".product-widget")].flatMap(card=>{
+        const s=card.style,h=Number(s.getPropertyValue("--widget-height")),w=Number(s.getPropertyValue("--widget-width"));
+        const y=Number(s.getPropertyValue("--widget-y")),x=Number(s.getPropertyValue("--widget-x"));
+        const expectedH=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rowGap;
+        const expectedW=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*colGap;
+        const b=card.getBoundingClientRect();
+        return Math.abs(b.height-expectedH)>1 || Math.abs(b.width-expectedW)>1 ? [{type:card.dataset.widgetType,actualH:b.height,expectedH,actualW:b.width,expectedW}] : [];
+      });
+    });
+    assert.deepEqual(wrong,[]);
+  };
+  await assertCellSpans();
+  const edit=size.width>=900 ? page.locator('.workspace-dashboard-nav [data-platform="edit-layout"]') : page.locator('#mobile-navigation [data-platform="edit-layout"]');
+  await edit.click();
+  await assertCellSpans();
+  if(size.width===1440 && process.env.DAMEDAST_CI_SCREENSHOTS)
+    console.log("FIXED_EDIT_SCREENSHOT:"+(await page.screenshot({type:"jpeg",quality:45})).toString("base64"));
+  await edit.click();
+
  }
  await page.setViewportSize({width:1440,height:900});
  const rail=page.locator(".workspace-dashboard-nav");
