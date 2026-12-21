@@ -30,6 +30,37 @@ try {
  };
  const done=async()=>{await page.locator('.workspace-editbar [data-grid="edit"]').click();await page.locator(".workspace-editbar").waitFor({state:"hidden"});};
  const screenshot=async tag=>{if(process.env.DAMEDAST_CI_SCREENSHOTS)console.log(tag+":"+(await page.screenshot({type:"jpeg",quality:45})).toString("base64"));};
+
+ const priceCard=page.locator('.product-grid [data-widget-type="damedast.prices"]');
+ const openCurrencyPicker=async()=>{
+  await priceCard.locator('[data-desk-action="choose-prices"]').click();
+  await page.locator("#platform-dialog.currency-picker-dialog").waitFor();
+ };
+ await openCurrencyPicker();
+ const currencyDialog=page.locator("#platform-dialog.currency-picker-dialog");
+ const currencySearch=currencyDialog.locator("[data-currency-search]");
+ const initialSymbols=await currencyDialog.locator('input[name="symbols"]:checked').evaluateAll(nodes=>nodes.map(el=>el.value));
+ await screenshot("CURRENCY_PICKER_DESKTOP");
+ await currencySearch.fill("Ethereum");
+ assert.equal(await currencyDialog.locator(".currency-picker-tile:visible").count(),1);
+ await currencyDialog.locator('input[value="ETH"]').check();
+ await currencySearch.fill("بیت");
+ assert.equal(await currencyDialog.locator('input[value="BTC"]').isChecked(),true);
+ assert.equal(await currencyDialog.locator(".currency-picker-tile:visible").count(),1);
+ await currencySearch.fill("no-such-currency");
+ assert.equal(await currencyDialog.locator(".currency-picker-empty").isVisible(),true);
+ await currencySearch.fill("");
+ assert.equal(await currencyDialog.locator('input[value="ETH"]').isChecked(),true);
+ const extraSymbols=await currencyDialog.locator('input[name="symbols"]:not(:checked)').evaluateAll(nodes=>nodes.slice(0,3).map(el=>el.value));
+ for(const symbol of extraSymbols)await currencyDialog.locator('input[value="'+symbol+'"]').check();
+ assert.equal(await currencyDialog.locator('input[name="symbols"]:checked').count(),8);
+ assert.equal(await currencyDialog.locator('input[name="symbols"]:not(:checked)').first().isDisabled(),true);
+ for(const symbol of extraSymbols)await currencyDialog.locator('input[value="'+symbol+'"]').uncheck();
+ await currencyDialog.locator('[type="submit"]').click();await currencyDialog.waitFor({state:"hidden"});
+ await page.reload();await priceCard.waitFor();
+ assert.deepEqual(await priceCard.locator("[data-market-symbol]").evaluateAll(nodes=>nodes.map(el=>el.dataset.marketSymbol)),[...initialSymbols,"ETH"]);
+ const meta=await priceCard.locator('[data-market-symbol="ETH"] .desk-market-name small').textContent();
+ assert.match(meta,/اتریوم/);assert.match(meta,/تومان|دلار/);
  for(const size of [{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
   await page.setViewportSize(size);await geometry();
   const dock=await page.locator(".workspace-dock").evaluate(nav=>{
@@ -43,7 +74,14 @@ try {
   assert.equal(await page.locator(".workspace-dashboard-nav").count(),0);
   assert.deepEqual(await page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct)),["damedast","dastpor","sarosamoon","sarzaboon"]);
   if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
-  if(size.width===390)await screenshot("WORKSPACE_DOCK_MOBILE");
+  if(size.width===390) {
+   await screenshot("WORKSPACE_DOCK_MOBILE");
+   await openCurrencyPicker();
+   const tiles=await currencyDialog.locator(".currency-picker-tile:visible").evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return {w:b.width,h:b.height};}));
+   assert.ok(tiles.every(box=>Math.abs(box.w-box.h)<3),JSON.stringify(tiles.slice(0,5)));
+   await screenshot("CURRENCY_PICKER_MOBILE");
+   await page.keyboard.press("Escape");await currencyDialog.waitFor({state:"hidden"});
+  }
   await edit();await geometry();
   assert.equal(await page.locator(".workspace-dock-shell").isVisible(),false);
   assert.equal(await page.locator("#mobile-navigation").isVisible(),false);

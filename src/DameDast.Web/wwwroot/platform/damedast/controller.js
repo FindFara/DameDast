@@ -1,6 +1,6 @@
 import { escapeHtml as esc } from "../../finance.js";
-import { t } from "../../i18n.js";
-import { marketChoices, defaultMarketSymbols, validMarketSymbols } from "../../desk-markets.js";
+import { t, localizedNumber } from "../../i18n.js";
+import { marketChoices, defaultMarketSymbols, validMarketSymbols, marketMark } from "../../desk-markets.js";
 import { instruments } from "../../market-catalog.js";
 import { bilingual } from "../shared/text.js";
 import { openBookmarkDialog, bookmarkUrl } from "./bookmarks.js";
@@ -131,16 +131,50 @@ export class DeskController {
       if (validMarketSymbols(next)) { this.patch(id, { symbols: next }); callbacks.render(); }
       else callbacks.error(new Error(bilingual("Keep at least one price.", "حداقل یک قیمت نگه دار.")));
     }
-    if (action === "choose-prices") {
-      const selected = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-      const dialog = this.platform.grid.dialog(bilingual("Choose prices","انتخاب قیمت‌ها"), `<form class="desk-price-chooser">${marketChoices.map(symbol => `<label><input type="checkbox" name="symbols" value="${esc(symbol)}" ${selected.includes(symbol) ? "checked" : ""}><span>${esc((() => { const item = instruments.find(item => item.symbol === symbol); return item ? bilingual(item.name,item.nameFa) : symbol; })())}</span></label>`).join("")}<p class="bookmark-error" role="alert"></p><button class="platform-button platform-action">${t("Save")}</button></form>`);
-      dialog.querySelector("form.desk-price-chooser").onsubmit = event => {
-        event.preventDefault();
-        const symbols = [...dialog.querySelectorAll('input[name="symbols"]:checked')].map(input => input.value).join(",");
-        if (!validMarketSymbols(symbols)) { dialog.querySelector('[role="alert"]').textContent = bilingual("Choose 1 to 8 prices.","بین ۱ تا ۸ قیمت انتخاب کن."); return; }
-        this.patch(id, { symbols }); dialog.close(); callbacks.render();
-      };
-    }
+
+ if (action === "choose-prices") {
+  const owner=this.scope;
+  const selected=validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
+  const dialog=this.platform.grid.dialog(bilingual("Choose currencies","انتخاب ارزها"),`<form class="desk-price-chooser currency-picker-body">
+   <label class="currency-picker-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" data-currency-search autocomplete="off" placeholder="${bilingual("Search name or symbol","جست‌وجوی نام یا نماد ارز")}" aria-label="${bilingual("Search currencies","جست‌وجوی ارزها")}"></label>
+   <div class="currency-picker-summary"><span data-currency-count role="status"></span><small>${bilingual("Choose up to 8","حداکثر ۸ مورد انتخاب کن")}</small></div>
+   <div class="currency-picker-options">${marketChoices.map(symbol=>{
+    const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
+    return `<label class="currency-picker-tile" data-currency-text="${esc(symbol+" "+item.name+" "+item.nameFa)}">
+     <input type="checkbox" name="symbols" value="${esc(symbol)}" ${selected.includes(symbol) ? "checked" : ""}>
+     <span class="currency-picker-mark">${marketMark(symbol)}</span><strong dir="ltr" lang="en">${esc(symbol)}</strong><small>${esc(item.nameFa)}</small>
+    </label>`;
+   }).join("")}</div>
+   <p class="currency-picker-empty" hidden>${bilingual("No matching currencies","ارزی با این نام پیدا نشد.")}</p>
+   <footer class="currency-picker-footer"><p class="bookmark-error" role="alert"></p><button type="submit" class="platform-button platform-action">${t("Save")}</button></footer>
+  </form>`);
+  dialog.classList.add("widget-manager-dialog","currency-picker-dialog");
+  dialog.addEventListener("close",()=>dialog.classList.remove("widget-manager-dialog","currency-picker-dialog"),{once:true});
+  const form=dialog.querySelector("form.desk-price-chooser"),search=form.querySelector("[data-currency-search]");
+  const normalize=value=>value.toLocaleLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ").replace(/\s+/g," ").trim();
+  const update=()=>{
+   const inputs=[...form.querySelectorAll('input[name="symbols"]')],count=inputs.filter(input=>input.checked).length;
+   form.querySelector("[data-currency-count]").textContent=localizedNumber(count)+" / "+localizedNumber(8)+" "+bilingual("selected","انتخاب‌شده");
+   inputs.forEach(input=>input.disabled=!input.checked && count>=8);
+   const words=normalize(search.value).split(" ").filter(Boolean);
+   let shown=0;
+   for(const tile of form.querySelectorAll("[data-currency-text]")){
+    tile.hidden=!words.every(word=>normalize(tile.dataset.currencyText).includes(word));
+    if(!tile.hidden)shown++;
+   }
+   form.querySelector(".currency-picker-empty").hidden=shown>0;
+  };
+  search.oninput=update;form.onchange=update;
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(this.scope!==owner){dialog.close();return;}
+   const symbols=[...form.querySelectorAll('input[name="symbols"]:checked')].map(input=>input.value).join(",");
+   if(!validMarketSymbols(symbols)){form.querySelector('[role="alert"]').textContent=bilingual("Choose 1 to 8 currencies.","بین ۱ تا ۸ ارز انتخاب کن.");return;}
+   this.patch(id,{symbols});dialog.close();callbacks.render();
+  };
+  update();search.focus();
+ }
+
     if (action === "configure-shortcuts") {
       const group = shortcutGroups[button.dataset.shortcutGroup];
       if (!group) return true;

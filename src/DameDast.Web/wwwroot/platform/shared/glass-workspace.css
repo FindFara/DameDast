@@ -1220,3 +1220,64 @@ html body[data-product][data-platform-page="workspace"] .desk-prices .desk-price
 }
 
 .desk-prices-tools>strong { flex:1;text-align:start;font-size:12px;font-weight:650; }
+
+/* Compact bilingual quote rows: icon/name on the right, price on the left. */
+html body[data-product][data-platform-page="workspace"] .desk-prices { gap:0; }
+html body[data-product][data-platform-page="workspace"] .desk-prices li {
+ direction:rtl;grid-template-columns:minmax(0,1fr) auto;gap:12px;
+ min-height:54px;padding:8px 4px;border:0;border-radius:0;background:transparent;
+}
+html body[data-product][data-platform-page="workspace"] .desk-prices li:nth-child(even) { background:transparent; }
+.desk-market-identity { display:flex;align-items:center;gap:8px;min-width:0; }
+html body[data-product][data-platform-page="workspace"] .desk-market-mark { flex:none;width:26px;height:26px; }
+html body[data-product][data-platform-page="workspace"] .desk-market-mark svg { width:26px;height:26px; }
+html body[data-product][data-platform-page="workspace"] .desk-market-name { display:grid;gap:4px;text-align:right;min-width:0; }
+html body[data-product][data-platform-page="workspace"] .desk-market-name b { font-size:11px;font-weight:650;line-height:1.3;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+html body[data-product][data-platform-page="workspace"] .desk-market-name small { color:var(--platform-muted);font-size:9px;font-weight:400;line-height:1.5;opacity:.72;text-align:right; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value { direction:ltr;justify-items:start;text-align:left;gap:3px; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value strong { font-size:12px;font-weight:600;line-height:1.4; }
+html body[data-product][data-platform-page="workspace"] .desk-price-value [data-trend] { font-size:9px;font-weight:600; }
+
+/* Searchable currency tiles use the same dialog frame as widget management. */
+html body[data-product][data-platform-page="workspace"] #platform-dialog.currency-picker-dialog .currency-picker-body {
+ display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;min-height:0;margin:0;
+}
+.currency-picker-search { display:flex;align-items:center;gap:10px;padding:0 14px;min-height:46px;border:1px solid var(--platform-border);border-radius:14px;background:var(--glass-nested); }
+.currency-picker-search svg { width:20px;height:20px;flex-shrink:0;color:var(--platform-muted); }
+html body[data-product][data-platform-page="workspace"] .currency-picker-search input { width:100%;min-width:0;height:44px;padding:8px 0;border:0;background:transparent !important;box-shadow:none;font:inherit;font-size:13px; }
+.currency-picker-summary { display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--platform-muted);font-size:12px; }
+.currency-picker-summary small { font-size:11px; }
+.currency-picker-options { display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start;gap:12px;overflow:auto;min-height:0;padding:3px;scrollbar-width:thin; }
+html body[data-product][data-platform-page="workspace"] .desk-price-chooser .currency-picker-tile {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative;
+ min-width:0;aspect-ratio:1;box-sizing:border-box;padding:14px 8px;
+ border:1px solid var(--platform-border);border-radius:18px;background:var(--glass-nested);cursor:pointer;text-align:center;
+}
+.currency-picker-tile[hidden] { display:none !important; }
+.currency-picker-tile input[type="checkbox"] { position:absolute;inset-block-start:9px;inset-inline-start:9px;width:15px;height:15px;margin:0;accent-color:#536dfe; }
+.currency-picker-mark { display:grid;place-items:center; }
+.currency-picker-mark svg { width:32px;height:32px;border-radius:50%; }
+.currency-picker-tile strong { max-width:100%;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.currency-picker-tile small { max-width:100%;font-size:10px;color:var(--platform-muted);line-height:1.6;overflow-wrap:anywhere; }
+html body[data-product][data-platform-page="workspace"] .currency-picker-tile:has(input:checked) { border-color:var(--platform-accent);background:var(--widget-brand-fill); }
+.currency-picker-tile:has(input:focus-visible) { outline:2px solid var(--platform-accent);outline-offset:2px; }
+.currency-picker-tile:has(input:disabled) { opacity:.45;cursor:default; }
+.currency-picker-empty { grid-row:3;align-self:start;text-align:center;margin:20px 0;color:var(--platform-muted);font-size:13px; }
+.currency-picker-empty[hidden] { display:none; }
+.currency-picker-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;grid-row:4;padding-top:12px;border-top:1px solid var(--platform-border); }
+.currency-picker-footer p { margin:0;font-size:12px; }
+.currency-picker-footer button { min-width:160px;min-height:44px; }
+@media(max-width:599px) {
+ .currency-picker-options { grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+ html body[data-product][data-platform-page="workspace"] .desk-price-chooser .currency-picker-tile { border-radius:14px;padding:12px 4px;gap:4px; }
+ .currency-picker-mark svg { width:27px;height:27px; }
+ .currency-picker-tile strong { font-size:11px; }
+ .currency-picker-tile small { font-size:9px; }
+ html body[data-product][data-platform-page="workspace"] .currency-picker-search input { font-size:16px; }
+ .currency-picker-footer button { flex:1; }
+}
+
+.currency-picker-body { grid-template-columns:minmax(0,1fr); }
+.currency-picker-options { grid-row:3;grid-column:1; }
+.currency-picker-empty { grid-area:3/1;z-index:1;pointer-events:none; }
+.currency-picker-footer { grid-column:1; }
