@@ -107,6 +107,7 @@ public sealed class WidgetRegistry
                 Width = Math.Clamp(old.Width, definition.MinimumSize.Width, Math.Min(Columns, definition.MaximumSize.Width)),
                 Height = Math.Clamp(old.Height, definition.MinimumSize.Height, Math.Min(MaximumRows, definition.MaximumSize.Height))
             };
+            if (old.PositionX == -1 && old.PositionY == -1) { result.Add(item); continue; }
             bool Open(WidgetPlacement a) => a.PositionX >= 0 && a.PositionY >= 0 &&
                 a.PositionX + a.Width <= Columns && a.PositionY + a.Height <= MaximumRows &&
                 result.Where(b => b.PositionX >= 0 && b.PositionY >= 0).All(b =>

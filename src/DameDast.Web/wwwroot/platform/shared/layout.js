@@ -34,6 +34,7 @@ export function fitLayout(items, definitions) {
     if(!definition) { result.push(old); continue; }
     const candidate={...old,width:Math.min(columns,definition.maximumSize.width,Math.max(definition.minimumSize.width,old.width)),
       height:Math.min(maxRows,definition.maximumSize.height,Math.max(definition.minimumSize.height,old.height))};
+    if(old.positionX===-1 && old.positionY===-1) { result.push(candidate); continue; }
     if(accepts(result,candidate,definition)) { result.push(candidate); continue; }
     const placed=firstPosition(result,{...definition,defaultSize:{width:candidate.width,height:candidate.height}},old.id);
     result.push({...candidate,positionX:placed?.positionX ?? -1,positionY:placed?.positionY ?? -1});

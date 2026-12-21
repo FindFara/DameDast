@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accepts, firstPosition, instantiate } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { accepts, firstPosition, instantiate, fitLayout } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
 const definition = {
@@ -43,4 +43,12 @@ test("fixed desktop board has 150 cells and never spills beyond row ten", () => 
   assert.equal(firstPosition(items,tile),null);
   assert.equal(items.at(-1).positionX,14);
   assert.equal(items.at(-1).positionY,9);
+});
+
+test("unplaced items stay unplaced across reloads without displacing visible cards", () => {
+ const parked={id:"parked",widgetKey:definition.key,positionX:-1,positionY:-1,width:4,height:2,configuration:{title:"keep"}};
+ const visible={id:"visible",widgetKey:definition.key,positionX:0,positionY:0,width:4,height:2,configuration:null};
+ const fitted=fitLayout([parked,visible],[definition]);
+ assert.deepEqual(fitted,[parked,visible]);
+ assert.deepEqual(fitLayout(fitted,[definition]),fitted);
 });
