@@ -66,6 +66,13 @@ try {
  }
  await page.goto(root+"/sarosamoon");await page.locator(".product-widget").first().waitFor();
  const tasks=page.locator('[data-widget-type="sarosamoon.tasks"]');
+ console.log("TASK_GEOMETRY",await tasks.evaluate(card=>{
+   const button=card.querySelector('[data-panel-tab="notes"]'),content=card.querySelector(".product-widget-content");
+   const b=button.getBoundingClientRect();
+   return {card:card.getBoundingClientRect().toJSON(),button:b.toJSON(),content:content.getBoundingClientRect().toJSON(),
+    contentScroll:content.scrollTop,cardStyle:{display:getComputedStyle(card).display,height:getComputedStyle(card).height,overflow:getComputedStyle(card).overflow},
+    hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.outerHTML.slice(0,200)};
+ }));
  await tasks.locator('[data-panel-tab="notes"]').click();
  await tasks.locator("[data-note-draft]").fill("Private draft");
  await tasks.locator('[data-desk-action="notes-privacy"]').click();

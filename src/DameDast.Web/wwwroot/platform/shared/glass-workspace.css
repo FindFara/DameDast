@@ -796,3 +796,13 @@ html body[data-product][data-platform-page="workspace"] .workspace-dashboard-nav
 @media (prefers-reduced-motion:reduce) {
   .workspace-dashboard-nav .workspace-menu svg { transition:none; }
 }
+
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget {
+  container-type:normal;
+}
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget .product-widget-content {
+  height:auto;
+  align-self:stretch;
+  width:100%;
+  box-sizing:border-box;
+}
