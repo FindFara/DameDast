@@ -31,10 +31,10 @@ export function financeSeries(key,c){
  return {labels:values.map((_,i)=>localizedNumber(i+1)),values};
 }
 export function financeChart(key,c){
- if(!c.amountsVisible)return `<p>${bilingual("Amounts hidden","مبالغ پنهان است")}</p>`;
- const series=financeSeries(key,c),sample=c.widgetPreview && !series.values.some(v=>v!==0n);
+ if(!c.amountsVisible && !c.widgetPreview)return `<p>${bilingual("Amounts hidden","مبالغ پنهان است")}</p>`;
+ const series=financeSeries(key,c.widgetPreview && !c.amountsVisible ? {...c,records:[]} : c),sample=c.widgetPreview && !series.values.some(v=>v!==0n);
  let {labels,values}=series;
- if(sample){labels=labels.length?labels:[bilingual("Account 1","حساب ۱"),bilingual("Account 2","حساب ۲"),bilingual("Account 3","حساب ۳")];values=labels.map((_,i)=>BigInt([24,38,31,56,47,63,59,76,68,82,73,95][i%12])*1000000n);}
+ if(sample){labels=labels.length?labels:key==="category-expenses"?[bilingual("Food","خوراک"),bilingual("Transport","رفت‌وآمد"),bilingual("Home","خانه")]:[bilingual("Account 1","حساب ۱"),bilingual("Account 2","حساب ۲"),bilingual("Account 3","حساب ۳")];values=labels.map((_,i)=>BigInt([24,38,31,56,47,63,59,76,68,82,73,95][i%12])*1000000n);}
  if(!values.length)return `<p>${bilingual("No records yet","هنوز داده‌ای ثبت نشده است.")}</p>`;
  const type=chartTypes.includes(c.widgetConfiguration?.chartType)?c.widgetConfiguration.chartType:"bar",abs=v=>v<0n?-v:v,max=values.reduce((m,v)=>abs(v)>m?abs(v):m,1n),scale=v=>Number(v*10000n/max)/10000;
  const neg=values.some(v=>v<0n),base=neg?110:196,amp=neg?82:166,points=values.map((v,i)=>[28+(i+.5)*584/values.length,base-scale(v)*amp]);

@@ -22,3 +22,9 @@ test("all chart types render finite geometry with negatives, and privacy omits d
  assert.match(financeChart("year-income",blank),/finance-chart-sample/);
  assert.doesNotMatch(financeChart("year-income",{...blank,widgetPreview:false}),/finance-chart-sample/);
 });
+
+test("privacy uses only labelled sample data in the picker and never reveals account names",()=>{
+ const html=financeChart("accounts",{today:day(1405,1),widgetPreview:true,amountsVisible:false,records:[{id:"private",kind:"account",data:{name:"Secret account",openingBalance:987654321}}]});
+ assert.match(html,/finance-chart-sample/);assert.match(html,/<svg/);
+ assert.doesNotMatch(html,/Secret account|987654321/);
+});
