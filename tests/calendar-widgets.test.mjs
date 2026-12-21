@@ -51,3 +51,20 @@ test("Gregorian widget uses civil month boundaries, leap years and independent m
  const century=new JSDOM(deskWidgets("gregorian-calendar",{today:"2100-02-28",records:[]})).window.document;
  assert.equal(century.querySelectorAll("time").length,28);
 });
+
+test("Gregorian numerals stay Latin in Persian UI, including headings and after navigation",()=>{
+ setLanguage("fa");
+ const document=new JSDOM(deskWidgets("gregorian-calendar",{today:today(),records:[]})).window.document;
+ const calendar=document.querySelector('[data-calendar-system="gregory"]');
+ const assertDigits=()=>{
+  const days=[...calendar.querySelectorAll("time")].map(node=>node.textContent);
+  assert.deepEqual(days,Array.from({length:days.length},(_,index)=>String(index+1)));
+  assert.match(calendar.querySelector(".desk-calendar-heading strong").textContent,/[0-9]{4}/);
+  assert.doesNotMatch(calendar.textContent,/[۰-۹٠-٩]/);
+ };
+ assertDigits();
+ shiftDeskCalendar(calendar.querySelector('[data-desk-month="-1"]'));
+ assertDigits();
+ shiftDeskCalendar(calendar.querySelector('[data-desk-month="today"]'));
+ assertDigits();
+});

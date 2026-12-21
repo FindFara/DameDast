@@ -1108,3 +1108,8 @@ html body[data-product][data-platform-page="workspace"] #platform-dialog.workspa
 @media(prefers-reduced-motion:reduce) {
  html body[data-product][data-platform-page="workspace"] .workspace-dock :is(a,button) { transition:none; }
 }
+
+/* Improve the Persian day-number weight without changing weekday labels. */
+html body[data-product][data-platform-page="workspace"] [data-calendar-system="persian"] .desk-calendar-days>time:not([aria-current]) {
+ font-weight:600;
+}
