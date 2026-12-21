@@ -1,6 +1,7 @@
 const CACHE = "damedast-shell-v208";
 const SHELL = [
   "/icons/demdast-mark.svg",
+  "/icons/demdast-mark.png",
   "/platform/shared/glass-workspace.css",
   "/platform/damedast/bookmarks.js",
   "/platform/damedast/controller.js",

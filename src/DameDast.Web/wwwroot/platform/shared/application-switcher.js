@@ -19,7 +19,7 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
       ${icon(definition.key === deskKey ? "workbench" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
-    ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/demdast-mark.svg" width="32" height="32" alt=""></a>
+    ${avatar ? `<a class="workspace-logo" href="/" aria-label="${bilingual("DemDast", "دم‌دست")}"><img src="/icons/demdast-mark.png" width="32" height="32" alt=""></a>
 ` : ""}
     <div class="workspace-menu-primary">${links.filter(({ definition }) => definition.key === deskKey).map(renderLink).join("")}
     <div class="workspace-menu-modules">
