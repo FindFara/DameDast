@@ -19,7 +19,7 @@ export class DeskController {
     const state = this.state(item.id);
     const order = read(this.key("bookmark-order"), []);
     const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-    return { ...c, widgetId: item.id, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
+    return { ...c, widgetId: item.id, widgetSize: {width:item.width,height:item.height}, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
       toolIds:Array.isArray(state.toolIds) ? state.toolIds.filter(id=>shortcutGroups.tools.some(item=>item.id===id)) : null,
       priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }

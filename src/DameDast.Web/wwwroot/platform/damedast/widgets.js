@@ -115,10 +115,10 @@ function bookmarkTile(record) {
     </div></details></li>`;
 }
 const extraServices = [
-  { id: "keep", name: "Keep", url: "https://keep.google.com/", mark: "💡" },
-  { id: "slides", name: "Slides", url: "https://docs.google.com/presentation/", mark: "▣" },
-  { id: "forms", name: "Forms", url: "https://docs.google.com/forms/", mark: "☷" },
-  { id: "maps", name: "Maps", url: "https://maps.google.com/", mark: "📍" }
+  { id: "keep", name: "Keep", url: "https://keep.google.com/" },
+  { id: "slides", name: "Slides", url: "https://docs.google.com/presentation/" },
+  { id: "forms", name: "Forms", url: "https://docs.google.com/forms/" },
+  { id: "maps", name: "Maps", url: "https://maps.google.com/" }
 ];
 export const shortcutGroups = Object.freeze({
   tools: [...googleServices, ...extraServices],
@@ -133,15 +133,27 @@ export const shortcutGroups = Object.freeze({
     { name: "Maze", fa: "هزارتو", mark: "◉" }
   ]
 });
-export function serviceGroupMarkup(key, configured = {}, selected = null) {
+// Choose the arrangement with the largest square cells for the selected footprint.
+export function toolGridShape(count,width=3,height=3) {
+ if(!count)return {columns:1,rows:1};
+ let best={columns:1,rows:count,score:0};
+ for(let columns=1;columns<=count;columns++){
+  const rows=Math.ceil(count/columns);
+  const score=Math.min(width/columns,Math.max(.5,height-.36)/rows);
+  if(score>best.score || (score===best.score && rows*columns<best.rows*best.columns))best={columns,rows,score};
+ }
+ return {columns:best.columns,rows:best.rows};
+}
+export function serviceGroupMarkup(key, configured = {}, selected = null, size={width:3,height:3}) {
   let items = shortcutGroups[key] || [];
   if(key==="tools" && Array.isArray(selected))items=items.filter(item=>selected.includes(item.id));
   if(key==="tools")configured={};
-  return `${key==="tools" ? "" : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid" style="--tool-rows:${Math.max(1,Math.ceil(items.length/3))}">${items.map(item => {
+  const shape=key==="tools" ? toolGridShape(items.length,size.width,size.height) : {columns:3,rows:Math.max(1,Math.ceil(items.length/3))};
+  return `${key==="tools" ? "" : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid ${key==="tools" ? "desk-tools-icon-grid" : ""}" style="--tool-cols:${shape.columns};--tool-rows:${shape.rows}">${items.map(item => {
     const url = bookmarkUrl(configured[item.id || item.name] || item.url);
     const label = item.fa ? bilingual(item.name, item.fa) : t(item.name);
-    const content = `<i aria-hidden="true">${item.mark || googleServiceIcon(item.id)}</i><span>${esc(label)}</span>`;
-    return url ? `<a href="${esc(url)}" title="${esc(label)}" target="_blank" rel="noopener noreferrer">${content}</a>`
+    const content = `<i aria-hidden="true">${item.mark || googleServiceIcon(item.id)}</i>${key==="tools" ? "" : `<span>${esc(label)}</span>`}`;
+    return url ? `<a href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}" target="_blank" rel="noopener noreferrer">${content}</a>`
       : `<button type="button" disabled title="${bilingual("No service configured", "سرویس تنظیم نشده است")}">${content}</button>`;
   }).join("")}</div>`;
 }
@@ -200,7 +212,7 @@ export function deskWidgets(key, c) {
       return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}${Array.from({length:Math.max(1,12-links.length)}, () => `<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li>`).join("")}</ul>`;
     }
     case "search": return `<form class="desk-search-widget" data-platform-web-search role="search"><input name="query" type="search" maxlength="300" autocomplete="off" aria-label="${t("Search with Google")}" placeholder="${bilingual("Search Google", "جست‌وجو در گوگل")}"><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Voice search unavailable", "جست‌وجوی صوتی در دسترس نیست")}">♩</button><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Image search unavailable", "جست‌وجوی تصویری در دسترس نیست")}">▧</button><button class="search-submit" aria-label="${t("Search with Google")}">${glyph()}</button></form>`;
-    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds);
+    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds,c.widgetSize);
     case "translator": return translatorMarkup(c.draft);
     case "prices": return pricesMarkup(c);
     default: return "";

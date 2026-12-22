@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { toolGridShape, serviceGroupMarkup } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
 const definition = {
@@ -70,8 +71,8 @@ test("legacy bookmark containers become individual one-cell items without placeh
 const tileDefinition={key:"damedast.bookmark",defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:15,height:10}};
 test("size presets respect registry bounds and put the default first",()=>{
  assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1}]);
- assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.prices",defaultSize:{width:2,height:4},minimumSize:{width:2,height:2}}),[{width:2,height:4},{width:2,height:2},{width:2,height:6}]);
- assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.tools",defaultSize:{width:3,height:3},minimumSize:{width:3,height:2}}),[{width:3,height:3}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.prices",defaultSize:{width:3,height:4},minimumSize:{width:3,height:2}}),[{width:3,height:4},{width:3,height:2},{width:3,height:6}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.tools",defaultSize:{width:3,height:3},minimumSize:{width:2,height:3}}),[{width:3,height:3},{width:3,height:6},{width:2,height:4},{width:2,height:6}]);
  for(const key of ["damedast.stopwatch","damedast.timer"])assert.deepEqual(suggestedSizes({...tileDefinition,key,defaultSize:{width:2,height:2},minimumSize:{width:2,height:2}}),[{width:2,height:2}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.calendar",defaultSize:{width:3,height:3}}),[{width:3,height:3},{width:4,height:3},{width:4,height:4}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,maximumSize:{width:1,height:1}}),[{width:1,height:1}]);
@@ -121,4 +122,16 @@ test("translator transfer preserves identity and configuration and retries witho
  assert.equal(moved.target[0].widgetKey,"sarzaboon.translator");
  assert.deepEqual(transferTranslators([old],moved.target,definition).target,moved.target);
  assert.equal(transferTranslators([old],[{...old,widgetKey:"sarzaboon.grammar"}],definition).source.length,1);
+});
+
+test("icon-only everyday tools use accessible names and auto-arrange on all four footprints",()=>{
+ for(const [w,h] of [[3,3],[3,6],[2,4],[2,6]]){
+  const shape=toolGridShape(13,w,h);
+  assert.ok(shape.rows*shape.columns>=13);
+  assert.ok(shape.rows*shape.columns<20);
+  const markup=serviceGroupMarkup("tools",{},["gmail","gemini"],{width:w,height:h});
+  assert.match(markup,/aria-label="Gmail"/);
+  assert.doesNotMatch(markup,/<span>/);
+  assert.match(markup,/gemini\.svg/);
+ }
 });

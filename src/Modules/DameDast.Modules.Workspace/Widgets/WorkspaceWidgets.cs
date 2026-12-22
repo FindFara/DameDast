@@ -35,11 +35,11 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("search", "Search", "Search with Google", "search", width: 6, height: 1) with
             { MinimumSize = new(3, 1) },
         Define("tools", "Everyday tools", "Google services", "workbench", width: 3, height: 3) with
-            { MinimumSize = new(3, 3), MaximumSize = new(15, 3) },
+            { MinimumSize = new(2, 3), MaximumSize = new(15, 6) },
         Define("banking", "Banking shortcuts", "Banking shortcuts", "accounts", width: 6),
         Define("games", "Games", "Games", "workbench", width: 6),
         Define("translator", "Translator", "Translator", "language", width: 3, height: 3),
-        Define("prices", "Prices", "Prices", "market", width: 2, height: 4) with
-            { MinimumSize = new(2, 2) }
+        Define("prices", "Prices", "Prices", "market", width: 3, height: 4) with
+            { MinimumSize = new(3, 2), MaximumSize = new(3, 10) }
     ];
 }

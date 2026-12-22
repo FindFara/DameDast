@@ -79,8 +79,8 @@ export function individualBookmarks(items, records) {
 export function suggestedSizes(definition) {
   const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
   const presets=key==="damedast.bookmark" ? [[1,1]] :
-    key==="damedast.prices" ? [[2,2],[2,4],[2,6]] :
-    key==="damedast.tools" ? [[3,3]] :
+    key==="damedast.prices" ? [[3,2],[3,4],[3,6]] :
+    key==="damedast.tools" ? [[3,3],[3,6],[2,4],[2,6]] :
     ["damedast.stopwatch","damedast.timer"].includes(key) ? [[2,2]] :
     key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
     key==="damedast.search" ? [[6,1],[8,1],[10,1]] :

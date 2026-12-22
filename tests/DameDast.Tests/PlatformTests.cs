@@ -33,12 +33,16 @@ public sealed class PlatformTests
     {
         var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
         foreach (var height in new[] { 2, 4, 6 })
-            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, height, null)]);
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 3, height, null)]);
         foreach (var key in new[] { "damedast.stopwatch", "damedast.timer" })
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 2, 2, null)]);
         var oldTools = new WidgetPlacement(Guid.NewGuid(), "damedast.tools", 0, 0, 3, 6, null);
         var normalizedTools = registry.Fit("damedast", [oldTools]).Single();
-        Assert.Equal(3, normalizedTools.Height);
+        Assert.Equal(6, normalizedTools.Height);
+        foreach (var size in new[] { (3,3), (3,6), (2,4), (2,6) })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.tools", 0, 0, size.Item1, size.Item2, null)]);
+        var oldPrice = new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, 4, null);
+        Assert.Equal(3, registry.Fit("damedast",[oldPrice]).Single().Width);
         Assert.Equal(oldTools.Id, normalizedTools.Id);
         registry.Validate("damedast", [normalizedTools]);
         var tiles = Enumerable.Range(0,WidgetRegistry.MaximumWidgets).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%WidgetRegistry.Columns,i/WidgetRegistry.Columns,1,1,null)).ToArray();

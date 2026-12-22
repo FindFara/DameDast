@@ -88,7 +88,10 @@ try {
  const meta=await priceCard.locator('[data-market-symbol="ETH"] .desk-market-name small').textContent();
  assert.match(meta,/اتریوم/);assert.match(meta,/تومان|دلار/);
  const toolsCard=page.locator('.product-grid [data-widget-type="damedast.tools"]');
- assert.equal(await toolsCard.evaluate(el=>el.style.getPropertyValue("--widget-height")),"3");
+ assert.equal(await toolsCard.evaluate(el=>el.style.getPropertyValue("--widget-height")),"4");
+ assert.equal(await priceCard.evaluate(el=>el.style.getPropertyValue("--widget-width")),"3");
+ assert.equal(await toolsCard.locator(".desk-tools-icon-grid a span").count(),0);
+ assert.ok(await toolsCard.locator(".desk-tools-icon-grid a").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("aria-label") && el.querySelector("i svg,i img"))));
  assert.equal(await toolsCard.locator('[data-desk-action="configure-shortcuts"]').count(),0);
  await toolsCard.locator('[data-desk-action="choose-tools"]').click();
  const toolsDialog=page.locator("#platform-dialog.tools-picker-dialog");
@@ -190,6 +193,13 @@ try {
  await page.locator('.workspace-dock [data-platform="add-widget"]').click();
  await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
  assert.equal(await page.locator(".workspace-editbar").count(),0);
+ const sizeDialog=page.locator("#platform-dialog");
+ await sizeDialog.locator('[data-widget-key="damedast.tools"]').click();
+ assert.deepEqual(await sizeDialog.locator("[data-widget-size]").evaluateAll(nodes=>nodes.map(el=>el.dataset.widgetSize)),["3x3","3x6","2x4","2x6"]);
+ await sizeDialog.locator('[data-widget-size="2x6"]').click();
+ await screenshot("TOOLS_ICON_PREVIEW");
+ await sizeDialog.locator('[data-widget-key="damedast.prices"]').click();
+ assert.deepEqual(await sizeDialog.locator("[data-widget-size]").evaluateAll(nodes=>nodes.map(el=>el.dataset.widgetSize)),["3x4","3x2","3x6"]);
  await page.keyboard.press("Escape");
  await page.locator("#platform-dialog").waitFor({state:"hidden"});
  const calendar=page.locator('.product-grid [data-widget-type="damedast.calendar"]');
@@ -216,7 +226,7 @@ try {
   await dialog.locator('[data-widget-key="'+(key==="damedast.gregorian-calendar" ? "damedast.calendar" : key)+'"]').click();
   if(key==="damedast.gregorian-calendar")await dialog.locator('[data-calendar-choice="gregory"]').click();
   if(size)await dialog.locator('[data-widget-size="'+size+'"]').click();
-  if(["damedast.bookmark","damedast.stopwatch","damedast.timer","damedast.tools"].includes(key))assert.equal(await dialog.locator(".widget-size-options").count(),0);
+  if(["damedast.bookmark","damedast.stopwatch","damedast.timer"].includes(key))assert.equal(await dialog.locator(".widget-size-options").count(),0);
   if(title)await dialog.locator('[name="title"]').fill(title);
   if(url)await dialog.locator('[name="url"]').fill(url);
   assert.equal(await dialog.locator('.widget-create-form input[type="number"]').count(),0);
