@@ -22,6 +22,7 @@ public sealed class PlatformTests
         var item = new WidgetPlacement(Guid.NewGuid(), "dastpor.year-income", 0, 0, 6, 4,
             JsonSerializer.SerializeToElement(new { chartType = "area" }));
         registry.Validate("dastpor", [item]);
+        registry.Validate("dastpor", [item with { Configuration = JsonSerializer.SerializeToElement(new { chartType = "pie" }) }]);
         foreach (var value in new object[] { "script", 1, true })
             Assert.Throws<LayoutValidationException>(() => registry.Validate("dastpor",
                 [item with { Configuration = JsonSerializer.SerializeToElement(new { chartType = value }) }]));

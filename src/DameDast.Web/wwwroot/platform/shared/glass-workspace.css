@@ -1296,3 +1296,6 @@ html body[data-product][data-platform-page="workspace"] .currency-picker-tile:ha
 .finance-chart-sample { align-self:center;background:var(--widget-brand-fill);padding:4px 10px;border-radius:20px; }
 .widget-manager-detail:has(.widget-chart-options) .widget-preview { flex-shrink:0; }
 @media(max-width:599px){.widget-chart-options>div{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.widget-chart-options>div { grid-template-columns:repeat(5,minmax(0,1fr)); }
+@media(max-width:599px){.widget-chart-options>div{grid-template-columns:repeat(2,minmax(0,1fr));}}

@@ -28,3 +28,15 @@ test("privacy uses only labelled sample data in the picker and never reveals acc
  assert.match(html,/finance-chart-sample/);assert.match(html,/<svg/);
  assert.doesNotMatch(html,/Secret account|987654321/);
 });
+
+test("pie handles one slice, zero totals, mixed zeros and negative balances honestly",()=>{
+ const c={today:day(1405,1),amountsVisible:true,widgetConfiguration:{chartType:"pie"},records:[tx("income",10,day(1405,1))]};
+ const single=financeChart("year-income",c);
+ assert.match(single,/<circle cx="170"/);assert.doesNotMatch(single,/NaN|Infinity/);
+ assert.match(financeChart("year-income",{...c,records:[]}),/<circle/);
+ const mixed=financeChart("year-income",{...c,records:[...c.records,tx("income",30,day(1405,2))]});
+ assert.match(mixed,/<path d="M170/);assert.doesNotMatch(mixed,/NaN|Infinity/);
+ const negative=financeChart("year-balance",{...c,records:[tx("expense",5,day(1405,1))]});
+ assert.doesNotMatch(negative,/<path d="M170/);
+ assert.match(negative,/non-negative|مقادیر منفی/);
+});

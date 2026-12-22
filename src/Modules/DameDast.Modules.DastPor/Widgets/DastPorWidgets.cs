@@ -24,6 +24,6 @@ public sealed class DastPorWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("recent-transactions", "Recent transactions", "Recent transactions", "transactions"),
         Define("savings-goals", "Savings goals", "Savings goals", "reports")
     }.Select(definition => definition.Key is "dastpor.year-income" or "dastpor.year-expenses" or "dastpor.year-balance" or "dastpor.category-expenses" or "dastpor.monthly-income" or "dastpor.monthly-expenses" or "dastpor.cash-flow" or "dastpor.accounts"
-        ? definition with { ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["chartType"]="enum:bar,line,area,horizontal" } }
+        ? definition with { ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["chartType"]="enum:bar,line,area,horizontal,pie" } }
         : definition).ToArray();
 }
