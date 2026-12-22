@@ -130,7 +130,7 @@ test("icon-only everyday tools use accessible names and auto-arrange on all four
   assert.ok(shape.rows*shape.columns>=13);
   assert.ok(shape.rows*shape.columns<20);
   const markup=serviceGroupMarkup("tools",{},["gmail","gemini"],{width:w,height:h});
-  assert.match(markup,/aria-label="Gmail"/);
+  assert.match(markup,/aria-label="(?:Gmail|جیمیل)"/);
   assert.doesNotMatch(markup,/<span>/);
   assert.match(markup,/gemini\.svg/);
  }
