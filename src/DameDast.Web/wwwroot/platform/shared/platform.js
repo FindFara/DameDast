@@ -102,7 +102,7 @@ export class ProductPlatform {
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
-    setInterval(() => refreshDeskClocks(document), 10000);
+    setInterval(() => {refreshDeskClocks(document);this.desk.weather.refresh(document);}, 10000);
   }
 
   get scope() { return this.callbacks.scope(); }

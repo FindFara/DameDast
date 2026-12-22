@@ -1,3 +1,4 @@
+import { DeskWeather, defaultWeatherCity, normalizeWeatherCity } from "./weather.js";
 import { googleServiceIcon } from "../../google-services.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
@@ -10,7 +11,7 @@ import { translatorMarkup, shortcutGroups } from "./widgets.js";
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 export class DeskController {
-  constructor(platform) { this.platform = platform; }
+  constructor(platform) { this.platform = platform; this.weather=new DeskWeather(); }
   get scope() { return this.platform.scope; }
   key(id) { return `damedast:glass:${this.scope}:${id}`; }
   state(id) { const result = read(this.key(id), {}); return result && typeof result === "object" && !Array.isArray(result) ? result : {}; }
@@ -20,11 +21,13 @@ export class DeskController {
     const order = read(this.key("bookmark-order"), []);
     const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
     return { ...c, widgetId: item.id, widgetSize: {width:item.width,height:item.height}, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
+      weatherCity:normalizeWeatherCity(state.weatherCity) || defaultWeatherCity,
       toolIds:Array.isArray(state.toolIds) ? state.toolIds.filter(id=>shortcutGroups.tools.some(item=>item.id===id)) : null,
       priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }
   attach(root, c) {
     this.current = c;
+    this.weather.refresh(root);
     root.querySelectorAll("[data-platform-web-search]").forEach(form => form.onsubmit = event => {
       event.preventDefault();
       const query = form.elements.query.value.trim();
@@ -100,6 +103,17 @@ export class DeskController {
     const action = button.dataset.deskAction;
     const id = this.id(button), state = this.state(id);
     const callbacks = this.platform.callbacks;
+    if(action==="choose-weather-city") {
+      const owner=this.scope,city=normalizeWeatherCity(state.weatherCity) || defaultWeatherCity;
+      const dialog=this.platform.grid.dialog(bilingual("Weather city","شهر آب‌وهوا"),`<form class="workspace-settings weather-city-form"><label>${bilingual("City name","نام شهر")}<input name="city" type="text" dir="auto" maxlength="80" required value="${esc(city)}" placeholder="${bilingual("e.g. Tehran or Shiraz","مثلاً تهران یا شیراز")}" autocomplete="off"></label><p data-weather-city-error role="alert" hidden></p><button class="platform-button platform-action" type="submit">${t("Save")}</button></form>`);
+      dialog.querySelector(".weather-city-form").onsubmit=event=>{
+        event.preventDefault();if(owner!==this.scope){dialog.close();return;}
+        const value=normalizeWeatherCity(event.currentTarget.elements.city.value),error=dialog.querySelector("[data-weather-city-error]");
+        if(!value){error.hidden=false;error.textContent=bilingual("Enter a valid city name.","نام معتبر شهر را وارد کن.");return;}
+        this.patch(id,{weatherCity:value});dialog.close();callbacks.render();
+      };
+      return true;
+    }
     if (action === "add-bookmark") openBookmarkDialog(this.platform.dialog, callbacks, null, button.dataset.quick === "true");
     if (action === "edit-bookmark") {
       const record = this.current.records.find(row => row.kind === "bookmark" && row.id === button.dataset.id);

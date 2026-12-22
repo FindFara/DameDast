@@ -1497,3 +1497,27 @@ html body[data-product][data-platform-page="workspace"] :is(.product-widget,.wid
 html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card)[data-widget-type="damedast.tools"] .desk-tools-icon-grid :is(svg,img) {width:100%;height:100%;object-fit:contain;}
 html body[data-product][data-platform-page="workspace"] .product-widget[data-widget-type="damedast.tools"]>header {justify-content:flex-end;min-height:20px;gap:0;}
 html body[data-product][data-platform-page="workspace"] .product-widget[data-widget-type="damedast.tools"]>header>:is(h2,svg) {display:none;}
+
+/* Compact city picker and live Runama weather inside the existing clock card. */
+.desk-clock-widget .desk-weather {min-width:0;padding:4px;gap:3px;align-content:center;overflow:hidden;}
+.weather-city-button {display:flex;align-items:center;justify-content:center;gap:3px;width:100%;min-width:0;min-height:20px;padding:2px 3px;border:0;border-radius:6px;background:transparent;color:var(--platform-ink);font:inherit;font-size:clamp(9px,5.5cqi,13px);cursor:pointer;}
+.weather-city-button bdi {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.weather-city-button:hover {background:var(--glass-hover);}
+.desk-weather .weather-reading {display:grid;justify-items:center;gap:2px;min-width:0;max-width:100%;}
+.weather-temperature {display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;line-height:1.15;}
+.weather-temperature strong {font-size:clamp(14px,12cqi,30px);font-weight:650;white-space:nowrap;}
+.weather-symbol {font-size:clamp(12px,10cqi,25px);color:#e5a839;line-height:1;}
+.desk-weather :is(.weather-description,.weather-range,.weather-stale,[data-weather-error]) {font-size:clamp(8px,5cqi,11px);max-width:100%;line-height:1.4;overflow-wrap:anywhere;}
+.weather-description {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.weather-source {color:var(--platform-muted);font-size:clamp(7px,4cqi,10px);text-decoration:none;line-height:1.3;}
+.weather-source:hover {text-decoration:underline;}
+.weather-city-form {display:grid;gap:12px;padding:12px;min-width:0;}
+.weather-city-form label {display:grid;gap:6px;}
+.weather-city-form input {width:100%;box-sizing:border-box;min-width:0;}
+.weather-city-form [role="alert"] {color:var(--glass-danger,#d74f6e);font-size:12px;}
+@container(max-width:160px) {
+ .desk-clock-widget .desk-weather {padding:2px;gap:2px;}
+ .desk-weather .weather-range {display:none;}
+ .weather-temperature strong {font-size:clamp(10px,16cqi,20px);}
+ .weather-symbol {font-size:clamp(9px,13cqi,18px);}
+}

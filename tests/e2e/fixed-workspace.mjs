@@ -5,9 +5,32 @@ const browser=await chromium.launch({executablePath:process.env.DAMEDAST_CHROMIU
 try {
  const page=await browser.newPage({viewport:{width:1440,height:900},locale:"fa-IR"});
  const errors=[];page.on("pageerror",error=>errors.push(error.message));
+ const weatherRequests=[];
+ await page.route(/^https:\/\/weather\.runama\.com\/api\/weather\.php\?/,async route=>{
+  const city=new URL(route.request().url()).searchParams.get("q");
+  weatherRequests.push(city);
+  await route.fulfill({status:200,headers:{"access-control-allow-origin":"*","content-type":"application/json"},body:JSON.stringify({
+   location:{page:city==="شیراز"?"/iran/shiraz":"/iran/tehran"},
+   current:{temperature:city==="شیراز"?18:8,weather_code:city==="شیراز"?0:3,description_fa:city==="شیراز"?"آفتابی":"ابری",description_en:city==="شیراز"?"Sunny":"Cloudy"},
+   daily:[{temp_min:3,temp_max:20}]
+  })});
+ });
  await page.goto(root+"/?lang=fa");
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller && sessionStorage.getItem("damdast-refreshed-version")===document.querySelector('meta[name="damdast-version"]')?.content);
  await page.locator(".product-widget").first().waitFor();
+ const climate=page.locator('.product-grid [data-widget-type="damedast.clock"] .desk-weather');
+ await climate.locator("[data-weather-temperature]").waitFor();
+ assert.match(await climate.locator("[data-weather-temperature]").textContent(),/۸|8/);
+ assert.equal(await climate.locator("[data-weather-source]").getAttribute("href"),"https://weather.runama.com/iran/tehran");
+ await climate.locator('[data-desk-action="choose-weather-city"]').click();
+ const cityDialog=page.locator("#platform-dialog .weather-city-form");
+ await cityDialog.locator("[name=city]").fill("شیراز");await cityDialog.locator("[type=submit]").click();
+ await climate.locator("[data-weather-temperature]").waitFor();
+ assert.match(await climate.locator("[data-weather-temperature]").textContent(),/۱۸|18/);
+ assert.ok(weatherRequests.includes("شیراز"));
+ await page.reload();await climate.locator("[data-weather-temperature]").waitFor();
+ assert.equal(await climate.getAttribute("data-weather-city"),"شیراز");
+ assert.match(await climate.locator("[data-weather-temperature]").textContent(),/۱۸|18/);
 
  const geometry=async()=>{
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));

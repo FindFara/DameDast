@@ -1,3 +1,4 @@
+import { weatherMarkup } from "./weather.js";
 import { bookmarkMark } from "./shortcuts.js";
 import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
@@ -14,16 +15,13 @@ import { bookmarkUrl } from "./bookmarks.js";
 
 const timeZone = "Asia/Tehran";
 const weekdayStart = "2024-06-01";
-const glyph = (kind = "search") => kind === "search"
-  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>'
-  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17H5a4 4 0 1 1 1-8 6 6 0 0 1 11-2 5 5 0 0 1 1 10h-2"/><path d="m8 20 8-8M8 12l8 8"/></svg>';
 const btn = (label, action, symbol) => `<button type="button" class="platform-icon desk-icon-control" data-desk-action="${action}" aria-label="${esc(label)}" title="${esc(label)}">${symbol}</button>`;
 
 function clockWidget(c) {
   const events = dayHoliday(c.today, preferences()).events;
   return `<div class="desk-clock-widget" data-desk-clock>
     <div class="desk-clock-reading"><time class="widget-value" data-platform-clock dir="ltr"></time><span data-desk-clock-date></span><small data-desk-secondary-date></small></div>
-    <div class="desk-weather">${glyph("weather")}<small>${t("Weather unavailable")}</small></div>
+    ${weatherMarkup(c.weatherCity,c.widgetPreview)}
     ${events.length ? `<div class="desk-events"><ul>${events.map(event => `<li>${esc(event.title || event.name || "")}</li>`).join("")}</ul></div>` : ""}
   </div>`;
 }
