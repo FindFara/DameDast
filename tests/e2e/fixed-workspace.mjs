@@ -36,6 +36,8 @@ try {
   const key=Object.keys(localStorage).find(key=>key.startsWith("damedast:workspace:") && key.endsWith(":damedast"));
   const layout=JSON.parse(localStorage.getItem(key)),id=crypto.randomUUID(),scope=key.slice("damedast:workspace:".length,-":damedast".length);
   layout.widgets.find(item=>item.widgetKey==="damedast.tools").height=4;
+  const retired=["banking","search","games","key-generator","calculator"].map(key=>"damedast."+key);
+  for(const [index,widgetKey] of retired.entries())layout.widgets.push({id:crypto.randomUUID(),widgetKey,positionX:index,positionY:9,width:3,height:2,configuration:null});
   layout.widgets.push({id,widgetKey:"damedast.translator",positionX:0,positionY:6,width:3,height:3,configuration:{title:"My translator"}});
   localStorage.setItem(key,JSON.stringify(layout));
   localStorage.setItem("damedast:glass:"+scope+":"+id,JSON.stringify({translator:{source:"fa",target:"en",text:"متن محفوظ"}}));
@@ -43,6 +45,12 @@ try {
  });
  await page.reload();await page.locator(".product-widget").first().waitFor();
  assert.equal(await page.locator('[data-widget-type="damedast.translator"]').count(),0);
+ const retired=["banking","search","games","key-generator","calculator"].map(key=>"damedast."+key);
+ for(const key of retired)assert.equal(await page.locator('[data-widget-type="'+key+'"]').count(),0);
+ assert.ok(await page.evaluate(keys=>{
+  const storageKey=Object.keys(localStorage).find(key=>key.startsWith("damedast:workspace:") && key.endsWith(":damedast"));
+  return JSON.parse(localStorage.getItem(storageKey)).widgets.every(item=>!keys.includes(item.widgetKey));
+ },retired));
  const priceCard=page.locator('.product-grid [data-widget-type="damedast.prices"]');
  const openCurrencyPicker=async()=>{
   await priceCard.locator('[data-desk-action="choose-prices"]').click();
@@ -194,6 +202,7 @@ try {
  await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
  assert.equal(await page.locator(".workspace-editbar").count(),0);
  const sizeDialog=page.locator("#platform-dialog");
+ for(const key of retired)assert.equal(await sizeDialog.locator('[data-widget-key="'+key+'"]').count(),0);
  await sizeDialog.locator('[data-widget-key="damedast.tools"]').click();
  assert.deepEqual(await sizeDialog.locator("[data-widget-size]").evaluateAll(nodes=>nodes.map(el=>el.dataset.widgetSize)),["3x3","3x6","2x4","2x6"]);
  await sizeDialog.locator('[data-widget-size="2x6"]').click();

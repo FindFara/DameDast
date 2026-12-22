@@ -4,6 +4,14 @@ export const maxRows=10;
 export const maximumWidgets=maximumColumns*maxRows;
 export let columns=minimumColumns;
 
+// Keep cached catalogs and stored guest layouts consistent with retired server widgets.
+const retiredWidgets=new Set(["damedast.banking","damedast.search","damedast.games","damedast.key-generator","damedast.calculator"]);
+export const isRetiredWidget=key=>retiredWidgets.has(key);
+export function activeCatalog(catalog) {
+  return catalog.map(app=>({...app,widgets:app.widgets.filter(widget=>!isRetiredWidget(widget.key)),
+    defaults:app.defaults.filter(item=>!isRetiredWidget(item.widgetKey))}));
+}
+
 export function columnsForViewport(width,height,gap=8) {
  if(![width,height,gap].every(Number.isFinite) || width<=0 || height<=0 || gap<0)return minimumColumns;
  const cell=Math.max(1,(height-gap*(maxRows-1))/maxRows);
@@ -44,6 +52,7 @@ export const instantiate = defaults => defaults.map(item => ({ ...item, id: cryp
 export function fitLayout(items, definitions, columnCount=columns) {
   const result=[];
   for(const old of items) {
+    if(isRetiredWidget(old.widgetKey))continue;
     const definition=definitions.find(type=>type.key===old.widgetKey);
     if(!definition) { result.push(old); continue; }
     const candidate={...old,width:Math.min(columnCount,definition.maximumSize.width,Math.max(definition.minimumSize.width,old.width)),
@@ -83,7 +92,6 @@ export function suggestedSizes(definition) {
     key==="damedast.tools" ? [[3,3],[3,6],[2,4],[2,6]] :
     ["damedast.stopwatch","damedast.timer"].includes(key) ? [[2,2]] :
     key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
-    key==="damedast.search" ? [[6,1],[8,1],[10,1]] :
     /notes|tasks/.test(key) ? [[3,4],[3,6],[4,6],[6,6]] : [[d.width+1,d.height],[d.width,d.height+1]];
   return [[d.width,d.height],...presets].filter(([w,h],i,all)=>
     w>=min.width && h>=min.height && w<=Math.min(columns,max.width) && h<=Math.min(maxRows,max.height) &&

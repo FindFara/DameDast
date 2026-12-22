@@ -1,5 +1,4 @@
 import { bookmarkMark } from "./shortcuts.js";
-import { toolMarkup } from "../../desk-tool-ui.js";
 import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
 import { locale, localizedNumber, t, getLanguage } from "../../i18n.js";
@@ -193,8 +192,6 @@ export function deskWidgets(key, c) {
       const title=item.title || bilingual("Bookmark","بوکمارک");
       return href ? `<a class="workspace-bookmark" href="${esc(href)}" title="${esc(title)}" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">${bookmarkMark(href,title)}</i><span>${esc(title)}</span></a>` : "";
     }
-    case "calculator": return toolMarkup(c,{id:c.widgetId,type:"calculator"});
-    case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
     case "stopwatch": return workoutTimerPage({embedded:true,mode:"stopwatch"});
     case "timer": return workoutTimerPage({embedded:true,mode:"timer"});
     case "clock": return clockWidget(c);
@@ -211,8 +208,7 @@ export function deskWidgets(key, c) {
       links.sort((a,b) => { const rank = id => order.includes(id) ? order.indexOf(id) : order.length; return rank(a.id) - rank(b.id); });
       return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}${Array.from({length:Math.max(1,12-links.length)}, () => `<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li>`).join("")}</ul>`;
     }
-    case "search": return `<form class="desk-search-widget" data-platform-web-search role="search"><input name="query" type="search" maxlength="300" autocomplete="off" aria-label="${t("Search with Google")}" placeholder="${bilingual("Search Google", "جست‌وجو در گوگل")}"><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Voice search unavailable", "جست‌وجوی صوتی در دسترس نیست")}">♩</button><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Image search unavailable", "جست‌وجوی تصویری در دسترس نیست")}">▧</button><button class="search-submit" aria-label="${t("Search with Google")}">${glyph()}</button></form>`;
-    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds,c.widgetSize);
+    case "tools": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds,c.widgetSize);
     case "translator": return translatorMarkup(c.draft);
     case "prices": return pricesMarkup(c);
     default: return "";

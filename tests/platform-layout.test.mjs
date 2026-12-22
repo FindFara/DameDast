@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { toolGridShape, serviceGroupMarkup } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
@@ -134,4 +134,18 @@ test("icon-only everyday tools use accessible names and auto-arrange on all four
   assert.doesNotMatch(markup,/<span>/);
   assert.match(markup,/gemini\.svg/);
  }
+});
+
+test("retired desk widgets are removed even from old cached catalogs and unplaced layouts", () => {
+ const retired=["banking","search","games","key-generator","calculator"].map(key=>"damedast."+key);
+ const templates=retired.map(key=>({...tileDefinition,key}));
+ const defaults=retired.map(widgetKey=>({widgetKey,positionX:-1,positionY:-1,width:1,height:1}));
+ const oldCatalog=[{definition:{key:"damedast"},widgets:[...templates,tileDefinition],defaults:[...defaults,{widgetKey:tileDefinition.key,positionX:2,positionY:1,width:1,height:1}]}];
+ const filtered=activeCatalog(oldCatalog);
+ assert.deepEqual(filtered[0].widgets,[tileDefinition]);
+ assert.equal(filtered[0].defaults.length,1);
+ const kept={...filtered[0].defaults[0],id:"kept",configuration:{title:"Keep me"}};
+ const old=defaults.map((item,index)=>({...item,id:"old"+index}));
+ assert.deepEqual(fitLayout([...old,kept],oldCatalog[0].widgets),[kept]);
+ assert.equal(oldCatalog[0].widgets.length,6);
 });

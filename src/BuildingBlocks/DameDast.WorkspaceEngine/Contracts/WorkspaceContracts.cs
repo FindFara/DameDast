@@ -17,6 +17,7 @@ public interface IWidgetProvider
     string ModuleKey { get; }
     IReadOnlyList<WidgetDefinition> GetWidgets();
     IReadOnlyList<string> DefaultWidgets { get; }
+    IReadOnlyList<string> RetiredWidgets => [];
 }
 
 public interface IWorkspaceStore

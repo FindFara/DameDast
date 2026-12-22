@@ -20,6 +20,8 @@ public sealed class WidgetRegistry
         {
             if (definitions.Values.Any(w => w.ModuleKey != module || !w.Key.StartsWith(module + ".", StringComparison.Ordinal)))
                 throw new InvalidOperationException($"Widget ownership is invalid for {module}.");
+            if (providers[module].RetiredWidgets.Any(definitions.ContainsKey))
+                throw new InvalidOperationException($"A retired widget is still registered for {module}.");
             if (providers[module].DefaultWidgets.Any(key => !definitions.ContainsKey(key)))
                 throw new InvalidOperationException($"Default widget is unregistered for {module}.");
         }
@@ -98,12 +100,13 @@ public sealed class WidgetRegistry
         }
     }
 
-    // Keep displaced legacy instances in an explicit unplaced state; never discard their configuration or IDs.
+    // Remove explicitly retired widgets, preserving all other displaced legacy IDs and configuration.
     public IReadOnlyList<WidgetPlacement> Fit(string module, IReadOnlyList<WidgetPlacement> source)
     {
         var result = new List<WidgetPlacement>();
         foreach (var old in source)
         {
+            if (providers[module].RetiredWidgets.Contains(old.WidgetKey)) continue;
             if (!widgets[module].TryGetValue(old.WidgetKey, out var definition)) { result.Add(old); continue; }
             var item = old with {
                 Width = Math.Clamp(old.Width, definition.MinimumSize.Width, Math.Min(Columns, definition.MaximumSize.Width)),

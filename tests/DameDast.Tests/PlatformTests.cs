@@ -58,6 +58,47 @@ public sealed class PlatformTests
     }
 
     [Fact]
+    public async Task RetiredDeskWidgetsDisappearFromExistingWorkspacesAndCannotBeAddedBack()
+    {
+        await using var app = new FinanceTests.TestApp();
+        using var client = await Client(app, "retired-widgets");
+        var initial = await ReadWorkspace(client, "damedast");
+        var retired = new Modules.Workspace.WorkspaceWidgets().RetiredWidgets;
+        Assert.Equal(5, retired.Count);
+        Assert.DoesNotContain(initial.Widgets, item => retired.Contains(item.WidgetKey));
+
+        var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
+        Assert.DoesNotContain(registry.GetWidgets("damedast"), item => retired.Contains(item.Key));
+        var old = retired.Select(key => new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 4, 4, null)).ToArray();
+        // Simulate records persisted before retirement, including an unplaced instance.
+        await using (var db = new NpgsqlConnection(app.Database.ConnectionString))
+        {
+            await db.OpenAsync();
+            foreach (var item in old)
+            {
+                await using var command = new NpgsqlCommand("""
+                    INSERT INTO workspace."WidgetInstances"
+                        ("WorkspaceId","Id","WidgetKey","PositionX","PositionY","Width","Height","CreatedAt","UpdatedAt")
+                    VALUES (@workspace,@id,@key,-1,-1,4,4,now(),now())
+                    """, db);
+                command.Parameters.AddWithValue("workspace", initial.Id);
+                command.Parameters.AddWithValue("id", item.Id);
+                command.Parameters.AddWithValue("key", item.WidgetKey);
+                await command.ExecuteNonQueryAsync();
+            }
+        }
+
+        var current = await ReadWorkspace(client, "damedast");
+        Assert.Equal(initial.Widgets.Select(item => item.Id), current.Widgets.Select(item => item.Id));
+        foreach (var item in old)
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+                new SaveLayout(current.Revision, [item]))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(current.Revision, current.Widgets))).StatusCode);
+        Assert.Equal(current.Widgets.Select(item => item.Id), (await ReadWorkspace(client, "damedast")).Widgets.Select(item => item.Id));
+    }
+
+    [Fact]
     public void EngineRejectsForeignWidgetsOverlapsAndInvalidSettings()
     {
         var registry = new WidgetRegistry([

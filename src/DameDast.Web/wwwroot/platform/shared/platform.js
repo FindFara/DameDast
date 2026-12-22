@@ -8,7 +8,7 @@ import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
 import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover } from "./application-switcher.js";
-import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
+import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
@@ -41,7 +41,7 @@ const write = (key, value) => {
 
 // Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
 function importGuestLayout(app, records) {
-  const keys = { calculator: "damedast.calculator", keyGenerator: "damedast.key-generator", stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar", search: "damedast.search",
+  const keys = { stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar",
     summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
     assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
     notes: "sarosamoon.notes", tasks: "sarosamoon.tasks", reminders: "sarosamoon.reminders" };
@@ -68,7 +68,7 @@ function importGuestLayout(app, records) {
 export class ProductPlatform {
   constructor(callbacks) {
     this.callbacks = callbacks;
-    this.catalog = read(catalogKey, []);
+    this.catalog = activeCatalog(read(catalogKey, []));
     this.workspaces = new Map();
     this.waiting = new Set();
     this.failed = new Set();
@@ -126,7 +126,7 @@ export class ProductPlatform {
       const accountScope = this.scope;
       const response = await this.request("/applications");
       if (this.scope !== accountScope) return;
-      this.catalog = response.map(({ definition, widgets, defaults }) => ({ definition, widgets, defaults }));
+      this.catalog = activeCatalog(response.map(({ definition, widgets, defaults }) => ({ definition, widgets, defaults })));
       write(catalogKey, this.catalog);
       if (this.authenticated) write(this.accessKey, response.filter(app => !app.enabled).map(app => app.definition.key));
     } catch { /* The locally cached registry works offline. */ }
@@ -308,7 +308,11 @@ export class ProductPlatform {
       write(localKey, layout);
     } catch {
       const cached = read(localKey, null);
-      if (cached) this.workspaces.set(localKey, cached);
+      if (cached) {
+        const layout={...cached,widgets:fitLayout(cached.widgets,app.widgets,maximumColumns)};
+        this.workspaces.set(localKey,layout);
+        write(localKey,layout);
+      }
       else this.failed.add(localKey);
     } finally {
       this.waiting.delete(localKey);
