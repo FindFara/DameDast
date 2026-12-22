@@ -64,10 +64,11 @@ export function individualBookmarks(items, records) {
 /** Presets are offered only while a new instance is being added. */
 export function suggestedSizes(definition) {
   const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
-  const presets=key==="damedast.bookmark" ? [[1,1],[2,1],[2,2]] :
+  const presets=key==="damedast.bookmark" ? [[1,1]] :
+    key==="damedast.prices" ? [[2,2],[2,4],[2,6]] :
     key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
     key==="damedast.search" ? [[6,1],[8,1],[10,1]] :
-    /notes|tasks|prices/.test(key) ? [[3,4],[3,6],[4,6],[6,6]] : [[d.width+1,d.height],[d.width,d.height+1]];
+    /notes|tasks/.test(key) ? [[3,4],[3,6],[4,6],[6,6]] : [[d.width+1,d.height],[d.width,d.height+1]];
   return [[d.width,d.height],...presets].filter(([w,h],i,all)=>
     w>=min.width && h>=min.height && w<=Math.min(columns,max.width) && h<=Math.min(maxRows,max.height) &&
     all.findIndex(([a,b])=>a===w && b===h)===i).map(([width,height])=>({width,height}));

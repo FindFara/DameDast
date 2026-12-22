@@ -32,6 +32,8 @@ public sealed class PlatformTests
     public void FixedBoardHas150CellsAndPreservesUnplacedLegacyItems()
     {
         var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
+        foreach (var height in new[] { 2, 4, 6 })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, height, null)]);
         var tiles = Enumerable.Range(0,150).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%15,i/15,1,1,null)).ToArray();
         registry.Validate("damedast",tiles);
         Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionY=10}]));

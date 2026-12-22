@@ -69,7 +69,8 @@ test("legacy bookmark containers become individual one-cell items without placeh
 
 const tileDefinition={key:"damedast.bookmark",defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:15,height:10}};
 test("size presets respect registry bounds and put the default first",()=>{
- assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1},{width:2,height:1},{width:2,height:2}]);
+ assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.prices",defaultSize:{width:2,height:4},minimumSize:{width:2,height:2}}),[{width:2,height:4},{width:2,height:2},{width:2,height:6}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.calendar",defaultSize:{width:3,height:3}}),[{width:3,height:3},{width:4,height:3},{width:4,height:4}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,maximumSize:{width:1,height:1}}),[{width:1,height:1}]);
 });

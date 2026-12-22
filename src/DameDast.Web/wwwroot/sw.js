@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v227";
+const CACHE = "damedast-shell-v228";
 const SHELL = [
   "/platform/dastpor/charts.js",
   "/platform/shared/popover.js",

@@ -35,6 +35,7 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("banking", "Banking shortcuts", "Banking shortcuts", "accounts", width: 6),
         Define("games", "Games", "Games", "workbench", width: 6),
         Define("translator", "Translator", "Translator", "language", width: 3, height: 3),
-        Define("prices", "Prices", "Prices", "market", width: 3, height: 6)
+        Define("prices", "Prices", "Prices", "market", width: 2, height: 4) with
+            { MinimumSize = new(2, 2) }
     ];
 }
