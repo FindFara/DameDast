@@ -127,9 +127,9 @@ public sealed class PlatformTests
         Assert.Equal(created.Revision, unchanged.Revision);
         Assert.Equal(2, unchanged.Widgets.Single().Width);
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
-            new SaveLayout(unchanged.Revision, [item with { PositionX = 4, PositionY = 3 }]))).StatusCode);
+            new SaveLayout(unchanged.Revision, [item with { PositionX = 23, PositionY = 3 }]))).StatusCode);
         var moved = await ReadWorkspace(client, "damedast");
-        Assert.Equal(4, moved.Widgets.Single().PositionX);
+        Assert.Equal(23, moved.Widgets.Single().PositionX);
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace", new SaveLayout(moved.Revision, []))).StatusCode);
         Assert.Empty((await ReadWorkspace(client, "damedast")).Widgets);
     }

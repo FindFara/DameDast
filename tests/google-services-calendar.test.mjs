@@ -8,16 +8,18 @@ import { setLanguage } from '../src/DameDast.Web/wwwroot/i18n.js';
 test('Google services are local vector icons with labelled HTTPS links and no opener access', () => {
   setLanguage('fa');
   const html = googleServicesMarkup();
-  assert.equal(googleServices.length, 8);
+  assert.equal(googleServices.length, 9);
   for (const service of googleServices) {
     assert.equal(new URL(service.url).protocol, 'https:');
-    assert.ok(['google.com', 'docs.google.com', 'mail.google.com', 'drive.google.com', 'calendar.google.com', 'meet.google.com', 'translate.google.com', 'www.google.com'].includes(new URL(service.url).hostname));
+    assert.ok(['gemini.google.com', 'google.com', 'docs.google.com', 'mail.google.com', 'drive.google.com', 'calendar.google.com', 'meet.google.com', 'translate.google.com', 'www.google.com'].includes(new URL(service.url).hostname));
     assert.ok(html.includes(`href="${service.url}"`));
   }
-  assert.equal((html.match(/rel="noopener noreferrer"/g) || []).length, 8);
+  assert.equal((html.match(/rel="noopener noreferrer"/g) || []).length, 9);
   assert.equal((html.match(/<svg /g) || []).length, 8);
   assert.match(html, /سرویس‌های گوگل/);
-  assert.doesNotMatch(html, /<img|<script|onerror|onclick/);
+  assert.equal((html.match(/<img /g) || []).length, 1);
+  assert.ok(html.includes('src="/icons/shortcuts/gemini.svg"'));
+  assert.doesNotMatch(html, /<script|onerror|onclick|src="https?:/);
 });
 
 test('calendar uses Tehran today across midnight, highlights holidays and supports leap-month navigation', () => {
