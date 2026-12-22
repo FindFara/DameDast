@@ -248,7 +248,7 @@ html body #platform-dialog.bookmark-dialog { width: min(490px,calc(100vw - 32px)
 .desk-service-grid span { width: 100%; font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desk-prices { list-style: none; margin: 0; padding: 0; }
 .desk-prices li { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; align-items: center; gap: 6px; min-height: 44px; padding-block: 6px; border-bottom: 1px dashed var(--platform-border); font-size: 13px; }
-.desk-prices svg { width: 20px; height: 20px; border-radius: 50%; background: #4a678b; }
+.desk-prices :is(svg,img) { width: 20px; height: 20px; border-radius: 50%; background: #4a678b; }
 .desk-prices strong { font-weight: 600; }
 .desk-price-value { display: grid; justify-items: end; gap: 3px; font-variant-numeric: tabular-nums; }
 .desk-price-value small { font-size: 11px; }
@@ -1199,12 +1199,12 @@ html body[data-product][data-platform-page="workspace"] .desk-prices li {
 }
 html body[data-product][data-platform-page="workspace"] .desk-prices li:nth-child(even) { background:var(--glass-nested); }
 .desk-market-mark { display:grid;place-items:center; }
-html body[data-product][data-platform-page="workspace"] .desk-market-mark svg { width:27px;height:27px;box-shadow:none;background:#68788b; }
-html body[data-product][data-platform-page="workspace"] [data-market-symbol="BTC"] .desk-market-mark svg { background:#f49b20; }
-html body[data-product][data-platform-page="workspace"] [data-market-symbol="ETH"] .desk-market-mark svg { background:#667085; }
-html body[data-product][data-platform-page="workspace"] [data-market-symbol="USDT"] .desk-market-mark svg { background:#26a17b; }
-html body[data-product][data-platform-page="workspace"] [data-market-symbol^="GOLD"] .desk-market-mark svg { background:#dca623; }
-html body[data-product][data-platform-page="workspace"] [data-market-symbol="USD"] .desk-market-mark svg { background:#ab3644; }
+html body[data-product][data-platform-page="workspace"] .desk-market-mark :is(svg,img) { width:27px;height:27px;box-shadow:none;background:#68788b; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="BTC"] .desk-market-mark :is(svg,img) { background:#f49b20; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="ETH"] .desk-market-mark :is(svg,img) { background:#667085; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="USDT"] .desk-market-mark :is(svg,img) { background:#26a17b; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol^="GOLD"] .desk-market-mark :is(svg,img) { background:#dca623; }
+html body[data-product][data-platform-page="workspace"] [data-market-symbol="USD"] .desk-market-mark :is(svg,img) { background:#ab3644; }
 .desk-market-name { display:grid;gap:3px;min-width:0;text-align:start; }
 .desk-market-name b { font-size:12px;font-weight:650;text-align:inherit; }
 .desk-market-name small { font-size:9px;color:var(--platform-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
@@ -1236,7 +1236,7 @@ html body[data-product][data-platform-page="workspace"] .desk-prices li {
 html body[data-product][data-platform-page="workspace"] .desk-prices li:nth-child(even) { background:transparent; }
 .desk-market-identity { display:flex;align-items:center;gap:8px;min-width:0; }
 html body[data-product][data-platform-page="workspace"] .desk-market-mark { flex:none;width:26px;height:26px; }
-html body[data-product][data-platform-page="workspace"] .desk-market-mark svg { width:26px;height:26px; }
+html body[data-product][data-platform-page="workspace"] .desk-market-mark :is(svg,img) { width:26px;height:26px; }
 html body[data-product][data-platform-page="workspace"] .desk-market-name { display:grid;gap:4px;text-align:right;min-width:0; }
 html body[data-product][data-platform-page="workspace"] .desk-market-name b { font-size:11px;font-weight:650;line-height:1.3;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 html body[data-product][data-platform-page="workspace"] .desk-market-name small { color:var(--platform-muted);font-size:9px;font-weight:400;line-height:1.5;opacity:.72;text-align:right; }
@@ -1262,7 +1262,7 @@ html body[data-product][data-platform-page="workspace"] .desk-price-chooser .cur
 .currency-picker-tile[hidden] { display:none !important; }
 .currency-picker-tile input[type="checkbox"] { position:absolute;inset-block-start:9px;inset-inline-start:9px;width:15px;height:15px;margin:0;accent-color:#536dfe; }
 .currency-picker-mark { display:grid;place-items:center; }
-.currency-picker-mark svg { width:32px;height:32px;border-radius:50%; }
+.currency-picker-mark :is(svg,img) { width:32px;height:32px;border-radius:50%; }
 .currency-picker-tile strong { max-width:100%;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .currency-picker-tile small { max-width:100%;font-size:10px;color:var(--platform-muted);line-height:1.6;overflow-wrap:anywhere; }
 html body[data-product][data-platform-page="workspace"] .currency-picker-tile:has(input:checked) { border-color:var(--platform-accent);background:var(--widget-brand-fill); }
@@ -1276,7 +1276,7 @@ html body[data-product][data-platform-page="workspace"] .currency-picker-tile:ha
 @media(max-width:599px) {
  .currency-picker-options { grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
  html body[data-product][data-platform-page="workspace"] .desk-price-chooser .currency-picker-tile { border-radius:14px;padding:12px 4px;gap:4px; }
- .currency-picker-mark svg { width:27px;height:27px; }
+ .currency-picker-mark :is(svg,img) { width:27px;height:27px; }
  .currency-picker-tile strong { font-size:11px; }
  .currency-picker-tile small { font-size:9px; }
  html body[data-product][data-platform-page="workspace"] .currency-picker-search input { font-size:16px; }
@@ -1347,24 +1347,29 @@ html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exerc
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock>h2 { display:none; }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-digits {
- display:block;text-align:center;line-height:1.2;font-size:clamp(14px,17cqw,26px);font-variant-numeric:tabular-nums;
+ display:block;text-align:center;line-height:1.2;font-size:clamp(14px,16cqw,24px);font-variant-numeric:tabular-nums;margin:0;flex-shrink:0;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-actions {
- display:flex;flex-wrap:nowrap;gap:3px;margin:0;
+ display:flex;flex-wrap:nowrap;gap:3px;margin:0;flex-shrink:0;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-actions button {
  flex:1;min-width:0;min-height:22px;height:24px;padding:2px;font-size:14px;line-height:1;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs {
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;flex-shrink:0;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs label { display:grid;gap:1px;font-size:8px;line-height:1.1;min-width:0; }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs input {
- width:100%;min-width:0;min-height:22px;height:22px;padding:1px 3px;font-size:11px;line-height:1;
+ width:100%;min-width:0;min-height:22px;height:22px;padding:1px 3px;font-size:11px;line-height:1;margin:0;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-laps {
  margin:0;padding:0;list-style:none;max-height:14px;overflow:hidden;font-size:9px;line-height:14px;
 }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-laps li:not(:last-child) { display:none; }
 html body[data-product][data-platform-page="workspace"] [data-clock-mode] :is(.exercise-laps,.exercise-timer-status):empty { display:none; }
-html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-status { margin:0;font-size:9px;line-height:1.2; }
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-status { margin:0;min-height:0;font-size:9px;line-height:1.2; }
+
+/* Shared bundled market artwork also serves legacy quote rows. */
+.market-icon { display:block;width:26px;height:26px;object-fit:contain;flex-shrink:0;border-radius:50%; }
+
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-laps li { padding:0;border:0; }

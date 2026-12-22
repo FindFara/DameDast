@@ -50,6 +50,7 @@ try {
  };
  await assertCurrencyTiles();
  await screenshot("CURRENCY_PICKER_DESKTOP");
+ assert.ok(await currencyDialog.locator(".currency-picker-mark img").count()>0);
  await currencySearch.focus();
  assert.equal(await currencySearch.evaluate(el=>getComputedStyle(el).outlineStyle),"none");
  assert.equal(await currencySearch.evaluate(el=>getComputedStyle(el.closest(".currency-picker-search")).outlineStyle),"solid");
@@ -71,6 +72,7 @@ try {
  await currencyDialog.locator('[type="submit"]').click();await currencyDialog.waitFor({state:"hidden"});
  await page.reload();await priceCard.waitFor();
  assert.deepEqual(await priceCard.locator("[data-market-symbol]").evaluateAll(nodes=>nodes.map(el=>el.dataset.marketSymbol)),[...initialSymbols,"ETH"]);
+ assert.ok(await priceCard.locator(".desk-market-mark img").evaluateAll(nodes=>nodes.every(img=>img.complete && img.naturalWidth>0 && img.getAttribute("src").startsWith("/icons/markets/"))));
  const meta=await priceCard.locator('[data-market-symbol="ETH"] .desk-market-name small').textContent();
  assert.match(meta,/اتریوم/);assert.match(meta,/تومان|دلار/);
  for(const size of [{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
@@ -255,6 +257,16 @@ try {
  for(const card of [watchCard,timerCard])assert.deepEqual(await pos(card),{...(await pos(card)),w:2,h:2});
  assert.equal(await watchCard.locator("[data-countdown]").count(),0);
  assert.equal(await timerCard.locator("[data-stopwatch]").count(),0);
+ for(const card of [watchCard,timerCard]){
+  assert.ok(await card.evaluate(card=>{
+   const box=card.getBoundingClientRect();
+   return [...card.querySelectorAll("output,input,[data-clock-action]")].every(el=>{
+    const b=el.getBoundingClientRect();
+    return b.top>=box.top && b.bottom<=box.bottom && b.left>=box.left && b.right<=box.right &&
+      (el.tagName!=="OUTPUT" || b.height>=parseFloat(getComputedStyle(el).lineHeight)-1);
+   });
+  }),"Compact clock digits and controls must fit inside the 2-by-2 card");
+ }
  await watchCard.locator('[data-clock-action="watch-start"]').click();
  await timerCard.locator("[data-clock-minutes]").fill("0");
  await timerCard.locator("[data-clock-seconds]").fill("30");
