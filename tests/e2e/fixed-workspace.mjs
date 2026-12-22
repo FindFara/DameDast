@@ -19,9 +19,9 @@ try {
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
     return Math.abs(b.height-eh)>1 || Math.abs(b.width-ew)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {cols:cols.length,rows:rows.length,wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   return {cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
-  assert.equal(result.cols,15);assert.equal(result.rows,10);assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
+  assert.equal(result.cols,15);assert.equal(result.rows,10);assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
  };
  const edit=async()=>{

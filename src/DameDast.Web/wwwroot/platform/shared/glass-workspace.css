@@ -600,6 +600,7 @@ html body[data-product][data-platform-page="workspace"] .product-workspace {
   display:grid;
   grid-template-rows:minmax(0,1fr);
   position:relative;
+  container-type:size;
 }
 html body[data-product][data-platform-page="workspace"] .product-workspace:has(>.workspace-toolbar) {
   grid-template-rows:auto minmax(0,1fr);
@@ -626,8 +627,13 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   grid-auto-columns:0;
   grid-auto-flow:row;
   gap:var(--workspace-row-gap);
+  --workspace-cell-size:min(calc((100cqw - var(--workspace-row-gap) * 14) / 15),calc((100cqh - var(--workspace-row-gap) * 9) / 10));
+  width:calc(var(--workspace-cell-size) * 15 + var(--workspace-row-gap) * 14);
+  height:calc(var(--workspace-cell-size) * 10 + var(--workspace-row-gap) * 9);
+  min-width:0;
   min-height:0;
-  height:100%;
+  justify-self:center;
+  align-self:start;
   overflow:clip;
 }
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget {
