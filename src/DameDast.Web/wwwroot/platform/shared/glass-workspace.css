@@ -1406,3 +1406,78 @@ html body[data-product][data-platform-page="workspace"] .tools-picker-tile input
 /* Keep bookmark choices and the create action usable in the shared dialog. */
 html body[data-product][data-platform-page="workspace"] .widget-manager-detail:has(.bookmark-preset-grid) .widget-preview { height:150px;flex:0 0 150px; }
 html body[data-product][data-platform-page="workspace"] .widget-create-form>.platform-action { position:sticky;bottom:0;z-index:2;flex-shrink:0;min-height:38px; }
+
+/* Workspace account: a round identity control and a compact account sheet. */
+.account-avatar {
+ display:inline-grid;place-items:center;position:relative;flex:none;width:42px;height:42px;
+ border-radius:50%;overflow:hidden;isolation:isolate;border:2px solid var(--platform-surface);
+ background:linear-gradient(145deg,#c8e8de,#78afc9);color:#163d4b;
+ box-shadow:0 0 0 1.5px var(--platform-accent);font-size:19px;font-weight:650;
+}
+.account-avatar svg {width:23px;height:23px;stroke-linecap:round;}
+.account-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;}
+.account-avatar img.is-loaded {opacity:1;}
+html body[data-product][data-platform-page="workspace"] .workspace-dock .workspace-dock-profile {gap:0;padding:5px;}
+html body[data-product][data-platform-page="workspace"] .workspace-dock .workspace-dock-profile>.account-avatar {
+ display:grid;width:36px;height:36px;max-width:none;overflow:hidden;font-size:16px;
+}
+.workspace-dock-profile[aria-expanded="true"] {background:var(--glass-hover)!important;}
+.workspace-account-popover {
+ width:min(278px,calc(100vw - 20px));padding:8px;display:none;
+ scrollbar-width:thin;scrollbar-color:var(--platform-border) transparent;
+}
+.workspace-account-popover:popover-open {display:block;}
+.workspace-account-popover button {
+ width:100%;display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 10px;
+ background:transparent;border:0;border-radius:10px;color:var(--platform-ink);
+ font:inherit;font-size:12px;text-align:start;cursor:pointer;box-sizing:border-box;
+}
+.workspace-account-popover button:hover {background:var(--glass-hover);}
+.workspace-account-popover button:focus-visible {outline:2px solid var(--platform-accent);outline-offset:-2px;}
+.workspace-account-popover button>svg {width:18px;height:18px;flex:none;color:var(--platform-muted);}
+.workspace-account-popover button>span:not(.account-avatar) {min-width:0;flex:1;}
+.workspace-account-popover .workspace-account-heading {padding:10px 8px;gap:13px;}
+.workspace-account-heading strong,.workspace-account-heading small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.workspace-account-heading strong {font-weight:650;font-size:13px;}
+.workspace-account-heading small {color:var(--platform-muted);font-size:11px;margin-top:3px;}
+.workspace-account-options,.workspace-account-auth {border-top:1px solid var(--platform-border);margin-top:5px;padding-top:5px;}
+.workspace-account-popover .account-menu-logout,.workspace-account-popover .account-menu-logout>svg {color:#dc6478;}
+.account-menu-switch {
+ position:relative;flex:none;width:34px;height:20px;border-radius:12px;background:var(--platform-border);
+}
+.account-menu-switch::before {content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:14px;height:14px;border-radius:50%;background:white;transition:inset-inline-start .15s;}
+[aria-checked="true"]>.account-menu-switch {background:var(--platform-accent);}
+[aria-checked="true"]>.account-menu-switch::before {inset-inline-start:17px;}
+/* Keep the settings header and section navigation visible; only the panel scrolls. */
+html body[data-product][data-platform-page="workspace"] #workspace-settings-dialog .workspace-settings-body {overflow:hidden;min-height:0;}
+#workspace-settings-dialog .settings-page {height:100%;min-height:0;margin:0;padding:0;max-width:none;}
+#workspace-settings-dialog .settings-shell {
+ height:100%;min-height:0;display:grid;grid-template-columns:190px minmax(0,1fr);
+ gap:20px;align-items:stretch;
+}
+#workspace-settings-dialog .settings-submenu,
+#workspace-settings-dialog .settings-layout {
+ min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:var(--platform-border) transparent;
+}
+#workspace-settings-dialog .settings-submenu {position:static;gap:16px;padding:3px 4px 8px;align-self:stretch;}
+.settings-nav-group {display:grid;gap:3px;}
+.settings-nav-caption {display:block;color:var(--platform-muted);font-size:11px;padding:4px 12px;}
+#workspace-settings-dialog .settings-submenu button {border-radius:12px;min-height:40px;padding-inline:12px;}
+#workspace-settings-dialog .settings-layout {padding:3px 6px 12px;align-self:stretch;}
+#workspace-settings-dialog .setting-group {margin:0;border:1px solid var(--platform-border);border-radius:18px;box-shadow:none;background:var(--glass-card,var(--platform-surface));}
+#workspace-settings-dialog .settings-section-heading {padding:17px 18px;font-size:15px;}
+.settings-account-identity {display:flex;gap:15px;align-items:center;padding:18px;margin:0 14px 14px;background:var(--glass-hover);border:1px solid var(--platform-border);border-radius:14px;}
+.settings-account-identity .account-avatar {width:54px;height:54px;font-size:24px;}
+.settings-account-identity strong,.settings-account-identity small {display:block;overflow-wrap:anywhere;}
+.settings-account-identity small {font-size:11px;color:var(--platform-muted);margin-top:3px;}
+#workspace-settings-dialog :is(.settings-submenu,.settings-layout)::-webkit-scrollbar,.workspace-account-popover::-webkit-scrollbar {width:4px;height:4px;}
+#workspace-settings-dialog :is(.settings-submenu,.settings-layout)::-webkit-scrollbar-thumb,.workspace-account-popover::-webkit-scrollbar-thumb {background:var(--platform-border);border-radius:8px;}
+@media(max-width:799px) {
+ #workspace-settings-dialog .settings-shell {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;}
+ #workspace-settings-dialog .settings-submenu {flex-direction:row;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 6px;scrollbar-width:thin;}
+ #workspace-settings-dialog .settings-nav-group {display:flex;gap:4px;flex:none;}
+ #workspace-settings-dialog .settings-nav-caption {display:none;}
+ #workspace-settings-dialog .settings-submenu button {width:auto;min-height:36px;padding:7px 10px;}
+ #workspace-settings-dialog .settings-layout {padding:2px 3px 10px;}
+}

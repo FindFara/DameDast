@@ -1,3 +1,5 @@
+import { accountAvatarMarkup } from "./profile-menu.js";
+import { accountSpace } from "./account-scope.js";
 import {contextHelp} from './context-help.js';
 import {learningSections} from "./development.js";
 import { notificationOptions } from "./notification-preferences.js";
@@ -36,7 +38,10 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
   const groups=[['appearance','Appearance'],...(!c.product ? [['dashboard','Dashboard layout']] : []),['week','This week'],['notifications','Notification settings'],['notes','Notes settings'],['calendar','Calendar'],['account','Account'],['backups','Backups'],['devices','Data and devices'],...(workspaces.length?[['workspace','Backup data copies']]:[]),...(c.session.demoEnabled?[['demo','Sample data']]:[])];
   const selected=c.settingsActiveGroup||Object.keys(c.settingsGroupsOpen||{}).find(id=>c.settingsGroupsOpen[id])||'appearance';
   const active=groups.some(([id])=>id===selected)?selected:'appearance';
-  const submenu=`<nav class="settings-submenu" aria-label="${t('Settings')}">${groups.map(([id,label])=>`<button type="button" data-settings-section="${id}" aria-controls="settings-panel-${id}" aria-current="${active===id?'page':'false'}">${icon(groupIcons[id]||'settings')}<span>${t(label)}</span></button>`).join('')}</nav>`;
+  const navButton=([id,label])=>`<button type="button" data-settings-section="${id}" aria-controls="settings-panel-${id}" aria-current="${active===id?'page':'false'}">${icon(groupIcons[id]||'settings')}<span>${t(label)}</span></button>`;
+  const groupLabel=(en,fa)=>getLanguage()==="fa"?fa:en;
+  const navGroups=[["Account","حساب کاربری",["account"]],["Preferences","تنظیمات",["appearance","dashboard","week","notifications","notes","calendar"]],["Data","داده‌ها",["backups","devices","workspace","demo"]]];
+  const submenu=`<nav class="settings-submenu" aria-label="${t('Settings')}">${navGroups.map(([en,fa,ids])=>{const items=ids.map(id=>groups.find(group=>group[0]===id)).filter(Boolean);return items.length?`<div class="settings-nav-group"><span class="settings-nav-caption">${groupLabel(en,fa)}</span>${items.map(navButton).join("")}</div>`:"";}).join("")}</nav>`;
   const startGroup = (id, label, style = "") => `<section class="panel setting-group ${style}" data-setting-group="${id}" id="settings-panel-${id}" aria-labelledby="settings-title-${id}" ${active===id?'':'hidden'}><h2 class="settings-section-heading" id="settings-title-${id}"><span class="asset-row-symbol">${icon(groupIcons[id]||'settings')}</span>${t(label)}</h2><div class="setting-group-content">`;
   const endGroup = `</div></section>`;
   return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-shell">${submenu}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Backup data copies", "settings-workspace")}${row("Data source", "Choose the current account data or a local copy restored from backup.", `<select id="workspace-setting" aria-label="${t("Data source")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
@@ -61,7 +66,8 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Show on calendar", "Choose which items appear on your calendar. This choice is saved on this device.", `<div class="calendar-visibility-options" role="group" aria-label="${t("Show on calendar")}">${calendarVisibilityOptions.map(([kind, label]) => `<label class="planner-filter"><input type="checkbox" data-calendar-item="${kind}" ${p.calendarItems.includes(kind) ? "checked" : ""}><span class="kind-dot kind-${kind}"></span>${t(label)}</label>`).join("")}</div>`)}
  <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
  ${endGroup}
- ${startGroup("account", "Account", "data-settings")}
+ ${startGroup("account", "Account", "data-settings")} 
+ <div class="settings-account-identity">${accountAvatarMarkup(c.session)}<div><strong><bdi dir="auto">${esc(accountSpace(c.session)!=="guest"?c.session.name||t("Google account"):groupLabel("Guest workspace","میز کار مهمان"))}</bdi></strong><small>${accountSpace(c.session)!=="guest"?t("Google account"):groupLabel("Local account","حساب محلی")}</small></div></div>
  ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
  ${c.session.canSetPassword ? passwordFormMarkup(true)
   : !c.session.passwordLogin ? `<p class="small-note">${t("Username and password setup requires the DameDast server.")}</p>`

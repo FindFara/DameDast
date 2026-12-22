@@ -117,6 +117,13 @@ try {
   if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
   if(size.width===390) {
    await screenshot("WORKSPACE_DOCK_MOBILE");
+   await page.locator('.workspace-dock [data-platform="profile"]').click();
+   await page.locator("#workspace-account-menu").waitFor();
+   await screenshot("ACCOUNT_POPOVER_MOBILE");
+   await page.locator('#workspace-account-menu [data-account-menu="account"]').click();
+   await page.locator("#workspace-settings-dialog").waitFor();
+   assert.ok(await page.locator("#workspace-settings-dialog .settings-layout").evaluate(node=>node.clientHeight>0 && node.scrollWidth<=node.clientWidth+1));
+   await page.keyboard.press("Escape");await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
    await openCurrencyPicker();
    const tiles=await currencyDialog.locator(".currency-picker-tile:visible").evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return {w:b.width,h:b.height};}));
    assert.ok(tiles.every(box=>Math.abs(box.w-box.h)<3),JSON.stringify(tiles.slice(0,5)));
@@ -136,14 +143,21 @@ try {
  await page.setViewportSize({width:1440,height:900});
  assert.equal(await page.locator('.workspace-dock [data-platform="applications"]').count(),0);
  const settingsDialog=page.locator("#workspace-settings-dialog");
- await page.locator('.workspace-dock [data-platform="settings"]').click();await settingsDialog.waitFor();
- await settingsDialog.locator('[data-settings-section="account"]').click();
+ const avatar=page.locator('.workspace-dock [data-platform="profile"]');
+ const accountMenu=page.locator("#workspace-account-menu");
+ await avatar.click();await accountMenu.waitFor();
+ assert.equal(await avatar.getAttribute("aria-expanded"),"true");
+ assert.equal(await accountMenu.locator(".account-avatar").count(),1);
+ await screenshot("ACCOUNT_POPOVER_DESKTOP");
+ await accountMenu.locator('[data-account-menu="account"]').click();await settingsDialog.waitFor();
+ assert.equal(await settingsDialog.locator(".settings-account-identity").count(),1);
+ await screenshot("ACCOUNT_SETTINGS_DESKTOP");
  assert.equal(await settingsDialog.locator('[data-settings-section="account"]').getAttribute("aria-current"),"page");
  await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
- await page.locator('.workspace-dock [data-platform="settings"]').click();await settingsDialog.waitFor();
+ await avatar.click();await accountMenu.locator('[data-account-menu="appearance"]').click();await settingsDialog.waitFor();
  assert.equal(await settingsDialog.locator('[data-settings-section="appearance"]').getAttribute("aria-current"),"page");
  await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
- assert.equal(await page.locator('.workspace-dock [data-platform="settings"]').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await avatar.evaluate(el=>el===document.activeElement),true);
  // Module tabs must stay visible and in the same order after opening each module home.
  const dockKeys=()=>page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct));
  for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
@@ -262,7 +276,7 @@ try {
  assert.deepEqual(await page.locator(".product-grid [data-instance]").evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>[el.dataset.instance,el.getAttribute("style")]))),originalStyles);
  await second.locator('[data-grid="remove"]').click();await second.waitFor({state:"detached"});
  await done();
- await page.locator('.workspace-dock [data-platform="settings"]').first().click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
+ await avatar.click();await accountMenu.locator('[data-account-menu="settings"]').click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
  await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
  // Added desktop columns are usable, persistent and projected without destructive resize writes.
  await page.setViewportSize({width:2560,height:1080});await geometry();await edit();await geometry();

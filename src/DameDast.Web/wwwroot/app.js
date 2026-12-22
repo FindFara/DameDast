@@ -37,7 +37,7 @@ import { searchResults } from "./productivity-ui.js";
 import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
 import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace } from "./account-scope.js";
 import { parseCardNumber } from "./account-card-number.js";
-import { ProfileMenu } from "./profile-menu.js";
+import { ProfileMenu, bindAccountAvatars } from "./profile-menu.js";
 import { passwordFormMarkup } from "./settings-ui.js";
 import { filterTransactions, normalizeTransactionFilters } from "./transaction-board.js";
 import { migrateLegacyPreferences } from "./legacy-storage.js";
@@ -380,7 +380,7 @@ workspaceSettings.setAttribute("aria-labelledby", "workspace-settings-title");
 workspaceSettings.addEventListener("close", () => {
   if (workspaceSettings.open) return;
   workspaceSettings.replaceChildren();
-  if (page === "workspace") $('.workspace-dock [data-platform="settings"]')?.focus({ preventScroll: true });
+  if (page === "workspace") $('.workspace-dock [data-platform="profile"]')?.focus({ preventScroll: true });
 });
 document.body.append(workspaceSettings);
 
@@ -389,6 +389,7 @@ function renderWorkspaceSettings() {
     <h2 id="workspace-settings-title">${t("Settings")}</h2>
     <form method="dialog"><button type="submit" class="platform-button workspace-settings-close" aria-label="${t("Close")}" autofocus><span aria-hidden="true">×</span></button></form>
   </header><div class="workspace-settings-body">${renderPage({ ...context(), page: "settings", product: platform.current.definition.key })}</div>`;
+  bindAccountAvatars(workspaceSettings);
 }
 
 const platform = new ProductPlatform({
@@ -408,6 +409,7 @@ const platform = new ProductPlatform({
     await commit("languageReview", { vocabularyId: card.vocabularyId, term: card.term, reviewedOn, dueOn, intervalDays },
       card.review?.id, false, card.review?.version);
   },
+  amountsVisible: () => dashboardAmountsVisible,
   session: () => session, scope: () => space === "demo" ? "demo" : accountSpace(session), network, icon, render, sync, error: showError,
   action: name => {
     if (name === "privacy") { dashboardAmountsVisible = !dashboardAmountsVisible; render(); return; }
@@ -677,11 +679,13 @@ function render() {
       workspaceSettings.replaceChildren();
     } else {
       const focused = document.activeElement;
-      const scroll = workspaceSettings.scrollTop;
+      const scroll = workspaceSettings.querySelector(".settings-layout")?.scrollTop || 0;
+      const navScroll = workspaceSettings.querySelector(".settings-submenu")?.scrollTop || 0;
       renderWorkspaceSettings();
       const replacement = focused?.id ? document.getElementById(focused.id) : null;
       (replacement || workspaceSettings.querySelector('[data-settings-section][aria-current="page"]'))?.focus({ preventScroll: true });
-      workspaceSettings.scrollTop = scroll;
+      workspaceSettings.querySelector(".settings-layout").scrollTop = scroll;
+      workspaceSettings.querySelector(".settings-submenu").scrollTop = navScroll;
     }
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
@@ -2010,6 +2014,7 @@ async function onAction(event) {
     const shell=settingsSection.closest('.settings-shell');
     for(const panel of shell.querySelectorAll('[data-setting-group]'))panel.hidden=panel.dataset.settingGroup!==settingsActiveGroup;
     for(const button of shell.querySelectorAll('[data-settings-section]'))button.setAttribute('aria-current',button===settingsSection?'page':'false');
+    shell.querySelector('.settings-layout').scrollTop=0;
     return;
   }
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');

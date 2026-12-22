@@ -1,6 +1,8 @@
 import { openAnchoredPopover } from "./popover.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t } from "../../i18n.js";
+import { accountSpace } from "../../account-scope.js";
+import { accountAvatarMarkup, bindAccountAvatars } from "../../profile-menu.js";
 import { bilingual, productDescription, productName } from "./text.js";
 
 const deskKey = "damedast";
@@ -108,7 +110,7 @@ export function openApplications(dialog,applications,selected,icon,change,option
  });
  panel.id="workspace-modules-menu";
 }
-export function workspaceDock(applications,current,icon) {
+export function workspaceDock(applications,current,icon,session={}) {
  const mark=key=>railIcon(key,icon);
  const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
  const link=(definition,key,label)=>`<a href="${esc(definition.route)}" data-workspace-product="${esc(definition.key)}" ${definition.key===current ? 'aria-current="page"' : ""}>${mark(key)}<span>${esc(label)}</span></a>`;
@@ -121,7 +123,36 @@ export function workspaceDock(applications,current,icon) {
   <div class="workspace-dock-tools">
    <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
    <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Layout","چیدمان")}</span></button>
-   <button type="button" data-platform="settings" data-settings-group="appearance" aria-haspopup="dialog" aria-controls="workspace-settings-dialog">${mark("appearance")}<span>${bilingual("Appearance","ظاهر")}</span></button>
+   <button type="button" class="workspace-dock-profile" data-platform="profile" aria-label="${t("Account")}" title="${t("Account")}" aria-expanded="false" aria-controls="workspace-account-menu">${accountAvatarMarkup(session)}</button>
   </div>
  </nav>`;
+}
+
+export function accountPopoverMarkup(session,icon,amountsVisible=true) {
+ const signedIn=accountSpace(session)!=="guest";
+ const name=signedIn ? session.name || t("Google account") : bilingual("Guest workspace","میز کار مهمان");
+ const row=(action,key,label)=>`<button type="button" data-account-menu="${action}">${railIcon(key,icon)}<span>${label}</span></button>`;
+ return `<button type="button" class="workspace-account-heading" data-account-menu="account">${accountAvatarMarkup(session)}<span><strong><bdi dir="auto">${esc(name)}</bdi></strong><small>${bilingual("View profile","مشاهدهٔ پروفایل")}</small></span></button>
+ <div class="workspace-account-options">
+ ${row("settings","settings",t("Settings"))}
+ ${row("appearance","appearance",bilingual("Appearance","ظاهر"))}
+ ${row("widgets","widgets",bilingual("Manage widgets","مدیریت ویجت‌ها"))}
+ ${signedIn ? row("sync","sync",t("Sync")) : ""}
+ <button type="button" role="switch" aria-checked="${!amountsVisible}" data-account-menu="privacy">${icon("wallet")}<span>${bilingual("Hide financial amounts","پنهان‌کردن مبالغ مالی")}</span><i class="account-menu-switch" aria-hidden="true"></i></button>
+ </div>
+ <div class="workspace-account-auth">${signedIn ? `<button type="button" class="account-menu-logout" data-action="logout">${icon("signOut")}<span>${t("Sign out")}</span></button>` : `<button type="button" data-action="google">${icon("signIn")}<span>${t("Sign in with Google")}</span></button>${session.passwordLogin ? `<button type="button" data-action="password-login">${icon("key")}<span>${t("Sign in to account")}</span></button>` : ""}</div>`;
+}
+
+export function openAccountPopover(anchor,session,icon,options) {
+ const existing=document.getElementById("workspace-account-menu");
+ if(existing?.matches(":popover-open")) {existing.hidePopover();return;}
+ const panel=openAnchoredPopover(anchor,accountPopoverMarkup(session,icon,options.amountsVisible),(event,node,close)=>{
+  const button=event.target.closest("[data-account-menu],[data-action]");
+  if(!button)return;
+  const action=button.dataset.accountMenu;
+  close();
+  if(action)options.select(action);
+ }, {className:"workspace-account-popover",id:"workspace-account-menu"});
+ bindAccountAvatars(panel);
+ panel.querySelector("button")?.focus({preventScroll:true});
 }

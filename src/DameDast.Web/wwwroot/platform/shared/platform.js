@@ -6,7 +6,8 @@ import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/w
 import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
-import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock } from "./application-switcher.js";
+import { bindAccountAvatars } from "../../profile-menu.js";
+import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover } from "./application-switcher.js";
 import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
@@ -196,13 +197,16 @@ export class ProductPlatform {
     document.body.dataset.workspaceEditing = String(showingWorkspace && this.grid.editing === true);
     document.querySelector(".brand").href = definition.route;
     this.shell.hidden = false;
+    const accountMenu=document.getElementById("workspace-account-menu");
+    if(accountMenu?.matches(":popover-open"))accountMenu.hidePopover();
     this.shell.innerHTML = showingWorkspace
-      ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon)}</aside>`
+      ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session())}</aside>`
       : `<div class="product-topbar"><div class="product-brand">
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
       ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+    bindAccountAvatars(this.shell);
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
     menu.innerHTML = showingWorkspace ? "" : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
@@ -360,6 +364,20 @@ export class ProductPlatform {
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key, settings: () => this.callbacks.openSettings("account"), sync: () => this.callbacks.sync(), error: this.callbacks.error });
+    if (platform === "profile") {
+      const anchor=event.target.closest("[data-platform]");
+      openAccountPopover(anchor,this.callbacks.session(),this.callbacks.icon,{
+        amountsVisible:this.callbacks.amountsVisible(),
+        select:action=>{
+          if(action==="privacy")this.callbacks.action("privacy");
+          else if(action==="sync")void this.callbacks.sync().catch(this.callbacks.error);
+          else if(action==="widgets"){
+            const layout=this.current && this.workspaces.get(this.localKey(this.current.definition.key));
+            if(layout && this.current.enabled)this.grid.addDialog(layout,this.current.widgets);
+          }else this.callbacks.openSettings(action==="account"?"account":"appearance");
+        }
+      });
+    }
     if (platform === "settings") this.callbacks.openSettings(event.target.closest("[data-settings-group]")?.dataset.settingsGroup);
     if (platform === "sync") void this.callbacks.sync().catch(this.callbacks.error);
     if (platform === "edit-layout") { this.grid.editing = !this.grid.editing; this.callbacks.render(); }

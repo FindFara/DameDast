@@ -818,3 +818,5 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .budget-limits-period .unified-select-trigger svg { width:12px; height:12px; flex:none; }
 .budget-limits-period .solar-month > .unified-select-trigger:last-child { border-inline-start:1px solid var(--border); border-start-start-radius:0; border-end-start-radius:0; }
 @media(max-width:599px) { .budget-limits-heading h2 { font-size:12px; }.budget-limits-period .solar-month { grid-template-columns:88px 60px; }.budget-limits-period .solar-month :is(select,.unified-select-trigger) { font-size:10px; padding-inline:6px; } }
+
+@media(max-width:799px) { .settings-submenu .settings-nav-group { display:flex;flex:none;gap:4px; }.settings-submenu .settings-nav-caption { display:none; } }
