@@ -1325,3 +1325,46 @@ html body[data-product][data-platform-page="workspace"] [data-widget-type="damed
 html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.tools"] .desk-service-grid span {
  font-size:clamp(7px,3cqh,10px);line-height:1.2;flex-shrink:0;
 }
+
+/* The currency search has one focus ring around its complete rounded surface. */
+html body[data-product][data-platform-page="workspace"] .currency-picker-search:focus-within {
+ outline:2px solid var(--platform-accent);outline-offset:2px;
+}
+html body[data-product][data-platform-page="workspace"] .currency-picker-search input:focus-visible {
+ outline:none;box-shadow:none;
+}
+
+/* Independent, compact stopwatch and countdown cards. */
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] {
+ height:100%;min-height:0;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-grid {
+ display:block;height:100%;min-height:0;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock {
+ display:flex;flex-direction:column;justify-content:center;gap:4px;
+ height:100%;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock>h2 { display:none; }
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-digits {
+ display:block;text-align:center;line-height:1.2;font-size:clamp(14px,17cqw,26px);font-variant-numeric:tabular-nums;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-actions {
+ display:flex;flex-wrap:nowrap;gap:3px;margin:0;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-clock-actions button {
+ flex:1;min-width:0;min-height:22px;height:24px;padding:2px;font-size:14px;line-height:1;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs label { display:grid;gap:1px;font-size:8px;line-height:1.1;min-width:0; }
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-inputs input {
+ width:100%;min-width:0;min-height:22px;height:22px;padding:1px 3px;font-size:11px;line-height:1;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-laps {
+ margin:0;padding:0;list-style:none;max-height:14px;overflow:hidden;font-size:9px;line-height:14px;
+}
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-laps li:not(:last-child) { display:none; }
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] :is(.exercise-laps,.exercise-timer-status):empty { display:none; }
+html body[data-product][data-platform-page="workspace"] [data-clock-mode] .exercise-timer-status { margin:0;font-size:9px;line-height:1.2; }

@@ -5,6 +5,7 @@ export const productName = definition => bilingual(definition.displayName, defin
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
+  "Stopwatch": "استاپ‌واچ", "Timer": "تایمر",
   "Gregorian calendar": "تقویم میلادی",
   "Time and weather": "ساعت و آب‌وهوا", "Persian calendar": "تقویم شمسی", "Everyday tools": "ابزارهای روزمره",
   "Quick links": "پیوندهای سریع", "Bookmarks": "نشانک‌ها", "Net worth": "خالص دارایی",

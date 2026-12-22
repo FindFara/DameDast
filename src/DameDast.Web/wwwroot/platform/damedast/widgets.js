@@ -180,7 +180,8 @@ export function deskWidgets(key, c) {
     }
     case "calculator": return toolMarkup(c,{id:c.widgetId,type:"calculator"});
     case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
-    case "stopwatch": return workoutTimerPage({embedded:true});
+    case "stopwatch": return workoutTimerPage({embedded:true,mode:"stopwatch"});
+    case "timer": return workoutTimerPage({embedded:true,mode:"timer"});
     case "clock": return clockWidget(c);
     case "calendar":
     case "gregorian-calendar": {

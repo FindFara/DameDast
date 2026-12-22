@@ -23,7 +23,10 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(1,1), ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["url"]="url" } },
         Define("calculator", "Calculator", "Calculator", "calculator", width: 4, height: 4),
         Define("key-generator", "Random key", "Random key", "key", width: 4, height: 3),
-        Define("stopwatch", "Stopwatch & timer", "Stopwatch & timer", "clock", width: 6, height: 4),
+        Define("stopwatch", "Stopwatch", "Stopwatch", "clock", width: 2, height: 2) with
+            { MinimumSize = new(2, 2) },
+        Define("timer", "Timer", "Timer", "clock", width: 2, height: 2) with
+            { MinimumSize = new(2, 2) },
         Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
         Define("gregorian-calendar", "Gregorian calendar", "Gregorian calendar", "calendar", width: 3, height: 3),
         Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 3),

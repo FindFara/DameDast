@@ -34,6 +34,8 @@ public sealed class PlatformTests
         var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
         foreach (var height in new[] { 2, 4, 6 })
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, height, null)]);
+        foreach (var key in new[] { "damedast.stopwatch", "damedast.timer" })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 2, 2, null)]);
         var tiles = Enumerable.Range(0,150).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%15,i/15,1,1,null)).ToArray();
         registry.Validate("damedast",tiles);
         Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionY=10}]));

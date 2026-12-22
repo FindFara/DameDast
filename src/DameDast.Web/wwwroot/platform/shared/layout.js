@@ -67,6 +67,7 @@ export function suggestedSizes(definition) {
   const presets=key==="damedast.bookmark" ? [[1,1]] :
     key==="damedast.prices" ? [[2,2],[2,4],[2,6]] :
     key==="damedast.tools" ? [[3,4],[3,6]] :
+    ["damedast.stopwatch","damedast.timer"].includes(key) ? [[2,2]] :
     key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
     key==="damedast.search" ? [[6,1],[8,1],[10,1]] :
     /notes|tasks/.test(key) ? [[3,4],[3,6],[4,6],[6,6]] : [[d.width+1,d.height],[d.width,d.height+1]];

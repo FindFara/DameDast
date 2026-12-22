@@ -72,6 +72,7 @@ test("size presets respect registry bounds and put the default first",()=>{
  assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.prices",defaultSize:{width:2,height:4},minimumSize:{width:2,height:2}}),[{width:2,height:4},{width:2,height:2},{width:2,height:6}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.tools",defaultSize:{width:3,height:4},minimumSize:{width:3,height:2}}),[{width:3,height:4},{width:3,height:6}]);
+ for(const key of ["damedast.stopwatch","damedast.timer"])assert.deepEqual(suggestedSizes({...tileDefinition,key,defaultSize:{width:2,height:2},minimumSize:{width:2,height:2}}),[{width:2,height:2}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.calendar",defaultSize:{width:3,height:3}}),[{width:3,height:3},{width:4,height:3},{width:4,height:4}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,maximumSize:{width:1,height:1}}),[{width:1,height:1}]);
 });
