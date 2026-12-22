@@ -35,6 +35,7 @@ try {
  const migratedTranslator=await page.evaluate(()=>{
   const key=Object.keys(localStorage).find(key=>key.startsWith("damedast:workspace:") && key.endsWith(":damedast"));
   const layout=JSON.parse(localStorage.getItem(key)),id=crypto.randomUUID(),scope=key.slice("damedast:workspace:".length,-":damedast".length);
+  layout.widgets.find(item=>item.widgetKey==="damedast.tools").height=4;
   layout.widgets.push({id,widgetKey:"damedast.translator",positionX:0,positionY:6,width:3,height:3,configuration:{title:"My translator"}});
   localStorage.setItem(key,JSON.stringify(layout));
   localStorage.setItem("damedast:glass:"+scope+":"+id,JSON.stringify({translator:{source:"fa",target:"en",text:"متن محفوظ"}}));

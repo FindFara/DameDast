@@ -34,7 +34,8 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("bookmarks", "Bookmarks", "Bookmarks", "bookmarks", width: 6),
         Define("search", "Search", "Search with Google", "search", width: 6, height: 1) with
             { MinimumSize = new(3, 1) },
-        Define("tools", "Everyday tools", "Google services", "workbench", width: 3, height: 3),
+        Define("tools", "Everyday tools", "Google services", "workbench", width: 3, height: 3) with
+            { MinimumSize = new(3, 3), MaximumSize = new(15, 3) },
         Define("banking", "Banking shortcuts", "Banking shortcuts", "accounts", width: 6),
         Define("games", "Games", "Games", "workbench", width: 6),
         Define("translator", "Translator", "Translator", "language", width: 3, height: 3),

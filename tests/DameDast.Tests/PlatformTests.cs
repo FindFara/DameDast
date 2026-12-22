@@ -36,6 +36,11 @@ public sealed class PlatformTests
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, height, null)]);
         foreach (var key in new[] { "damedast.stopwatch", "damedast.timer" })
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 2, 2, null)]);
+        var oldTools = new WidgetPlacement(Guid.NewGuid(), "damedast.tools", 0, 0, 3, 6, null);
+        var normalizedTools = registry.Fit("damedast", [oldTools]).Single();
+        Assert.Equal(3, normalizedTools.Height);
+        Assert.Equal(oldTools.Id, normalizedTools.Id);
+        registry.Validate("damedast", [normalizedTools]);
         var tiles = Enumerable.Range(0,WidgetRegistry.MaximumWidgets).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%WidgetRegistry.Columns,i/WidgetRegistry.Columns,1,1,null)).ToArray();
         registry.Validate("damedast",tiles);
         registry.Validate("damedast", [tiles[0] with {PositionX=23}]);
