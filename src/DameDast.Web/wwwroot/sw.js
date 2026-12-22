@@ -1,4 +1,4 @@
-const CACHE = "damedast-shell-v233";
+const CACHE = "damedast-shell-v234";
 const SHELL = [
   "/platform/damedast/shortcuts.js",
   "/icons/shortcuts/telegram.svg",

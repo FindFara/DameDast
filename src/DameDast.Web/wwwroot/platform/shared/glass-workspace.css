@@ -1402,3 +1402,7 @@ html body[data-product][data-platform-page="workspace"] .tools-select-button svg
 @media(max-width:599px){.bookmark-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 
 html body[data-product][data-platform-page="workspace"] .tools-picker-tile input[type="checkbox"] { width:16px;height:16px;min-height:16px;margin:0;padding:0;accent-color:var(--platform-accent); }
+
+/* Keep bookmark choices and the create action usable in the shared dialog. */
+html body[data-product][data-platform-page="workspace"] .widget-manager-detail:has(.bookmark-preset-grid) .widget-preview { height:150px;flex:0 0 150px; }
+html body[data-product][data-platform-page="workspace"] .widget-create-form>.platform-action { position:sticky;bottom:0;z-index:2;flex-shrink:0;min-height:38px; }

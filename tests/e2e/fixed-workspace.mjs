@@ -96,10 +96,8 @@ try {
  await toolsDialog.locator('input[value="maps"]').uncheck();
  await toolsDialog.locator('[type="submit"]').click();await toolsDialog.waitFor({state:"hidden"});
  assert.equal(await toolsCard.locator('a[href="https://maps.google.com/"]').count(),0);
- console.log("TOOL_SELECTION_BEFORE",await toolsCard.evaluate(el=>({id:el.dataset.instance,prefs:Object.keys(localStorage).filter(key=>key.startsWith("damedast:glass:") && JSON.parse(localStorage.getItem(key))?.toolIds).map(key=>({key,ids:JSON.parse(localStorage.getItem(key)).toolIds}))})));
  await page.reload();await toolsCard.waitFor();
- console.log("TOOL_SELECTION_AFTER",await toolsCard.evaluate(el=>({id:el.dataset.instance,prefs:Object.keys(localStorage).filter(key=>key.startsWith("damedast:glass:") && JSON.parse(localStorage.getItem(key))?.toolIds).map(key=>({key,ids:JSON.parse(localStorage.getItem(key)).toolIds}))})));
- const toolSelectionSurvived=await toolsCard.locator('a[href="https://maps.google.com/"]').count()===0;
+ assert.equal(await toolsCard.locator('a[href="https://maps.google.com/"]').count(),0);
  await toolsCard.locator('[data-desk-action="choose-tools"]').click();
  await toolsDialog.locator('input[value="maps"]').check();
  await toolsDialog.locator('[type="submit"]').click();await toolsDialog.waitFor({state:"hidden"});
@@ -383,7 +381,6 @@ try {
  await tasks.locator("[data-note-draft]").fill("Private draft");
  await tasks.locator('[data-desk-action="notes-privacy"]').click();
  assert.equal(await tasks.locator("[data-note-draft]").count(),0);
- assert.equal(toolSelectionSurvived,true,"Selected everyday tools must persist after reload");
  assert.deepEqual(errors,[]);
  console.log("Adaptive full-width board, neutral themes, add-time presets, whole-card reflow and rollback, persistence, mobile picker, calendars and privacy passed.");
 }finally{await browser.close();}
