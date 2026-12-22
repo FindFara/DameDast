@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
+import { accountPopoverMarkup, workspaceDock } from "../src/DameDast.Web/wwwroot/platform/shared/application-switcher.js";
 import { ProfileMenu, googlePictureUrl, accountAvatarMarkup } from "../src/DameDast.Web/wwwroot/profile-menu.js";
 
 function fixture(t) {
@@ -59,4 +60,19 @@ test("workspace avatar uses only the signed-in account and trusted picture hosts
   const html=accountAvatarMarkup(user);
   assert.ok(html.includes("&lt;") && html.includes('referrerpolicy="no-referrer"'));
   assert.ok(!accountAvatarMarkup({...user,pictureUrl:"https://googleusercontent.com.evil.example/avatar"}).includes("<img"));
+});
+
+test("account popover offers real account actions and no standalone appearance dock button",()=>{
+ const icon=()=>"<svg></svg>";
+ const guest=accountPopoverMarkup({authenticated:false,passwordLogin:true},icon);
+ assert.match(guest,/data-action="google"/);
+ assert.match(guest,/data-action="password-login"/);
+ assert.doesNotMatch(guest,/data-action="logout"/);
+ const signed=accountPopoverMarkup(alice,icon,false);
+ assert.match(signed,/data-action="logout"/);
+ assert.match(signed,/aria-checked="true"/);
+ assert.match(signed,/Alice &lt;script&gt;/);
+ const dock=workspaceDock([],"damedast",icon,alice);
+ assert.match(dock,/data-platform="profile"/);
+ assert.doesNotMatch(dock,/data-platform="settings"/);
 });

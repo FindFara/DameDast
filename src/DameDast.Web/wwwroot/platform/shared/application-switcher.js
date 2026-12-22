@@ -140,7 +140,7 @@ export function accountPopoverMarkup(session,icon,amountsVisible=true) {
  ${signedIn ? row("sync","sync",t("Sync")) : ""}
  <button type="button" role="switch" aria-checked="${!amountsVisible}" data-account-menu="privacy">${icon("wallet")}<span>${bilingual("Hide financial amounts","پنهان‌کردن مبالغ مالی")}</span><i class="account-menu-switch" aria-hidden="true"></i></button>
  </div>
- <div class="workspace-account-auth">${signedIn ? `<button type="button" class="account-menu-logout" data-action="logout">${icon("signOut")}<span>${t("Sign out")}</span></button>` : `<button type="button" data-action="google">${icon("signIn")}<span>${t("Sign in with Google")}</span></button>${session.passwordLogin ? `<button type="button" data-action="password-login">${icon("key")}<span>${t("Sign in to account")}</span></button>` : ""}</div>`;
+ <div class="workspace-account-auth">${signedIn ? `<button type="button" class="account-menu-logout" data-action="logout">${icon("signOut")}<span>${t("Sign out")}</span></button>` : `<button type="button" data-action="google">${icon("signIn")}<span>${t("Sign in with Google")}</span></button>${session.passwordLogin ? `<button type="button" data-action="password-login">${icon("key")}<span>${t("Sign in to account")}</span></button>` : ""}`}</div>`;
 }
 
 export function openAccountPopover(anchor,session,icon,options) {
