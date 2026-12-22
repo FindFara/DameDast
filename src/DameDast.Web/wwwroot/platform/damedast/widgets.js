@@ -1,3 +1,4 @@
+import { bookmarkMark } from "./shortcuts.js";
 import { toolMarkup } from "../../desk-tool-ui.js";
 import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
@@ -132,9 +133,11 @@ export const shortcutGroups = Object.freeze({
     { name: "Maze", fa: "هزارتو", mark: "◉" }
   ]
 });
-export function serviceGroupMarkup(key, configured = {}) {
-  const items = shortcutGroups[key] || [];
-  return `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div><div class="desk-service-grid">${items.map(item => {
+export function serviceGroupMarkup(key, configured = {}, selected = null) {
+  let items = shortcutGroups[key] || [];
+  if(key==="tools" && Array.isArray(selected))items=items.filter(item=>selected.includes(item.id));
+  if(key==="tools")configured={};
+  return `${key==="tools" ? "" : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid" style="--tool-rows:${Math.max(1,Math.ceil(items.length/3))}">${items.map(item => {
     const url = bookmarkUrl(configured[item.id || item.name] || item.url);
     const label = item.fa ? bilingual(item.name, item.fa) : t(item.name);
     const content = `<i aria-hidden="true">${item.mark || googleServiceIcon(item.id)}</i><span>${esc(label)}</span>`;
@@ -176,7 +179,7 @@ export function deskWidgets(key, c) {
       const item=c.widgetConfiguration || {};
       const href=bookmarkUrl(item.url);
       const title=item.title || bilingual("Bookmark","بوکمارک");
-      return href ? `<a class="workspace-bookmark" href="${esc(href)}" title="${esc(title)}" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">${esc(Array.from(title)[0] || "↗")}</i><span>${esc(title)}</span></a>` : "";
+      return href ? `<a class="workspace-bookmark" href="${esc(href)}" title="${esc(title)}" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">${bookmarkMark(href,title)}</i><span>${esc(title)}</span></a>` : "";
     }
     case "calculator": return toolMarkup(c,{id:c.widgetId,type:"calculator"});
     case "key-generator": return toolMarkup(c,{id:c.widgetId,type:"keyGenerator"});
@@ -197,7 +200,7 @@ export function deskWidgets(key, c) {
       return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}${Array.from({length:Math.max(1,12-links.length)}, () => `<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li>`).join("")}</ul>`;
     }
     case "search": return `<form class="desk-search-widget" data-platform-web-search role="search"><input name="query" type="search" maxlength="300" autocomplete="off" aria-label="${t("Search with Google")}" placeholder="${bilingual("Search Google", "جست‌وجو در گوگل")}"><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Voice search unavailable", "جست‌وجوی صوتی در دسترس نیست")}">♩</button><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Image search unavailable", "جست‌وجوی تصویری در دسترس نیست")}">▧</button><button class="search-submit" aria-label="${t("Search with Google")}">${glyph()}</button></form>`;
-    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations);
+    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds);
     case "translator": return translatorMarkup(c.draft);
     case "prices": return pricesMarkup(c);
     default: return "";

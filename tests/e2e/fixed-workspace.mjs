@@ -10,6 +10,7 @@ try {
  await page.locator(".product-widget").first().waitFor();
 
  const geometry=async()=>{
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const result=await page.locator(".product-grid").evaluate(grid=>{
    const style=getComputedStyle(grid),box=grid.getBoundingClientRect();
    const rows=style.gridTemplateRows.split(/\s+/).map(parseFloat),cols=style.gridTemplateColumns.split(/\s+/).map(parseFloat);
@@ -19,9 +20,9 @@ try {
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
     return Math.abs(b.height-eh)>1 || Math.abs(b.width-ew)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   return {fullWidth:Math.abs(box.width-grid.parentElement.clientWidth)<1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
-  assert.equal(result.cols,15);assert.equal(result.rows,10);assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
+  assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fullWidth,JSON.stringify(result));assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
  };
  const edit=async()=>{
@@ -31,6 +32,16 @@ try {
  const done=async()=>{await page.locator('.workspace-editbar [data-grid="edit"]').click();await page.locator(".workspace-editbar").waitFor({state:"hidden"});};
  const screenshot=async tag=>{if(process.env.DAMEDAST_CI_SCREENSHOTS)console.log(tag+":"+(await page.screenshot({type:"jpeg",quality:45})).toString("base64"));};
 
+ const migratedTranslator=await page.evaluate(()=>{
+  const key=Object.keys(localStorage).find(key=>key.startsWith("damedast:workspace:") && key.endsWith(":damedast"));
+  const layout=JSON.parse(localStorage.getItem(key)),id=crypto.randomUUID(),scope=key.slice("damedast:workspace:".length,-":damedast".length);
+  layout.widgets.push({id,widgetKey:"damedast.translator",positionX:0,positionY:6,width:3,height:3,configuration:{title:"My translator"}});
+  localStorage.setItem(key,JSON.stringify(layout));
+  localStorage.setItem("damedast:glass:"+scope+":"+id,JSON.stringify({translator:{source:"fa",target:"en",text:"متن محفوظ"}}));
+  return id;
+ });
+ await page.reload();await page.locator(".product-widget").first().waitFor();
+ assert.equal(await page.locator('[data-widget-type="damedast.translator"]').count(),0);
  const priceCard=page.locator('.product-grid [data-widget-type="damedast.prices"]');
  const openCurrencyPicker=async()=>{
   await priceCard.locator('[data-desk-action="choose-prices"]').click();
@@ -75,7 +86,22 @@ try {
  assert.ok(await priceCard.locator(".desk-market-mark img").evaluateAll(nodes=>nodes.every(img=>img.complete && img.naturalWidth>0 && img.getAttribute("src").startsWith("/icons/markets/"))));
  const meta=await priceCard.locator('[data-market-symbol="ETH"] .desk-market-name small').textContent();
  assert.match(meta,/اتریوم/);assert.match(meta,/تومان|دلار/);
- for(const size of [{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
+ const toolsCard=page.locator('.product-grid [data-widget-type="damedast.tools"]');
+ assert.equal(await toolsCard.evaluate(el=>el.style.getPropertyValue("--widget-height")),"3");
+ assert.equal(await toolsCard.locator('[data-desk-action="configure-shortcuts"]').count(),0);
+ await toolsCard.locator('[data-desk-action="choose-tools"]').click();
+ const toolsDialog=page.locator("#platform-dialog.tools-picker-dialog");
+ assert.equal(await toolsDialog.locator('input[type="url"]').count(),0);
+ assert.equal(await toolsDialog.locator('input[value="gemini"]').isChecked(),true);
+ await toolsDialog.locator('input[value="maps"]').uncheck();
+ await toolsDialog.locator('[type="submit"]').click();await toolsDialog.waitFor({state:"hidden"});
+ assert.equal(await toolsCard.locator('a[href="https://maps.google.com/"]').count(),0);
+ await page.reload();await toolsCard.waitFor();
+ assert.equal(await toolsCard.locator('a[href="https://maps.google.com/"]').count(),0);
+ await toolsCard.locator('[data-desk-action="choose-tools"]').click();
+ await toolsDialog.locator('input[value="maps"]').check();
+ await toolsDialog.locator('[type="submit"]').click();await toolsDialog.waitFor({state:"hidden"});
+ for(const size of [{width:2560,height:1080},{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
   await page.setViewportSize(size);await geometry();
   const dock=await page.locator(".workspace-dock").evaluate(nav=>{
    const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect();
@@ -123,6 +149,11 @@ try {
   await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
   await page.locator('body[data-product="'+key+'"]').waitFor();await page.locator(".product-widget").first().waitFor();
   assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
+  if(key==="sarzaboon"){
+   const translator=page.locator('[data-instance="'+migratedTranslator+'"]');
+   assert.equal(await translator.getAttribute("data-widget-type"),"sarzaboon.translator");
+   assert.equal(await translator.locator('textarea[name="text"]').inputValue(),"متن محفوظ");
+  }
   assert.equal(await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').count(),1);
   // Going to the same module's home keeps all module links available.
   await Promise.all([
@@ -166,7 +197,7 @@ try {
   await dialog.locator('[data-widget-key="'+(key==="damedast.gregorian-calendar" ? "damedast.calendar" : key)+'"]').click();
   if(key==="damedast.gregorian-calendar")await dialog.locator('[data-calendar-choice="gregory"]').click();
   if(size)await dialog.locator('[data-widget-size="'+size+'"]').click();
-  if(["damedast.bookmark","damedast.stopwatch","damedast.timer"].includes(key))assert.equal(await dialog.locator(".widget-size-options").count(),0);
+  if(["damedast.bookmark","damedast.stopwatch","damedast.timer","damedast.tools"].includes(key))assert.equal(await dialog.locator(".widget-size-options").count(),0);
   if(title)await dialog.locator('[name="title"]').fill(title);
   if(url)await dialog.locator('[name="url"]').fill(url);
   assert.equal(await dialog.locator('.widget-create-form input[type="number"]').count(),0);
@@ -193,6 +224,18 @@ try {
  await gregorian.locator('[data-desk-month="today"]').click();
  assert.equal(await gregorian.locator('[data-desk-month="today"]').count(),0);
  await edit();
+ await page.locator('[data-grid="add"]').click();
+ await dialog.locator('[data-widget-key="damedast.bookmark"]').click();
+ assert.equal(await dialog.locator("[data-saved-bookmark]").count(),0);
+ assert.ok(await dialog.locator("[data-bookmark-choice]").count()>=8);
+ await dialog.locator("[data-widget-search]").focus();
+ assert.equal(await dialog.locator("[data-widget-search]").evaluate(el=>getComputedStyle(el).outlineStyle),"none");
+ assert.equal(await dialog.locator(".widget-library-search").evaluate(el=>getComputedStyle(el).outlineStyle),"solid");
+ await dialog.locator("[data-bookmark-choice]").first().click();
+ assert.equal(await dialog.locator('[name="url"]').inputValue(),"https://web.telegram.org/");
+ assert.equal(await dialog.locator(".widget-preview img").count(),1);
+ await screenshot("BOOKMARK_PRESET_BLOCKS");
+ await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
  await add("damedast.bookmark",null,"First bookmark","https://example.com");
  await add("damedast.bookmark",null,"Second bookmark","https://example.org");
  const first=page.locator('.product-grid [data-instance]').filter({has:page.locator('.workspace-bookmark[href="https://example.com/"]')});
@@ -220,6 +263,26 @@ try {
  await done();
  await page.locator('.workspace-dock [data-platform="settings"]').first().click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
  await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
+ // Added desktop columns are usable, persistent and projected without destructive resize writes.
+ await page.setViewportSize({width:2560,height:1080});await geometry();await edit();await geometry();
+ const farTarget=await page.locator(".product-grid").evaluate(grid=>{
+  const style=getComputedStyle(grid),box=grid.getBoundingClientRect(),cols=style.gridTemplateColumns.split(/\s+/).length,
+    cell=parseFloat(style.gridTemplateColumns),gap=parseFloat(style.columnGap),rtl=style.direction==="rtl";
+  return {col:cols-1,x:rtl ? box.right-(cols-1)*(cell+gap)-cell/2 : box.left+(cols-1)*(cell+gap)+cell/2,y:box.top+9*(cell+gap)+cell/2};
+ });
+ assert.ok(farTarget.col>14);
+ const wideFrom=await first.boundingBox();
+ await page.mouse.move(wideFrom.x+wideFrom.width/2,wideFrom.y+wideFrom.height/2);await page.mouse.down();
+ await page.mouse.move(farTarget.x,farTarget.y,{steps:10});await page.mouse.up();
+ await page.waitForFunction(({id,x})=>Number(document.querySelector('[data-instance="'+id+'"]').style.getPropertyValue("--widget-x"))===x,{id:firstId,x:farTarget.col});
+ await done();await page.reload();await first.waitFor();await geometry();
+ assert.equal((await pos(first)).x,farTarget.col);
+ await page.setViewportSize({width:390,height:844});await geometry();
+ assert.ok(await page.evaluate(({id,x})=>Object.keys(localStorage).filter(key=>key.startsWith("damedast:workspace:") && key.endsWith(":damedast")).some(key=>JSON.parse(localStorage.getItem(key)).widgets.some(item=>item.id===id && item.positionX===x)),{id:firstId,x:farTarget.col}));
+ await page.setViewportSize({width:2560,height:1080});await geometry();
+ assert.equal((await pos(first)).x,farTarget.col);
+ await screenshot("FULL_WIDTH_SQUARE_WORKSPACE");
+ await page.setViewportSize({width:1440,height:900});await geometry();
  // Verify both themes use the new neutral palette and rounded cards.
  for(const theme of ["light","dark"]) {
   await page.locator("html").evaluate((el,value)=>el.dataset.theme=value,theme);
@@ -319,5 +382,5 @@ try {
  await tasks.locator('[data-desk-action="notes-privacy"]').click();
  assert.equal(await tasks.locator("[data-note-draft]").count(),0);
  assert.deepEqual(errors,[]);
- console.log("Fixed board, neutral themes, add-time presets, whole-card reflow and rollback, persistence, mobile picker, calendars and privacy passed.");
+ console.log("Adaptive full-width board, neutral themes, add-time presets, whole-card reflow and rollback, persistence, mobile picker, calendars and privacy passed.");
 }finally{await browser.close();}

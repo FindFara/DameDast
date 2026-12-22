@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
 const definition = {
@@ -71,7 +71,7 @@ const tileDefinition={key:"damedast.bookmark",defaultSize:{width:1,height:1},min
 test("size presets respect registry bounds and put the default first",()=>{
  assert.deepEqual(suggestedSizes(tileDefinition),[{width:1,height:1}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.prices",defaultSize:{width:2,height:4},minimumSize:{width:2,height:2}}),[{width:2,height:4},{width:2,height:2},{width:2,height:6}]);
- assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.tools",defaultSize:{width:3,height:4},minimumSize:{width:3,height:2}}),[{width:3,height:4},{width:3,height:6}]);
+ assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.tools",defaultSize:{width:3,height:3},minimumSize:{width:3,height:2}}),[{width:3,height:3}]);
  for(const key of ["damedast.stopwatch","damedast.timer"])assert.deepEqual(suggestedSizes({...tileDefinition,key,defaultSize:{width:2,height:2},minimumSize:{width:2,height:2}}),[{width:2,height:2}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,key:"damedast.calendar",defaultSize:{width:3,height:3}}),[{width:3,height:3},{width:4,height:3},{width:4,height:4}]);
  assert.deepEqual(suggestedSizes({...tileDefinition,maximumSize:{width:1,height:1}}),[{width:1,height:1}]);
@@ -94,4 +94,31 @@ test("moving a large card reflows collisions and preserves sizes and parked item
  next.filter(item=>item.positionX>=0).forEach(item=>assert.ok(accepts(next,item,tileDefinition)));
  assert.deepEqual(next.map(({id,width,height,configuration})=>({id,width,height,configuration})),items.map(({id,width,height,configuration})=>({id,width,height,configuration})));
  assert.equal(moveWithReflow(items,"missing",0,0,[tileDefinition]),null);
+});
+
+test("wide boards expose cells beyond column fifteen without mutating narrower projections",()=>{
+ assert.ok(columnsForViewport(1800,800,8)>15);
+ assert.ok(columnsForViewport(2400,800,8)>columnsForViewport(1800,800,8));
+ assert.equal(columnsForViewport(360,700,2),15);
+ try {
+  setColumns(24);
+  const old=Array.from({length:15},(_,x)=>({id:String(x),widgetKey:tileDefinition.key,positionX:x,positionY:0,width:1,height:1}));
+  assert.equal(firstPosition(old,tileDefinition,"extra").positionX,15);
+  const far={id:"wide",widgetKey:tileDefinition.key,positionX:23,positionY:1,width:1,height:1,configuration:{title:"keep"}};
+  assert.ok(accepts([],far,tileDefinition));
+  assert.equal(accepts([],{...far,positionX:24},tileDefinition),false);
+  const source=[far],small=fitLayout(source,[tileDefinition],15);
+  assert.notEqual(small[0].positionX,23);assert.equal(source[0].positionX,23);
+  assert.deepEqual(fitLayout(source,[tileDefinition],24),source);
+ }finally{setColumns(15);}
+});
+test("translator transfer preserves identity and configuration and retries without duplicating the target",()=>{
+ const definition={...tileDefinition,key:"sarzaboon.translator",minimumSize:{width:3,height:2},defaultSize:{width:3,height:3}},
+  old={id:"translator",widgetKey:"damedast.translator",positionX:0,positionY:6,width:3,height:3,configuration:{title:"My translator"}};
+ const moved=transferTranslators([old],[],definition);
+ assert.equal(moved.source.length,0);assert.equal(moved.target[0].id,old.id);
+ assert.deepEqual(moved.target[0].configuration,old.configuration);
+ assert.equal(moved.target[0].widgetKey,"sarzaboon.translator");
+ assert.deepEqual(transferTranslators([old],moved.target,definition).target,moved.target);
+ assert.equal(transferTranslators([old],[{...old,widgetKey:"sarzaboon.grammar"}],definition).source.length,1);
 });

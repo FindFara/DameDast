@@ -1,42 +1,56 @@
-export const columns = 15;
-export const maxRows = 10;
+export const minimumColumns=15;
+export const maximumColumns=64;
+export const maxRows=10;
+export const maximumWidgets=maximumColumns*maxRows;
+export let columns=minimumColumns;
+
+export function columnsForViewport(width,height,gap=8) {
+ if(![width,height,gap].every(Number.isFinite) || width<=0 || height<=0 || gap<0)return minimumColumns;
+ const cell=Math.max(1,(height-gap*(maxRows-1))/maxRows);
+ return Math.max(minimumColumns,Math.min(maximumColumns,Math.ceil((width+gap)/(cell+gap))));
+}
+export function setColumns(value) {
+ if(!Number.isFinite(value))return false;
+ const next=Math.max(minimumColumns,Math.min(maximumColumns,Math.floor(value))),changed=next!==columns;
+ columns=next;return changed;
+}
 
 export function overlaps(a, b) {
   return a.positionX >= 0 && a.positionY >= 0 && b.positionX >= 0 && b.positionY >= 0 && a.positionX < b.positionX + b.width && a.positionX + a.width > b.positionX &&
     a.positionY < b.positionY + b.height && a.positionY + a.height > b.positionY;
 }
 
-export function accepts(items, candidate, definition) {
+export function accepts(items, candidate, definition, columnCount=columns) {
   const { positionX, positionY, width, height } = candidate;
   return !!definition && [positionX, positionY, width, height].every(Number.isInteger) &&
     width >= definition.minimumSize.width && width <= definition.maximumSize.width &&
     height >= definition.minimumSize.height && height <= definition.maximumSize.height &&
-    positionX >= 0 && positionX + width <= columns && positionY >= 0 && positionY + height <= maxRows &&
+    positionX >= 0 && positionX + width <= columnCount && positionY >= 0 && positionY + height <= maxRows &&
     !items.some(item => item.id !== candidate.id && overlaps(item, candidate));
 }
 
-export function firstPosition(items, definition, id = crypto.randomUUID()) {
+export function firstPosition(items, definition, id = crypto.randomUUID(), columnCount=columns) {
   const candidate = { id, widgetKey: definition.key, ...definition.defaultSize, configuration: null };
   for (let positionY = 0; positionY + candidate.height <= maxRows; positionY++)
-    for (let positionX = 0; positionX + candidate.width <= columns; positionX++) {
+    for (let positionX = 0; positionX + candidate.width <= columnCount; positionX++) {
       const placement = { ...candidate, positionX, positionY };
-      if (accepts(items, placement, definition)) return placement;
+      if (accepts(items, placement, definition,columnCount)) return placement;
     }
   return null;
 }
 
 export const instantiate = defaults => defaults.map(item => ({ ...item, id: crypto.randomUUID(), configuration: null }));
 
-export function fitLayout(items, definitions) {
+export function fitLayout(items, definitions, columnCount=columns) {
   const result=[];
   for(const old of items) {
     const definition=definitions.find(type=>type.key===old.widgetKey);
     if(!definition) { result.push(old); continue; }
-    const candidate={...old,width:Math.min(columns,definition.maximumSize.width,Math.max(definition.minimumSize.width,old.width)),
+    const candidate={...old,width:Math.min(columnCount,definition.maximumSize.width,Math.max(definition.minimumSize.width,old.width)),
       height:Math.min(maxRows,definition.maximumSize.height,Math.max(definition.minimumSize.height,old.height))};
     if(old.positionX===-1 && old.positionY===-1) { result.push(candidate); continue; }
-    if(accepts(result,candidate,definition)) { result.push(candidate); continue; }
-    const placed=firstPosition(result,{...definition,defaultSize:{width:candidate.width,height:candidate.height}},old.id);
+    if(accepts(result,candidate,definition,columnCount)) { result.push(candidate); continue; }
+    const placed=firstPosition(result,{...definition,defaultSize:{width:candidate.width,height:candidate.height}},old.id,columnCount);
     result.push({...candidate,positionX:placed?.positionX ?? -1,positionY:placed?.positionY ?? -1});
   }
   return result;
@@ -48,7 +62,7 @@ export function individualBookmarks(items, records) {
   const result=items.filter(item=>!groups.includes(item));
   const all=groups.some(item=>item.widgetKey==="damedast.bookmarks");
   for(const record of records) {
-    if(result.length>=150) break;
+    if(result.length>=maximumWidgets) break;
     if(record.kind!=="bookmark" || record.deleted || (!all && !record.data.tags?.includes("quick"))) continue;
     if(result.some(item=>item.id===record.id || (item.widgetKey==="damedast.bookmark" && item.configuration?.url===record.data.url))) continue;
     try {
@@ -66,7 +80,7 @@ export function suggestedSizes(definition) {
   const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
   const presets=key==="damedast.bookmark" ? [[1,1]] :
     key==="damedast.prices" ? [[2,2],[2,4],[2,6]] :
-    key==="damedast.tools" ? [[3,4],[3,6]] :
+    key==="damedast.tools" ? [[3,3]] :
     ["damedast.stopwatch","damedast.timer"].includes(key) ? [[2,2]] :
     key.includes("calendar") ? [[3,3],[4,3],[4,4]] :
     key==="damedast.search" ? [[6,1],[8,1],[10,1]] :
@@ -114,4 +128,21 @@ export function moveWithReflow(items,id,x,y,definitions) {
     }
   }
   return null;
+}
+
+/** Transfer legacy translators without changing IDs or overwriting destination instances. */
+export function transferTranslators(source,target,definition) {
+ const result=[...target],moved=new Set();
+ if(!definition)return {source,target,moved:[]};
+ for(const item of source.filter(item=>item.widgetKey==="damedast.translator")) {
+  const existing=result.find(row=>row.id===item.id);
+  if(existing){if(existing.widgetKey===definition.key)moved.add(item.id);continue;}
+  if(result.length>=maximumWidgets)continue;
+  const width=Math.max(definition.minimumSize.width,Math.min(item.width,definition.maximumSize.width)),
+    height=Math.max(definition.minimumSize.height,Math.min(item.height,definition.maximumSize.height));
+  const position=firstPosition(result,{...definition,defaultSize:{width,height}},item.id,maximumColumns);
+  result.push({...item,widgetKey:definition.key,width,height,positionX:position?.positionX ?? -1,positionY:position?.positionY ?? -1});
+  moved.add(item.id);
+ }
+ return {source:source.filter(item=>!moved.has(item.id)),target:result,moved:[...moved]};
 }

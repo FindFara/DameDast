@@ -13,6 +13,7 @@ const marks = {
 };
 
 export const googleServices = Object.freeze([
+  { id: "gemini", name: "Gemini", url: "https://gemini.google.com/" },
   { id: "gmail", name: "Gmail", url: "https://mail.google.com/" },
   { id: "drive", name: "Google Drive", url: "https://drive.google.com/" },
   { id: "calendar", name: "Google Calendar", url: "https://calendar.google.com/" },
@@ -24,6 +25,7 @@ export const googleServices = Object.freeze([
 ].map(Object.freeze));
 
 export function googleServiceIcon(id) {
+  if(id==="gemini")return '<img src="/icons/shortcuts/gemini.svg" width="32" height="32" alt="" aria-hidden="true">';
   return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${marks[id] || marks.google}</svg>`;
 }
 

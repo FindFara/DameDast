@@ -7,7 +7,7 @@ import { financeWidgets } from "../dastpor/widgets.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock } from "./application-switcher.js";
-import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks } from "./layout.js";
+import { accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
@@ -59,7 +59,7 @@ function importGuestLayout(app, records) {
       positionX: clamp(widget.x, 0, 12 - width), positionY: clamp(widget.y, 0, 256 - height) };
     const placement = accepts(items, candidate, definition) ? candidate : firstPosition(items, definition, widget.id);
     items.push({ ...(placement || {...candidate,positionX:-1,positionY:-1}), configuration });
-    if (items.length >= 150) break;
+    if (items.length >= maximumWidgets) break;
   }
   return items.length ? items : instantiate(app.defaults);
 }
@@ -226,6 +226,7 @@ export class ProductPlatform {
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
+    this.grid.measure(root);
     root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);
@@ -254,6 +255,28 @@ export class ProductPlatform {
       : `<section class="platform-card"><h2>${platformText("Learning progress")}</h2>${languageWidgets("learning-progress", c)}${languageWidgets("study-calendar", c)}</section>`;
   }
 
+  async migrateTranslators(layout,owner) {
+    if(!layout.widgets.some(item=>item.widgetKey==="damedast.translator"))return layout;
+    const language=this.apps().find(app=>app.definition.key==="sarzaboon" && app.enabled),
+      definition=language?.widgets.find(item=>item.key==="sarzaboon.translator");
+    if(!definition)return layout;
+    const targetKey=this.localKey("sarzaboon");
+    let target=this.authenticated ? await this.request("/sarzaboon/workspace") :
+      this.workspaces.get(targetKey) || read(targetKey,null) || {id:crypto.randomUUID(),revision:0,widgets:instantiate(language.defaults)};
+    if(owner!==this.scope)return layout;
+    const transfer=transferTranslators(layout.widgets,target.widgets,definition);
+    if(!transfer.moved.length)return layout;
+    if(JSON.stringify(transfer.target)!==JSON.stringify(target.widgets)){
+      target=this.authenticated ? await this.request("/sarzaboon/workspace","PUT",{revision:target.revision,widgets:transfer.target}) :
+        {...target,revision:target.revision+1,widgets:transfer.target};
+    }
+    if(owner!==this.scope)return layout;
+    this.workspaces.set(targetKey,target);write(targetKey,target);
+    // Copy first; removing from the source can be retried safely after a conflict.
+    return this.authenticated ? await this.request("/damedast/workspace","PUT",{revision:layout.revision,widgets:transfer.source}) :
+      {...layout,revision:layout.revision+1,widgets:transfer.source};
+  }
+
   async loadWorkspace(app, localKey, records) {
     if (this.waiting.has(localKey)) return;
     this.waiting.add(localKey);
@@ -265,9 +288,13 @@ export class ProductPlatform {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
+      if(app.definition.key==="damedast"){
+        try { layout=await this.migrateTranslators(layout,scope); } catch { /* Keep the source if a transfer cannot complete. */ }
+        if(scope!==this.scope)return;
+      }
       const source=app.definition.key==="damedast" && app.widgets.some(type=>type.key==="damedast.bookmark")
         ? individualBookmarks(layout.widgets,records) : layout.widgets;
-      const fitted=fitLayout(source,app.widgets);
+      const fitted=fitLayout(source,app.widgets,maximumColumns);
       if(JSON.stringify(fitted)!==JSON.stringify(layout.widgets) && !read(localKey+":before-fixed-grid",null)) write(localKey+":before-fixed-grid",layout);
       layout={...layout,widgets:fitted};
       this.workspaces.set(localKey, layout);
@@ -295,7 +322,7 @@ export class ProductPlatform {
         ? await this.request(items === null ? `${path}/reset` : path, items === null ? "POST" : "PUT",
           items === null ? { revision: current.revision } : { revision: current.revision, widgets: items })
         : { ...current, revision: current.revision + 1, widgets: items || instantiate(app.defaults) };
-      layout.widgets=fitLayout(layout.widgets,app.widgets);
+      layout.widgets=fitLayout(layout.widgets,app.widgets,maximumColumns);
       this.workspaces.set(key, layout);
       write(key, layout);
       this.callbacks.render();

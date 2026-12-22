@@ -4,8 +4,10 @@ namespace DameDast.WorkspaceEngine;
 
 public sealed class WidgetRegistry
 {
-    public const int Columns = 15;
+    public const int MinimumColumns = 15;
+    public const int Columns = 64;
     public const int MaximumRows = 10;
+    public const int MaximumWidgets = Columns * MaximumRows;
     private readonly Dictionary<string, IWidgetProvider> providers;
     private readonly Dictionary<string, Dictionary<string, WidgetDefinition>> widgets;
 
@@ -38,7 +40,7 @@ public sealed class WidgetRegistry
             }
             WidgetPlacement? placement = null;
             for (var y = 0; y + size.Height <= MaximumRows && placement is null; y++)
-                for (var x = 0; x + size.Width <= Columns; x++)
+                for (var x = 0; x + size.Width <= MinimumColumns; x++)
                 {
                     var candidate = new WidgetPlacement(Guid.NewGuid(), key, x, y, size.Width, size.Height, null);
                     if (items.Any(other =>
@@ -74,7 +76,7 @@ public sealed class WidgetRegistry
                 candidate = FindOpen(candidate) ?? candidate with { PositionX=-1, PositionY=-1 };
             }
             items.Add(candidate);
-            if (items.Count == 150) break;
+            if (items.Count == MaximumWidgets) break;
         }
         if (items.Count == 0) return CreateDefault(module);
         Validate(module, items);
@@ -125,8 +127,8 @@ public sealed class WidgetRegistry
 
     public void Validate(string module, IReadOnlyList<WidgetPlacement> items)
     {
-        if (items.Count > 150)
-            throw new LayoutValidationException("A workspace can contain up to 150 widgets.");
+        if (items.Count > MaximumWidgets)
+            throw new LayoutValidationException($"A workspace can contain up to {MaximumWidgets} widgets.");
         var ids = new HashSet<Guid>();
         var cells = new bool[Columns, MaximumRows];
         foreach (var item in items)

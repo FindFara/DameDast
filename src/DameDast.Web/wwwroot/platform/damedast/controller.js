@@ -1,3 +1,4 @@
+import { googleServiceIcon } from "../../google-services.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
 import { marketChoices, defaultMarketSymbols, validMarketSymbols, marketMark } from "../../desk-markets.js";
@@ -19,6 +20,7 @@ export class DeskController {
     const order = read(this.key("bookmark-order"), []);
     const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
     return { ...c, widgetId: item.id, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
+      toolIds:Array.isArray(state.toolIds) ? state.toolIds.filter(id=>shortcutGroups.tools.some(item=>item.id===id)) : null,
       priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }
   attach(root, c) {
@@ -184,7 +186,21 @@ export class DeskController {
   update();search.focus();
  }
 
+    if(action==="choose-tools"){
+      const owner=this.scope,items=shortcutGroups.tools,
+        selected=Array.isArray(state.toolIds) ? state.toolIds : items.map(item=>item.id);
+      const dialog=this.platform.grid.dialog(bilingual("Choose everyday tools","انتخاب ابزارهای روزمره"),
+        `<form class="tools-picker-form"><div class="tools-picker-options">${items.map(item=>`<label class="tools-picker-tile"><input type="checkbox" name="tools" value="${esc(item.id)}" ${selected.includes(item.id) ? "checked" : ""}><i>${item.mark || googleServiceIcon(item.id)}</i><span>${esc(item.fa ? bilingual(item.name,item.fa) : t(item.name))}</span></label>`).join("")}</div><button type="submit" class="platform-button platform-action">${t("Save")}</button></form>`);
+      dialog.classList.add("widget-manager-dialog","tools-picker-dialog");
+      dialog.addEventListener("close",()=>dialog.classList.remove("widget-manager-dialog","tools-picker-dialog"),{once:true});
+      dialog.querySelector("form").onsubmit=event=>{
+        event.preventDefault();if(owner!==this.scope){dialog.close();return;}
+        this.patch(id,{toolIds:[...dialog.querySelectorAll('input[name="tools"]:checked')].map(input=>input.value)});
+        dialog.close();callbacks.render();
+      };
+    }
     if (action === "configure-shortcuts") {
+      if(button.dataset.shortcutGroup==="tools")return true;
       const group = shortcutGroups[button.dataset.shortcutGroup];
       if (!group) return true;
       const scope = this.scope;

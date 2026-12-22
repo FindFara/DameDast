@@ -29,19 +29,21 @@ public sealed class PlatformTests
     }
 
     [Fact]
-    public void FixedBoardHas150CellsAndPreservesUnplacedLegacyItems()
+    public void WideBoardPreservesUnplacedLegacyItemsAndAcceptsAdditionalColumns()
     {
         var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
         foreach (var height in new[] { 2, 4, 6 })
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, height, null)]);
         foreach (var key in new[] { "damedast.stopwatch", "damedast.timer" })
             registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 2, 2, null)]);
-        var tiles = Enumerable.Range(0,150).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%15,i/15,1,1,null)).ToArray();
+        var tiles = Enumerable.Range(0,WidgetRegistry.MaximumWidgets).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%WidgetRegistry.Columns,i/WidgetRegistry.Columns,1,1,null)).ToArray();
         registry.Validate("damedast",tiles);
+        registry.Validate("damedast", [tiles[0] with {PositionX=23}]);
+        Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionX=WidgetRegistry.Columns}]));
         Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionY=10}]));
         var old = tiles[0] with {PositionX=100,PositionY=100};
         var fitted = registry.Fit("damedast",tiles.Append(old with {Id=Guid.NewGuid()}).ToArray());
-        Assert.Equal(151,fitted.Count);
+        Assert.Equal(WidgetRegistry.MaximumWidgets+1,fitted.Count);
         Assert.Equal(-1,fitted[^1].PositionX);
         Assert.Equal(old.Configuration,fitted[^1].Configuration);
     }

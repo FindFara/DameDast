@@ -1,5 +1,15 @@
-const CACHE = "damedast-shell-v232";
+const CACHE = "damedast-shell-v233";
 const SHELL = [
+  "/platform/damedast/shortcuts.js",
+  "/icons/shortcuts/telegram.svg",
+  "/icons/shortcuts/instagram.svg",
+  "/icons/shortcuts/notion.svg",
+  "/icons/shortcuts/pinterest.svg",
+  "/icons/shortcuts/chatgpt.svg",
+  "/icons/shortcuts/claude.svg",
+  "/icons/shortcuts/gemini.svg",
+  "/icons/shortcuts/digikala.svg",
+  "/icons/shortcuts/snapp.png",
   "/icons/markets/btc.svg",
   "/icons/markets/eth.svg",
   "/icons/markets/usdt.svg",

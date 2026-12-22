@@ -1,22 +1,30 @@
+import { bookmarkChoices, bookmarkMark } from "../damedast/shortcuts.js";
 import { chartTypes, chartThumb, chartLabel, hasChart } from "../dastpor/charts.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
-import { columns, maxRows, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
+import { columns, maxRows, maximumWidgets, columnsForViewport, setColumns, fitLayout, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
 import { bilingual, platformText } from "./text.js";
 
 export class WorkspaceGrid {
  constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon,error,bookmarks,scope});}
+ measure(root) {
+  const style=getComputedStyle(root),gap=Math.min(8,Math.max(2,innerWidth*.005));
+  const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
+    height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
+  return setColumns(columnsForViewport(width,height,gap));
+ }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
   if(!layout) return '<section class="workspace-skeleton" aria-busy="true"><i></i><i></i><i></i></section>';
+  layout={...layout,widgets:fitLayout(layout.widgets,definitions)};this.viewLayout=layout;
   const editing=!!this.editing,unplaced=layout.widgets.filter(item=>item.positionX<0);
   return `<section class="product-workspace">${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
-   <div class="product-grid ${editing ? "is-editing" : ""}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
+   <div class="product-grid ${editing ? "is-editing" : ""}" style="--workspace-columns:${columns}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
     const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
     const title=esc(item.configuration?.title || platformText(definition.displayName));
     const frameless=["damedast.prices","damedast.bookmark","damedast.search","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
     return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
-     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2></header>`}
+     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
      ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">×</button>` : ""}</article>`;
    }).join("")}</div>
@@ -30,7 +38,20 @@ export class WorkspaceGrid {
    </nav>` : ""}</section>`;
  }
  attach(root,layout,definitions) {
-  if(!layout) return;
+  if(!layout)return;
+  layout=this.viewLayout || layout;
+  this.boardObserver?.disconnect();
+  const surface=root.querySelector(".product-workspace");
+  if(typeof ResizeObserver==="function"){
+   this.boardObserver=new ResizeObserver(()=>{
+    if(!surface.isConnected)return;
+    if(this.measure(root)){
+     cancelAnimationFrame(this.resizeFrame);
+     this.resizeFrame=requestAnimationFrame(()=>{if(surface.isConnected)this.render();});
+    }
+   });
+   this.boardObserver.observe(root);
+  }
   root.querySelector(".product-workspace").onclick=event=>{
    const button=event.target.closest("[data-grid]");if(!button || this.dragging) return;
    event.preventDefault();event.stopPropagation();
@@ -55,7 +76,8 @@ export class WorkspaceGrid {
   if(!dialog.open)dialog.showModal();return dialog;
  }
  addDialog(layout,definitions) {
-  const owner=this.scope(),available=definitions.filter(type=>!["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
+  layout={...layout,widgets:fitLayout(layout.widgets,definitions)};
+  const owner=this.scope(),available=definitions.filter(type=>!["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
   const dialog=this.dialog(bilingual("Manage and add widgets","مدیریت و افزودن ویجت‌ها"),`<div class="widget-manager">
    <aside class="widget-manager-catalog"><label class="widget-library-search">${this.icon("search")}<input type="search" data-widget-search placeholder="${bilingual("Find a widget","دنبال کدام ویجت می‌گردی؟")}" aria-label="${t("Search")}"></label>
    <div class="widget-library">${available.map(type=>`<button type="button" class="widget-choice" data-widget-key="${esc(type.key)}" aria-pressed="false">${this.icon(type.icon)}<strong>${esc(platformText(type.displayName))}</strong><small>${localizedNumber(type.defaultSize.width)} × ${localizedNumber(type.defaultSize.height)}</small></button>`).join("")}</div><p data-no-widgets hidden>${bilingual("No matching widgets","ویجتی پیدا نشد.")}</p></aside><section class="widget-manager-detail"></section></div>`);
@@ -66,7 +88,7 @@ export class WorkspaceGrid {
    remember();selected=definition;
    const sizes=suggestedSizes(definition);
    if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{title:"",url:""}});
-   const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [];
+   const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [],choices=bookmarkChoices(saved);
    dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(definition.key==="damedast.gregorian-calendar" ? "damedast.calendar" : definition.key))));
    panel.innerHTML=`<header class="widget-choice-heading">${this.icon(definition.icon)}<div><h3>${esc(platformText(definition.displayName))}</h3><p>${esc(platformText(definition.description))}</p></div></header>
     ${["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key) ? `<fieldset class="widget-calendar-options"><legend>${bilingual("Calendar type","نوع تقویم")}</legend><button type="button" data-calendar-choice="persian" aria-pressed="${definition.key==="damedast.calendar"}">${bilingual("Persian","شمسی")}</button><button type="button" data-calendar-choice="gregory" aria-pressed="${definition.key==="damedast.gregorian-calendar"}">${bilingual("Gregorian","میلادی")}</button></fieldset>` : ""}
@@ -74,7 +96,7 @@ export class WorkspaceGrid {
     ${sizes.length>1 ? `<fieldset class="widget-size-options"><legend>${bilingual("Choose widget size","انتخاب اندازهٔ ویجت")}</legend><div>${sizes.map(size=>`<button type="button" data-widget-size="${size.width}x${size.height}" aria-pressed="${size.width===draft.size.width && size.height===draft.size.height}"><bdi dir="ltr">${localizedNumber(size.width)} × ${localizedNumber(size.height)}</bdi></button>`).join("")}</div></fieldset>` : ""}
     <div class="widget-preview" inert aria-hidden="true"><span class="widget-preview-caption"></span><div class="widget-preview-stage"></div></div>
     <form class="widget-create-form"><label>${t("Title")}<input name="title" maxlength="80" dir="auto" value="${esc(draft.values.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
-    ${definition.key==="damedast.bookmark" ? `<label>${bilingual("Website address","آدرس سایت")}<input name="url" type="url" maxlength="2000" dir="ltr" required placeholder="https://" value="${esc(draft.values.url || "")}"></label>${saved.length ? `<label>${bilingual("Saved bookmarks","بوکمارک‌های ذخیره‌شده")}<select data-saved-bookmark><option value="">${bilingual("Choose bookmark","انتخاب بوکمارک")}</option>${saved.map((record,index)=>`<option value="${index}">${esc(record.data.title)}</option>`).join("")}</select></label>` : ""}` : ""}
+    ${definition.key==="damedast.bookmark" ? `<label>${bilingual("Website address","آدرس سایت")}<input name="url" type="url" maxlength="2000" dir="ltr" required placeholder="https://" value="${esc(draft.values.url || "")}"></label><div class="bookmark-preset-label">${bilingual("Suggested and saved bookmarks","بوکمارک‌های پیشنهادی و ذخیره‌شده")}</div><div class="bookmark-preset-grid">${choices.map((choice,index)=>`<button type="button" class="bookmark-preset" data-bookmark-choice="${index}" aria-pressed="${draft.values.url===choice.url}"><i>${bookmarkMark(choice.url,choice.title)}</i><span>${esc(choice.title)}</span></button>`).join("")}</div>` : ""}
     <p class="widget-create-status" role="status"></p><button type="submit" class="platform-button platform-action">${bilingual("Add to workspace","افزودن به میز کار")}</button></form>`;
    panel.querySelectorAll("[data-calendar-choice]").forEach(button=>button.onclick=()=>{
     choose(definitions.find(type=>type.key===(button.dataset.calendarChoice==="gregory" ? "damedast.gregorian-calendar" : "damedast.calendar")));
@@ -87,8 +109,8 @@ export class WorkspaceGrid {
     if(hasChart(definition.key))configuration.chartType=draft.chartType;
     if(title)configuration.title=title;if(url){configuration.url=url;configuration.title ||= new URL(url).hostname;}
     const placement=firstPosition(layout.widgets,{...definition,defaultSize:draft.size},draft.id);
-    const valid=!!placement && layout.widgets.length<150 && (definition.key!=="damedast.bookmark" || !!url);
-    panel.querySelector(".widget-create-status").textContent=!placement || layout.widgets.length>=150 ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
+    const valid=!!placement && layout.widgets.length<maximumWidgets && (definition.key!=="damedast.bookmark" || !!url);
+    panel.querySelector(".widget-create-status").textContent=!placement || layout.widgets.length>=maximumWidgets ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
     form.querySelector('[type="submit"]').disabled=!valid;
     panel.querySelectorAll("[data-widget-size]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetSize===draft.size.width+"x"+draft.size.height)));
     const item={...(placement || {positionX:0,positionY:0}),id:draft.id,widgetKey:definition.key,...draft.size,configuration};
@@ -108,8 +130,12 @@ export class WorkspaceGrid {
    });
    form.oninput=update;
    panel.querySelectorAll("[data-widget-size]").forEach(button=>button.onclick=()=>{draft.size=sizes.find(size=>button.dataset.widgetSize===size.width+"x"+size.height);update();});
-   const select=panel.querySelector("[data-saved-bookmark]");
-   if(select)select.onchange=()=>{const record=saved[Number(select.value)];if(select.value!=="" && record){form.elements.title.value=record.data.title.slice(0,80);form.elements.url.value=record.data.url;update();}};
+   panel.querySelectorAll("[data-bookmark-choice]").forEach(button=>button.onclick=()=>{
+    const choice=choices[Number(button.dataset.bookmarkChoice)];
+    form.elements.title.value=choice.title;form.elements.url.value=choice.url;
+    update();
+    panel.querySelectorAll("[data-bookmark-choice]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+   });
    form.onsubmit=async event=>{
     event.preventDefault();if(this.saving)return;
     if(this.scope()!==owner){dialog.close();return;}
