@@ -149,6 +149,10 @@ try {
  assert.equal(await avatar.getAttribute("aria-expanded"),"true");
  assert.equal(await accountMenu.locator(".account-avatar").count(),1);
  await screenshot("ACCOUNT_POPOVER_DESKTOP");
+ await avatar.click();await accountMenu.waitFor({state:"hidden"});
+ await avatar.click();await accountMenu.waitFor();
+ await page.keyboard.press("Escape");await accountMenu.waitFor({state:"hidden"});
+ await avatar.click();await accountMenu.waitFor();
  await accountMenu.locator('[data-account-menu="account"]').click();await settingsDialog.waitFor();
  assert.equal(await settingsDialog.locator(".settings-account-identity").count(),1);
  await screenshot("ACCOUNT_SETTINGS_DESKTOP");

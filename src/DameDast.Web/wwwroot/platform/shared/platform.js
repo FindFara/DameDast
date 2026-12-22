@@ -93,6 +93,9 @@ export class ProductPlatform {
     window.visualViewport?.addEventListener("scroll", syncViewport, { passive: true });
     window.addEventListener("resize", syncViewport, { passive: true });
     enableRailTooltips(this.shell);
+    this.shell.addEventListener("pointerdown",event=>{
+      this.profileWasOpen=!!event.target.closest('[data-platform="profile"]') && !!document.querySelector("#workspace-account-menu:popover-open");
+    });
     this.shell.addEventListener("click", event => this.handle(event));
     document.querySelector("#navigation").addEventListener("click", event => this.handle(event));
     document.querySelector("#mobile-navigation").addEventListener("click", event => this.handle(event));
@@ -366,6 +369,8 @@ export class ProductPlatform {
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key, settings: () => this.callbacks.openSettings("account"), sync: () => this.callbacks.sync(), error: this.callbacks.error });
     if (platform === "profile") {
       const anchor=event.target.closest("[data-platform]");
+      if(event.detail && this.profileWasOpen){this.profileWasOpen=false;document.querySelector("#workspace-account-menu:popover-open")?.hidePopover();return;}
+      this.profileWasOpen=false;
       openAccountPopover(anchor,this.callbacks.session(),this.callbacks.icon,{
         amountsVisible:this.callbacks.amountsVisible(),
         select:action=>{

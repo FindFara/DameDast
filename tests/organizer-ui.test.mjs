@@ -159,8 +159,10 @@ test("settings submenu opens Appearance by default and shows one selected sectio
   const initial=parseHTML(renderPage({...base,page:'settings'})).document;
   assert.equal(initial.querySelectorAll('[data-setting-group]:not([hidden])').length,1);
   assert.equal(initial.querySelector('[data-setting-group]:not([hidden])').dataset.settingGroup,'appearance');
-  assert.equal(initial.querySelector('.settings-submenu button').dataset.settingsSection,'appearance');
+  assert.equal(initial.querySelector('.settings-submenu button[aria-current=page]').dataset.settingsSection,'appearance');
   assert.ok(initial.querySelector('[data-settings-section=week]'));
+  assert.equal(initial.querySelector('.settings-submenu button').dataset.settingsSection,'account');
+  assert.equal(initial.querySelectorAll('.settings-nav-group').length,3);
   const selected=parseHTML(renderPage({...base,page:'settings',settingsActiveGroup:'calendar'})).document;
   assert.equal(selected.querySelector('[data-setting-group]:not([hidden])').dataset.settingGroup,'calendar');
   assert.equal(selected.querySelector('[data-settings-section=calendar]').getAttribute('aria-current'),'page');
