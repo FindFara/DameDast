@@ -49,9 +49,68 @@ try {
       assert.equal(state.overflow, false, route + ' horizontal overflow');
       assert.equal(state.bg.toLowerCase(), theme === 'dark-glass' ? '#071523' : '#e8f4ff');
     }
+    await open('/dastpor'); await page.locator('.dastpor-dashboard').waitFor();
+    const sidebar = await page.locator('.dastpor-sidebar').elementHandle();
+    assert.equal(await page.locator('.dastpor-sidebar a[href="/dastpor#workspace"]').count(), 0);
+    assert.equal(await page.locator('.dastpor-sidebar a.dastpor-back[href="/"]').count(), 1);
+    assert.equal(await page.locator('.dastpor-sidebar-footer').evaluate(el => el.querySelector('[data-dastpor-menu-context="main"]').lastElementChild.matches('.dastpor-profile')), true);
+    await page.setViewportSize({width:1440,height:600});
+    const scroller = page.locator('.dastpor-side-navigation');
+    const savedScroll = await scroller.evaluate(el => { el.scrollTop=45; return el.scrollTop; });
+    assert.equal(await scroller.evaluate(el => getComputedStyle(el).scrollbarWidth), 'thin');
+    await page.locator('.dastpor-sidebar .dastpor-profile').click();
+    await page.locator('.dastpor-account').waitFor();
+    assert.equal(await page.locator('dialog[open], #workspace-account-menu:popover-open').count(), 0);
+    assert.equal(await sidebar.evaluate(el => el === document.querySelector('.dastpor-sidebar')), true);
+    assert.equal(await scroller.evaluate(el => el.scrollTop), savedScroll);
+    assert.equal(await page.locator('.dastpor-sidebar .dastpor-profile').getAttribute('aria-current'), 'page');
+    await page.locator('.dastpor-sidebar a[href="#settings"]').click();
+    await page.locator('[data-finance-settings-section="account"]').waitFor();
+    const settingsMenu = page.locator('.dastpor-side-navigation > [data-dastpor-menu-context="settings"]');
+    assert.equal(await settingsMenu.isVisible(), true);
+    assert.equal(await settingsMenu.locator('a').first().getAttribute('href'), '#settings/account');
+    assert.equal(await page.locator('.dastpor-sidebar .dastpor-back').isVisible(), false);
+    assert.equal(await page.locator('.dastpor-sidebar .dastpor-profile').isVisible(), false);
+    assert.equal(await page.locator('.dastpor-sidebar .dastpor-settings-back').textContent(), 'بازگشت');
+    const backAtBottom = await page.locator('.dastpor-sidebar .dastpor-settings-back').evaluate(el => el.closest('.dastpor-sidebar-footer') !== null);
+    assert.equal(backAtBottom, true);
+    await settingsMenu.locator('[data-dastpor-settings-section="appearance"]').click();
+    await page.locator('.dastpor-settings [data-theme-form]').waitFor();
+    assert.equal(await page.locator('dialog[open], #workspace-account-menu:popover-open').count(), 0);
+    assert.equal(await sidebar.evaluate(el => el === document.querySelector('.dastpor-sidebar')), true);
+    assert.equal(await page.locator('.dastpor-settings input[name="themeChoice"]').count(), 2);
+    await settingsMenu.locator('[data-dastpor-settings-section="notifications"]').click();
+    await page.locator('[data-finance-settings-section="notifications"]').waitFor();
+    assert.equal(await page.locator('.dastpor-settings [data-notification-kind]').count(), 3);
+    assert.equal(await page.locator('.dastpor-settings [data-settings-section], .dastpor-settings [data-grid]').count(), 0);
+    const beforeNotifications = await page.evaluate(async () => (await import('/preferences.js')).preferences().notificationKinds);
+    const financialNotice = page.locator('[data-notification-kind="installments"]');
+    const checked = await financialNotice.isChecked();
+    await financialNotice.setChecked(!checked);
+    await page.waitForFunction(({checked}) => document.querySelector('[data-notification-kind="installments"]').checked !== checked, {checked});
+    const afterNotifications = await page.evaluate(async () => (await import('/preferences.js')).preferences().notificationKinds);
+    assert.deepEqual(afterNotifications.filter(kind => kind !== 'installments'), beforeNotifications.filter(kind => kind !== 'installments'));
+    await page.locator('[data-notification-kind="installments"]').setChecked(checked);
+    await page.locator('.dastpor-sidebar a[data-dastpor-page="moduleHome"]:visible').click();
+    await page.locator('.dastpor-dashboard').waitFor();
+    assert.equal(await sidebar.evaluate(el => el === document.querySelector('.dastpor-sidebar')), true);
+    await page.setViewportSize({width:1920,height:1080});
     await open('/dastpor?demo=1'); await page.locator('.dastpor-dashboard').waitFor();
     if (await page.locator('[data-product-action="privacy"]').getAttribute('aria-pressed') === 'true') await page.locator('[data-product-action="privacy"]').click();
     await page.locator('.dastpor-donut').waitFor();
+    await page.locator('.dastpor-sidebar a[href="#assets"]').click();
+    await page.locator('.assets-dashboard .asset-metric').first().waitFor();
+    await page.waitForFunction(() => {
+      const nodes = [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')];
+      return nodes.length === 4 && nodes.every(node => getComputedStyle(node).backgroundImage.includes('investment-'));
+    });
+    const artwork = await page.evaluate(() => [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')].map(node => ({image:getComputedStyle(node).backgroundImage, color:getComputedStyle(node).color})));
+    for (const [i,name] of ['gold','portfo','funds','smart'].entries()) {
+      assert.match(artwork[i].image, new RegExp('investment-'+name+'\\.webp'));
+      assert.equal(artwork[i].color, 'rgb(255, 255, 255)');
+    }
+    await page.goto(root+'/dastpor?demo=1'); await page.locator('.dastpor-dashboard').waitFor();
+    if (await page.locator('[data-product-action="privacy"]').getAttribute('aria-pressed') === 'true') await page.locator('[data-product-action="privacy"]').click();
     const expected = await page.evaluate(async () => {
       const { loadSpace } = await import('/store.js');
       const { materialize, today } = await import('/finance.js');
@@ -89,7 +148,22 @@ try {
       if (width === 390) {
         await page.locator('.dastpor-mobile-nav [data-dastpor-toggle="menu"]').click();
         assert.equal(await page.locator('#dastpor-menu a[href="#reports"]').isVisible(), true);
-        await page.keyboard.press('Escape');
+        await page.locator('#dastpor-menu .dastpor-settings-entry').click();
+        await page.locator('[data-finance-settings-section="account"]').waitFor();
+        assert.equal(await page.locator('dialog[open]').count(), 0);
+        await page.locator('.dastpor-mobile-nav [data-dastpor-toggle="menu"]').click();
+        assert.equal(await page.locator('#dastpor-menu .dastpor-back').isVisible(), false);
+        assert.equal(await page.locator('#dastpor-menu .dastpor-profile').isVisible(), false);
+        await page.locator('#dastpor-menu [data-dastpor-settings-section="appearance"]').click();
+        await page.locator('[data-finance-settings-section="appearance"]').waitFor();
+        assert.equal(await page.locator('dialog[open]').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
+        await page.reload();
+        await page.locator('[data-finance-settings-section="appearance"]').waitFor();
+        await page.locator('.dastpor-mobile-nav [data-dastpor-toggle="menu"]').click();
+        await page.locator('#dastpor-menu .dastpor-settings-back').click();
+        await page.locator('.dastpor-dashboard').waitFor();
+        assert.equal(await page.locator('dialog[open]').count(), 0);
       }
       if (process.env.DAMEDAST_SCREENSHOT_DIR && [1920,390].includes(width)) {
         await mkdir(process.env.DAMEDAST_SCREENSHOT_DIR, {recursive:true});

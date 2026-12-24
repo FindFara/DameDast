@@ -424,9 +424,11 @@ try {
  assert.equal(await quick.locator("[data-dastpor-create]").count(),7);
  await page.keyboard.press("Escape");
  await quick.waitFor({state:"hidden"});
- await financeDock.locator('a[href="#financeSettings"]').click();
- await page.locator(".dastpor-settings nav").waitFor();
- assert.equal(await financeDock.locator('a[href="#financeSettings"]').getAttribute("aria-current"),"page");
+ await financeDock.locator('a[href="#settings"]').click();
+ await page.locator('[data-finance-settings-section="account"]').waitFor();
+ await financeDock.locator('[data-dastpor-settings-section="appearance"]').click();
+ await page.locator(".dastpor-settings [data-theme-form]").waitFor();
+ assert.equal(await financeDock.locator('a[href="#settings/appearance"]').getAttribute("aria-current"),"page");
  await page.goto(root+"/dastpor#workspace");
  await page.locator(".product-grid").waitFor();
  assert.equal(await page.locator(".dastpor-dashboard").count(),0);

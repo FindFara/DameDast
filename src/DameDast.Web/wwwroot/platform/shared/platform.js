@@ -156,8 +156,9 @@ export class ProductPlatform {
       hash = "workspace";
     }
     let app = direct;
-    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) &&
-      !(direct.definition.key === "dastpor" && ["overview", "savings", "financeSettings"].includes(hash))) {
+    const financePage = direct.definition.key === "dastpor" &&
+      (["overview", "savings", "profile", "financeProfile", "financeSettings"].includes(hash) || hash.startsWith("settings/"));
+    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) && !financePage) {
       const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
       app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
     }
@@ -239,8 +240,13 @@ export class ProductPlatform {
     const accountMenu = document.getElementById("workspace-account-menu");
     if (accountMenu?.matches(":popover-open")) accountMenu.hidePopover();
     this.shell.hidden = false;
-    this.shell.innerHTML = this.dastpor.navigation(page);
-    bindAccountAvatars(this.shell);
+    const markup = this.dastpor.navigation(null);
+    if (!this.shell.querySelector(".dastpor-sidebar") || this.financeNavigationMarkup !== markup) {
+      this.shell.innerHTML = markup;
+      this.financeNavigationMarkup = markup;
+      bindAccountAvatars(this.shell);
+    }
+    this.dastpor.updateNavigation(this.shell, page, location.hash.split("/")[1] || "account");
     document.querySelector("#navigation").replaceChildren();
     document.querySelector("#mobile-navigation").replaceChildren();
   }

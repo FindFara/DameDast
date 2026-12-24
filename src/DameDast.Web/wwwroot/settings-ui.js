@@ -45,12 +45,7 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
   const startGroup = (id, label, style = "") => `<section class="panel setting-group ${style}" data-setting-group="${id}" id="settings-panel-${id}" aria-labelledby="settings-title-${id}" ${active===id?'':'hidden'}><h2 class="settings-section-heading" id="settings-title-${id}"><span class="asset-row-symbol">${icon(groupIcons[id]||'settings')}</span>${t(label)}</h2><div class="setting-group-content">`;
   const endGroup = `</div></section>`;
   return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-shell">${submenu}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Backup data copies", "settings-workspace")}${row("Data source", "Choose the current account data or a local copy restored from backup.", `<select id="workspace-setting" aria-label="${t("Data source")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
- ${startGroup("appearance", "Appearance")}
- ${row("Language", "Changes the app language and reading direction.", `<select id="language-setting" aria-label="${t("Language")}">${option("en", "English", getLanguage())}${option("fa", getLanguage() === "en" ? "Fa" : "فارسی", getLanguage())}</select>`)}
- <label class="glass-transparency-setting"><input type="checkbox" data-glass-transparency ${globalThis.document?.documentElement?.dataset.transparency === "reduced" ? "checked" : ""}>${t("Reduce transparency")}</label>
- ${row("Number display", "Choose Persian or English digits independently of the app language.", `<select id="digit-style-setting" aria-label="${t('Number display')}">${option('auto','Follow app language',getDigitStyle())}${option('fa','Persian digits',getDigitStyle())}${option('en','English digits',getDigitStyle())}</select>`)}
- <div class="setting-row theme-setting-row"><div class="setting-label"><label>${t("Theme")}</label>${info("Theme", "Choose Blue Glass Light or Dark, then save.")}</div><div class="setting-control">${themePicker(c.themeDraft || getTheme())}</div></div>
-
+ ${startGroup("appearance", "Appearance")}${appearanceSettings(c)}
  ${endGroup}${c.product ? "" : `${startGroup("dashboard", "Dashboard layout")}${dashboardSettings(c.dashboardLayoutDraft || p.dashboardLayout, !!c.dashboardLayoutDraft, icon)}${endGroup}`}${startGroup("week", "This week")}
  <div class="notification-setting-options">${[...weeklyAgendaVisibilityOptions,...learningSections(c.records).map(r=>['custom:'+r.id,r.data.name])].map(([id,label])=>`<label class="notification-setting-option"><span>${esc(id.startsWith('custom:')?label:t(label))}</span><input type="checkbox" role="switch" data-weekly-agenda-item="${id}" ${p.weeklyAgendaHidden.includes(id)?'':'checked'} aria-label="${esc(id.startsWith('custom:')?label:t(label))}"></label>`).join('')}</div>
  ${endGroup}${startGroup("notifications", "Notification settings")}
@@ -66,15 +61,7 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Show on calendar", "Choose which items appear on your calendar. This choice is saved on this device.", `<div class="calendar-visibility-options" role="group" aria-label="${t("Show on calendar")}">${calendarVisibilityOptions.map(([kind, label]) => `<label class="planner-filter"><input type="checkbox" data-calendar-item="${kind}" ${p.calendarItems.includes(kind) ? "checked" : ""}><span class="kind-dot kind-${kind}"></span>${t(label)}</label>`).join("")}</div>`)}
  <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
  ${endGroup}
- ${startGroup("account", "Account", "data-settings")} 
- <div class="settings-account-identity">${accountAvatarMarkup(c.session)}<div><strong><bdi dir="auto">${esc(accountSpace(c.session)!=="guest"?c.session.name||t("Google account"):groupLabel("Guest workspace","میز کار مهمان"))}</bdi></strong><small>${accountSpace(c.session)!=="guest"?t("Google account"):groupLabel("Local account","حساب محلی")}</small></div></div>
- ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
- ${c.session.canSetPassword ? passwordFormMarkup(true)
-  : !c.session.passwordLogin ? `<p class="small-note">${t("Username and password setup requires the DameDast server.")}</p>`
-  : !c.session.authenticated ? row("Sign in to account", "To set up a username and password, sign in with Google first.", button("password-login", "Sign in to account"))
-  : ""}
- ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
- ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
+ ${startGroup("account", "Account", "data-settings")}${accountSettings(c, { actionButton })}
  ${endGroup}${startGroup("backups", "Backups", "data-settings")}
  <div class="backup-section-options">
  ${row("Notes backup", "Includes notes, tasks, projects, habits, saved links and reminders.", button("backup-notes", "Export notes"))}
@@ -88,4 +75,32 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
  ${row("Device", "Install the same web app on your phone or desktop.", button("install", "Install app"))}
  ${endGroup}
  ${c.session.demoEnabled ? `${startGroup("demo", "Sample data")}<div class="demo-actions">${button("demo", "Try demo")}${c.space === "demo" ? button("reset-demo", "Reset demo") : ""}</div>${endGroup}` : ""}</div></div></div>`;
+}
+
+export const settingsActionButton = (action, label, attributes = "", style = "secondary") =>
+  `<button type="button" class="${style}" data-action="${esc(action)}" ${attributes}>${t(label)}</button>`;
+
+export function appearanceSettings(c) {
+  return `
+ ${row("Language", "Changes the app language and reading direction.", `<select id="language-setting" aria-label="${t("Language")}">${option("en", "English", getLanguage())}${option("fa", getLanguage() === "en" ? "Fa" : "فارسی", getLanguage())}</select>`)}
+ <label class="glass-transparency-setting"><input type="checkbox" data-glass-transparency ${globalThis.document?.documentElement?.dataset.transparency === "reduced" ? "checked" : ""}>${t("Reduce transparency")}</label>
+ ${row("Number display", "Choose Persian or English digits independently of the app language.", `<select id="digit-style-setting" aria-label="${t('Number display')}">${option('auto','Follow app language',getDigitStyle())}${option('fa','Persian digits',getDigitStyle())}${option('en','English digits',getDigitStyle())}</select>`)}
+ <div class="setting-row theme-setting-row"><div class="setting-label"><label>${t("Theme")}</label>${info("Theme", "Choose Blue Glass Light or Dark, then save.")}</div><div class="setting-control">${themePicker(c.themeDraft || getTheme())}</div></div>
+
+`;
+}
+
+export function accountSettings(c, { actionButton = settingsActionButton, guestName } = {}) {
+  const button = (action, label) => actionButton(action, label, "", "secondary");
+  const groupLabel = (en, fa) => getLanguage() === "fa" ? fa : en;
+  return `
+ <div class="settings-account-identity">${accountAvatarMarkup(c.session)}<div><strong><bdi dir="auto">${esc(accountSpace(c.session)!=="guest"?c.session.name||t("Google account"):guestName || groupLabel("Guest workspace","میز کار مهمان"))}</bdi></strong><small>${accountSpace(c.session)!=="guest"?t("Google account"):groupLabel("Local account","حساب محلی")}</small></div></div>
+ ${row("Sign in / sign up", "Google identifies your account; records and drawings sync to your app server.", button(c.space.startsWith("google:") ? "sync" : c.session.authenticated ? "workspace-google" : "google", c.space.startsWith("google:") ? "Sync" : c.session.authenticated ? "Open Google workspace" : "Sign in / sign up"))}
+ ${c.session.canSetPassword ? passwordFormMarkup(true)
+  : !c.session.passwordLogin ? `<p class="small-note">${t("Username and password setup requires the DameDast server.")}</p>`
+  : !c.session.authenticated ? row("Sign in to account", "To set up a username and password, sign in with Google first.", button("password-login", "Sign in to account"))
+  : ""}
+ ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
+ ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
+`;
 }

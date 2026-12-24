@@ -18,6 +18,9 @@
   --action: #245FC5;
   --action-hover: #1D50AA;
   --on-accent: #FFFFFF;
+  --artwork-overlay: rgb(7 21 35 / .34);
+  --on-artwork-negative: #FFD9E4;
+  --on-artwork-positive: #C7F5E9;
   --on-accent-border: rgb(255 255 255 / .22);
   --on-accent-glow: rgb(255 255 255 / .08);
   --on-accent-glow-soft: rgb(255 255 255 / .06);

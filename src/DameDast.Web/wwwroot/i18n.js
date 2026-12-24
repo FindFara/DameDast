@@ -64,6 +64,7 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
+  "User account": "حساب کاربری",
   "Blue Glass Light": "شیشهٔ آبی روشن",
   "Blue Glass Dark": "شیشهٔ آبی تیره",
   "Choose Blue Glass Light or Dark, then save.": "شیشهٔ آبی روشن یا تیره را انتخاب و ذخیره کن.",
