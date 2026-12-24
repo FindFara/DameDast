@@ -479,6 +479,7 @@ $("#view").addEventListener("submit", event => {
 });
 Object.assign(sections, {
   workspace: ["Workspace", sections.overview[1]],
+  dastporHome: ["Home", sections.overview[1]],
   routines: ["RoozBeRooz", sections.habits[1]],
   savings: ["Savings goals", sections.goals[1]],
   flashcards: ["Flashcards", sections.languageVocabulary[1]],
@@ -660,8 +661,9 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = application && (!application.enabled || !rawPage || rawPage === "overview" && application.definition.key === "dastpor") ? "workspace"
-    : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) ? hash : application ? "workspace" : "overview";
+  page = application.enabled && application.definition.key === "dastpor" && !rawPage ? "dastporHome"
+    : application && (!application.enabled || !rawPage || rawPage === "overview" && application.definition.key === "dastpor") ? "workspace"
+    : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) && hash !== "dastporHome" ? hash : application ? "workspace" : "overview";
   if (application?.definition.key === "dastpor" && page === "goals") page = "savings";
   trackPageView(page, session.csrf);
   document.body.classList.toggle("workbench-fullscreen", page === "workbench");
@@ -689,7 +691,8 @@ function render() {
     }
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
-  if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
+  if (page === "dastporHome") platform.renderDastPorHome($("#view"));
+  else if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
   else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
   else if (application && page === "routines") platform.routines.page($("#view"));
   else if (application && ["flashcards", "languageProgress"].includes(page)) platform.renderLearning($("#view"), c, page);

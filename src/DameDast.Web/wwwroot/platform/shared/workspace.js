@@ -1,6 +1,5 @@
 import { bookmarkChoices, bookmarkMark } from "../damedast/shortcuts.js";
 import { chartTypes, chartThumb, chartLabel, hasChart } from "../dastpor/charts.js";
-import { financeWidgetIcon } from "../dastpor/icons.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
 import { columns, maxRows, maximumWidgets, columnsForViewport, setColumns, fitLayout, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
@@ -25,7 +24,7 @@ export class WorkspaceGrid {
     const title=esc(item.configuration?.title || platformText(definition.displayName));
     const frameless=["damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
     return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
-     ${frameless ? "" : `<header>${financeWidgetIcon(definition, this.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
+     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
      ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">×</button>` : ""}</article>`;
    }).join("")}</div>

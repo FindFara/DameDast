@@ -4,7 +4,7 @@ import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
-import { financeSectionIcon } from "../dastpor/icons.js";
+import { financeHome } from "../dastpor/icons.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
@@ -143,7 +143,7 @@ export class ProductPlatform {
     if (["bookmarks","workbench"].includes(hash)) { history.replaceState(null,"","/"); hash = "workspace"; }
     if (hash === "settings") {
       this.openSettingsOnRender = true;
-      history.replaceState(null,"",location.pathname+location.search);
+      history.replaceState(null,"",location.pathname+location.search+(location.pathname.replace(/\/$/, "") === "/dastpor" ? "#workspace" : ""));
       hash = "workspace";
     }
     const pathname = location.pathname.replace(/\/$/, "") || "/";
@@ -185,17 +185,17 @@ export class ProductPlatform {
   renderHeader(page, sections) {
     if (!this.current) return;
     const { definition } = this.current;
-    const navigation = ["workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
-    const pageName = name => name === "workspace" ? bilingual("Home", "خانه") :
+    const finance = definition.key === "dastpor";
+    const showingFinanceHome = page === "dastporHome";
+    const navigation = [...(finance ? ["dastporHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
+    const pageName = name => name === "dastporHome" || name === "workspace" && !finance ? bilingual("Home", "خانه") :
+      name === "workspace" ? bilingual("Workspace", "میز کار") :
       pageTitles[name] ? (name === "workbench" ? bilingual("Tools", "ابزارها") : platformText(pageTitles[name])) :
       name === "languageLessons" ? platformText("Grammar") :
       name === "assets" ? platformText("Investments") : t(sections[name]?.[0] || name);
     const active = name => name === page ? 'aria-current="page"' : "";
-    const navIcon = name => definition.key === "dastpor" && name !== "workspace"
-      ? financeSectionIcon(name, this.callbacks.icon)
-      : this.callbacks.icon(name === "workspace" ? "overview" : name);
     const navMarkup = pages => pages.map(name =>
-      `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${navIcon(name)}<span>${esc(pageName(name))}</span></a>`).join("");
+      `<a href="${definition.route}${name === "dastporHome" || name === "workspace" && !finance ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" || name === "dastporHome" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
@@ -212,12 +212,16 @@ export class ProductPlatform {
         <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
-      ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+      ${this.current.enabled && !showingFinanceHome ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     bindAccountAvatars(this.shell);
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
     menu.innerHTML = showingWorkspace ? "" : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+    mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, finance ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+  }
+
+  renderDastPorHome(root) {
+    root.innerHTML = financeHome(this.current.definition);
   }
 
   renderWorkspace(root, context) {

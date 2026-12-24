@@ -1,40 +1,31 @@
-// The finance section artwork is shared by navigation and its corresponding widgets.
-const sectionIcons = Object.freeze({
-  accounts: "accounts-hd.svg",
-  transactions: "transactions.svg",
-  installments: "Agsat.svg",
-  savings: "Hadaf.svg",
-  budgets: "Bodje.svg",
-  assets: "Sarmaye-gozari.svg",
-  market: "Bazar.svg",
-  reports: "analytics-hd.svg",
-});
+import { escapeHtml as esc } from "../../finance.js";
+import { bilingual } from "../shared/text.js";
 
-const widgetSections = Object.freeze({
-  "net-worth": "accounts",
-  accounts: "accounts",
-  investments: "assets",
-  "monthly-income": "transactions",
-  "monthly-expenses": "transactions",
-  "recent-transactions": "transactions",
-  installments: "installments",
-  budget: "budgets",
-  "savings-goals": "savings",
-  "cash-flow": "reports",
-  "year-income": "reports",
-  "year-expenses": "reports",
-  "year-balance": "reports",
-  "category-expenses": "reports",
-});
+// The eight custom finance illustrations belong exclusively to the module home.
+const sections = [
+  ["transactions", "transactions.svg", "Transactions", "تراکنش‌ها"],
+  ["accounts", "accounts-hd.svg", "Accounts", "حساب‌ها"],
+  ["installments", "Agsat.svg", "Installments", "اقساط"],
+  ["savings", "Hadaf.svg", "Financial goals", "اهداف مالی"],
+  ["budgets", "Bodje.svg", "Budgets", "بودجه‌بندی"],
+  ["assets", "Sarmaye-gozari.svg", "Investments", "سرمایه‌گذاری"],
+  ["market", "Bazar.svg", "Market", "بازار"],
+  ["reports", "analytics-hd.svg", "Reports", "گزارش‌ها"],
+];
 
-export function financeSectionIcon(section, fallback) {
-  if (!Object.hasOwn(sectionIcons, section)) return fallback(section);
-  return `<img class="dastpor-section-icon" src="/DastPor/icons/${sectionIcons[section]}" width="18" height="18" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
-}
-
-export function financeWidgetIcon(definition, fallback) {
-  const key = definition.key;
-  if (!key.startsWith("dastpor.")) return fallback(definition.icon);
-  const section = widgetSections[key.slice("dastpor.".length)];
-  return section ? financeSectionIcon(section, fallback) : fallback(definition.icon);
+export function financeHome(definition) {
+  const route = esc(definition.route);
+  return `<section class="dastpor-home" aria-label="${bilingual("DastPor home", "خانه دست‌پر")}">
+    <nav class="dastpor-home-grid" aria-label="${bilingual("Finance sections", "بخش‌های مالی")}">
+      ${sections.filter(([key]) => definition.pages.includes(key)).map(([key, file, en, fa]) =>
+        `<a class="dastpor-home-tile" href="${route}#${key}">
+          <img src="/DastPor/icons/${file}" width="112" height="112" alt="" decoding="async">
+          <span>${esc(bilingual(en, fa))}</span>
+        </a>`).join("")}
+    </nav>
+    <div class="dastpor-home-actions">
+      <a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a>
+      <a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a>
+    </div>
+  </section>`;
 }

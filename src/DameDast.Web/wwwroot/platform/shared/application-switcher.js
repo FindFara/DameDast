@@ -23,7 +23,7 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
   const renderLink = ({ definition }) => {
     const active = page === "workspace" && definition.key === current;
     const label = definition.key === deskKey ? bilingual("Default", "پیش‌فرض") : productName(definition);
-    return `<a href="${definition.route}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
+    return `<a href="${definition.route}${definition.key === "dastpor" ? "#workspace" : ""}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
       ${icon(definition.key === deskKey ? "workbench" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">

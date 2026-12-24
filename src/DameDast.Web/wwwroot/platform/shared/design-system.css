@@ -90,7 +90,6 @@ body[data-product] main { max-width: 1240px !important; width: 100%; margin-inli
 }
 .product-brand svg, .product-tabs svg, .product-side-links svg, .application-switcher svg,
 .platform-button svg, .product-widget > header > svg, .application-manager svg { width: 18px; height: 18px; flex: none; }
-.dastpor-section-icon { display: block; width: 18px; height: 18px; object-fit: contain; flex: none; }
 .product-mark svg { width: 24px; height: 24px; }
 .application-switcher { position: relative; z-index: 4; flex: none; }
 .application-switcher summary { list-style: none; }
@@ -570,3 +569,36 @@ body[data-platform-page="workspace"] [data-widget-type="damedast.search"] { --wi
   .desk-calendar-days { font-size: .83rem; gap: 3px; }
   [data-widget-type="damedast.calendar"] { min-height: 205px !important; }
 }
+
+/* DastPor module home: an independent launcher, never part of the widget grid. */
+body[data-product="dastpor"][data-platform-page="dastporHome"] {
+  background-image: radial-gradient(ellipse at 85% 4%, rgba(128, 194, 224, .28), transparent 62%),
+    radial-gradient(ellipse at 0% 95%, rgba(103, 191, 157, .20), transparent 58%);
+}
+html[data-theme="dark"] body[data-product="dastpor"][data-platform-page="dastporHome"] {
+  background-image: radial-gradient(ellipse at 85% 4%, rgba(36, 83, 119, .48), transparent 62%),
+    radial-gradient(ellipse at 0% 95%, rgba(31, 108, 91, .30), transparent 58%);
+}
+.dastpor-home { display: grid; justify-items: center; gap: clamp(18px, 3vw, 32px); padding: clamp(16px, 5vh, 52px) 0; }
+.dastpor-home-grid { width: min(100%, 760px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 2vw, 22px); }
+.dastpor-home-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  aspect-ratio: 1; min-width: 0; padding: 12px 6px; gap: 8px; box-sizing: border-box;
+  color: var(--platform-ink); text-decoration: none; font-weight: 650; text-align: center;
+  background: color-mix(in srgb, var(--platform-surface) 66%, transparent);
+  border: 1px solid color-mix(in srgb, var(--platform-border) 78%, transparent);
+  border-radius: clamp(16px, 2.5vw, 26px);
+  backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: 0 8px 26px rgba(17, 35, 54, .08), inset 0 1px rgba(255,255,255,.25);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.dastpor-home-tile img { display: block; width: min(76%, 112px); height: auto; aspect-ratio: 1; object-fit: contain; }
+.dastpor-home-tile span { font-size: clamp(.85rem, 1.6vw, 1.05rem); line-height: 1.4; }
+.dastpor-home-tile:hover { transform: translateY(-3px); border-color: var(--platform-accent); background: color-mix(in srgb, var(--platform-surface) 86%, transparent); }
+.dastpor-home-tile:focus-visible { outline: 2px solid var(--platform-accent); outline-offset: 3px; }
+.dastpor-home-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 620px) {
+  .dastpor-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+  .dastpor-home-tile img { width: min(70%, 100px); }
+}
+@media (prefers-reduced-motion: reduce) { .dastpor-home-tile { transition: none; } }
