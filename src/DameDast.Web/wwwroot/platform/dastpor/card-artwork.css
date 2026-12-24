@@ -1,21 +1,35 @@
-/* Supplied artwork for financial summary cards; the surrounding UI stays Blue Glass. */
-#view :is(.collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card) {
+/* Sky-blue frosted cards keep supplied artwork as a quiet texture. */
+#view :is(.dastpor-balance-stat, .collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card) {
   --financial-card-artwork: url('/investment-smart.webp');
-  --ink: var(--on-accent);
-  --muted: var(--on-accent);
-  --faint: var(--on-accent);
-  --accent-ink: var(--on-accent);
-  --accent-soft: var(--on-accent-glow);
-  --border: var(--on-accent-border);
-  --negative: var(--on-artwork-negative);
-  --positive: var(--on-artwork-positive);
-  background-color: var(--action);
-  background-image: linear-gradient(var(--artwork-overlay), var(--artwork-overlay)), var(--financial-card-artwork);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: var(--on-accent);
+  --ink: var(--financial-card-ink);
+  --muted: var(--financial-card-muted);
+  --faint: var(--financial-card-muted);
+  --accent-ink: var(--financial-card-accent);
+  --accent-soft: var(--financial-card-soft);
+  --border: var(--financial-card-border);
+  --negative: var(--financial-card-negative);
+  --positive: var(--financial-card-positive);
+  position: relative;
+  isolation: isolate;
+  background-color: var(--surface-nested);
+  background-image: var(--financial-card-glass);
+  border: 1px solid var(--financial-card-border);
+  box-shadow: var(--shadow), var(--shadow-inset);
+  backdrop-filter: blur(var(--blur));
+  color: var(--financial-card-ink);
 }
+#view :is(.dastpor-balance-stat, .collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--financial-card-artwork) center / cover no-repeat;
+  opacity: var(--financial-card-artwork-opacity);
+  pointer-events: none;
+}
+
 #view :is(.collection-overview .stats-grid, .assets-dashboard .asset-metrics, .collection-market .collection-metrics, .collection-budgets .collection-metrics, .collection-transactions .collection-metrics, .collection-installments .stats-grid, .monthly-plan-summary) > article:nth-child(1),
 #view .account-summary-card.account-total-card { --financial-card-artwork: url('/investment-gold.webp'); }
 #view :is(.collection-overview .stats-grid, .assets-dashboard .asset-metrics, .collection-market .collection-metrics, .collection-budgets .collection-metrics, .collection-transactions .collection-metrics, .collection-installments .stats-grid, .monthly-plan-summary) > article:nth-child(2) { --financial-card-artwork: url('/investment-portfo.webp'); }

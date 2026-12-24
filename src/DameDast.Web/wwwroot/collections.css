@@ -312,7 +312,7 @@
 #view .assets-dashboard .asset-metric .amounts-toggle { color:var(--ink); border-color:var(--border); }
 #view .assets-dashboard .asset-metric .amounts-toggle::before { border-color:var(--border); }
 #view .assets-dashboard .asset-metric .amounts-toggle:hover { background:var(--accent-soft); }
-#view .assets-dashboard .asset-metric .asset-percent-badge { background:var(--accent-soft); color:var(--on-accent); }
+#view .assets-dashboard .asset-metric .asset-percent-badge { background:var(--accent-soft); color:var(--accent-ink); }
 
 /* Weekly agenda keeps the supplied muted status artwork. */
 #view .collection-overview .weekly-agenda-item { background-color: var(--surface-soft);  background-size: cover; background-position: center; background-repeat: no-repeat; color: var(--ink); border-color: var(--border); }
@@ -340,7 +340,8 @@
 .locked-valuation-fields{border:0;padding:0;margin:0;min-width:0}
 .locked-valuation-fields[hidden],[data-locked-fixed-value][hidden]{display:none}
 
-#view .asset-metric>strong:is(.positive,.negative),#view .asset-metric .asset-percent-badge:is(.positive,.negative){color:var(--on-accent)!important}
+#view .asset-metric>strong.positive,#view .asset-metric .asset-percent-badge.positive{color:var(--positive)!important}
+#view .asset-metric>strong.negative,#view .asset-metric .asset-percent-badge.negative{color:var(--negative)!important}
 
 /* Financial page summaries use the same artwork as Assets. */
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article{background:var(--surface-soft) center/cover no-repeat;color:var(--ink);border-color:transparent;isolation:isolate}

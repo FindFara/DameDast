@@ -15,7 +15,11 @@
 .dastpor-shortcuts span { font-size: .76rem; font-weight: 650; color: var(--ink); }
 .dastpor-shortcuts a:focus-visible { outline-offset: -3px; }
 .dastpor-shortcut-carousel.has-more .dastpor-shortcuts { mask-image: linear-gradient(to right, transparent, black 50px); }
-.dastpor-shortcut-next { position: absolute; left: 8px; top: calc(50% - 20px); width: 36px; height: 36px; border: 1px solid var(--glass-border); border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); color: var(--accent-ink); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)); }
+.dastpor-shortcut-carousel.has-previous .dastpor-shortcuts { mask-image: linear-gradient(to left, transparent, black 50px); }
+.dastpor-shortcut-carousel.has-more.has-previous .dastpor-shortcuts { mask-image: linear-gradient(to right, transparent, black 50px, black calc(100% - 50px), transparent); }
+.dastpor-shortcut-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 1px solid var(--glass-border); border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); color: var(--accent-ink); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)); }
+.dastpor-shortcut-next { left: 8px; }
+.dastpor-shortcut-previous { right: 8px; }
 .dastpor-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
 .dastpor-chart-card, .dastpor-activity { background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)); }
 .dastpor-chart-card { min-width: 0; min-height: 260px; padding: var(--space-5); display: flex; flex-direction: column; }
@@ -26,14 +30,18 @@
 .dastpor-chart text, .dastpor-donut text { font-family: var(--font-body); font-size: 11px; fill: var(--muted); stroke: none; }
 .dastpor-chart-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 5 6; }
 .dastpor-zero-line { stroke: var(--muted); stroke-width: 1; }
-.dastpor-balance { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); box-shadow: var(--shadow-raised); background: var(--accent-gradient); color: var(--on-accent); padding: var(--space-5); display: flex; flex-direction: column; min-height: 260px; }
+.dastpor-balance-summary { display: grid; grid-template-rows: minmax(180px, 1fr) auto; gap: var(--space-3); min-width: 0; }
+.dastpor-balance { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); box-shadow: var(--shadow-raised); background: var(--accent-gradient); color: var(--on-accent); padding: var(--space-5); display: flex; flex-direction: column; min-height: 180px; }
 .dastpor-balance::before { content: ""; position: absolute; z-index: -1; width: 350px; height: 350px; bottom: -220px; left: -160px; border: 1px solid currentColor; border-radius: 50%; opacity: .18; box-shadow: 0 0 0 35px var(--on-accent-glow), 0 0 0 70px var(--on-accent-glow-soft); }
 .dastpor-balance .icon-button { color: inherit; background: transparent; }
 .dastpor-balance-value { display: flex; flex-direction: column; align-items: start; gap: 2px; margin-block: auto; padding-block: var(--space-4); font-size: clamp(1.5rem, 3vw, 2.8rem); font-weight: 800; overflow-wrap: anywhere; }
 .dastpor-balance-value small { font-size: .78rem; font-weight: 400; }
-.dastpor-balance-month { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); border-block-start: 1px solid var(--on-accent-border); padding-block-start: var(--space-4); }
-.dastpor-balance-month a { display: grid; gap: var(--space-2); min-width: 0; }
-.dastpor-balance-month span { font-size: .73rem; }
+.dastpor-balance-month { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.dastpor-balance-stat { min-width: 0; padding: var(--space-4); border-radius: var(--radius); }
+.dastpor-balance-month a { display: grid; align-content: center; gap: 4px; min-width: 0; height: 100%; }
+.dastpor-balance-month span { display: flex; align-items: center; gap: 5px; font-size: .73rem; }
+.dastpor-balance-month svg { width: 18px; height: 18px; flex: none; }
+.dastpor-balance-month small { font-size: .66rem; color: var(--muted); }
 .dastpor-balance-month strong { font-size: clamp(.85rem, 1.2vw, 1.2rem); overflow-wrap: anywhere; }
 .dastpor-series-legend { display: flex; gap: var(--space-4); font-size: .7rem; color: var(--muted); }
 .dastpor-series-legend span { display: flex; align-items: center; gap: 6px; }
@@ -65,7 +73,7 @@
 .dastpor-activity footer { color: var(--muted); font-size: .7rem; padding-block-start: var(--space-3); }
 .dastpor-empty { text-align: center; padding: var(--space-6) var(--space-3); color: var(--muted); font-size: .85rem; }
 .dastpor-empty > svg { margin-block-end: var(--space-3); }
-@media (min-width: 1600px) { .dastpor-dashboard { grid-template-columns: minmax(0, 1fr) 310px; gap: var(--space-6); } .dastpor-chart-card, .dastpor-balance { min-height: 300px; } }
+@media (min-width: 1600px) { .dastpor-dashboard { grid-template-columns: minmax(0, 1fr) 310px; gap: var(--space-6); } .dastpor-chart-card { min-height: 300px; } }
 @media (max-width: 1250px) {
   .dastpor-dashboard { grid-template-columns: minmax(0, 1fr); }
   .dastpor-activity { position: static; height: auto; max-height: 420px; }
@@ -75,13 +83,14 @@
   .dastpor-dashboard-content { gap: var(--space-4); }
   .dastpor-heading { flex-wrap: wrap; }
   .dastpor-heading h1 { font-size: 1.7rem; }
-  .dastpor-chart-card, .dastpor-balance { padding: var(--space-4); min-height: 240px; }
+  .dastpor-chart-card { padding: var(--space-4); min-height: 240px; }
+  .dastpor-balance { padding: var(--space-4); }
   .dastpor-overview-grid { gap: var(--space-4); }
 }
 @media (max-width: 600px) {
   .dastpor-heading-tools { justify-content: space-between; width: 100%; }
   .dastpor-overview-grid { grid-template-columns: minmax(0, 1fr); }
-  .dastpor-chart-card, .dastpor-balance { min-height: 250px; }
+  .dastpor-chart-card { min-height: 250px; }
   .dastpor-balance-value { font-size: 2.2rem; }
   .dastpor-shortcuts a { flex-basis: 104px; }
   .dastpor-expense-chart { gap: var(--space-4); }

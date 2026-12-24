@@ -48,10 +48,15 @@ export class DastporDashboard {
         </header>
         ${financeShortcuts(pages)}
         <div class="dastpor-overview-grid">
-          <article class="dastpor-balance"><header><h2><a href="#accounts">${label("Total balance", "موجودی کل")}</a></h2><button type="button" class="icon-button" data-product-action="privacy" aria-pressed="${!c.amountsVisible}" aria-label="${c.amountsVisible ? label("Hide amounts", "پنهان‌کردن مبالغ") : label("Show amounts", "نمایش مبالغ")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button></header>
-            <a href="#accounts" class="dastpor-balance-value">${amount(data.balance)}<small>${t("toman")}</small></a>
-            <div class="dastpor-balance-month"><a href="#transactions"><span>${label("Income this month", "درآمد این ماه")}</span><strong>${amount(data.income)}</strong></a><a href="#transactions"><span>${label("Expenses this month", "هزینهٔ این ماه")}</span><strong>${amount(data.expense)}</strong></a></div>
-          </article>
+          <section class="dastpor-balance-summary" aria-label="${label("Financial summary", "خلاصهٔ مالی")}">
+            <article class="dastpor-balance"><header><h2><a href="#accounts">${label("Total balance", "موجودی کل")}</a></h2><button type="button" class="icon-button" data-product-action="privacy" aria-pressed="${!c.amountsVisible}" aria-label="${c.amountsVisible ? label("Hide amounts", "پنهان‌کردن مبالغ") : label("Show amounts", "نمایش مبالغ")}">${icon(c.amountsVisible ? "eye" : "eyeOff")}</button></header>
+              <a href="#accounts" class="dastpor-balance-value">${amount(data.balance)}<small>${t("toman")}</small></a>
+            </article>
+            <div class="dastpor-balance-month">
+              <article class="dastpor-balance-stat" data-balance-stat="income"><a href="#transactions"><span>${icon("income")}${label("Income this month", "درآمد این ماه")}</span><strong>${amount(data.income)}</strong><small>${t("toman")}</small></a></article>
+              <article class="dastpor-balance-stat" data-balance-stat="expense"><a href="#transactions"><span>${icon("expense")}${label("Expenses this month", "خرج این ماه")}</span><strong>${amount(data.expense)}</strong><small>${t("toman")}</small></a></article>
+            </div>
+          </section>
           <article class="dastpor-chart-card"><header><h2>${label("Cash flow", "جریان نقدی")}</h2><span>${label("Last 6 months", "۶ ماه اخیر")}</span></header>${cashflowChart(data.months, c.amountsVisible)}</article>
           <article class="dastpor-chart-card"><header><h2>${label("Income and expenses", "درآمد و هزینه")}</h2><div class="dastpor-series-legend"><span><i></i>${t("Income")}</span><span><i></i>${t("Expense")}</span></div></header>${incomeExpenseChart(data.months, c.amountsVisible)}</article>
           <article class="dastpor-chart-card"><header><h2>${label("Expense breakdown", "تفکیک هزینه‌ها")}</h2><span>${esc(monthLabel(data.month))}</span></header>${expenseChart(data.breakdown, c.amountsVisible, categoryName)}</article>

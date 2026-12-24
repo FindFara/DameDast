@@ -195,12 +195,15 @@ try {
     await page.locator('.assets-dashboard .asset-metric').first().waitFor();
     await page.waitForFunction(() => {
       const nodes = [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')];
-      return nodes.length === 4 && nodes.every(node => getComputedStyle(node).backgroundImage.includes('investment-'));
+      return nodes.length === 4 && nodes.every(node => getComputedStyle(node,'::before').backgroundImage.includes('investment-'));
     });
-    const artwork = await page.evaluate(() => [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')].map(node => ({image:getComputedStyle(node).backgroundImage, color:getComputedStyle(node).color})));
+    const artwork = await page.evaluate(() => [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')].map(node => ({image:getComputedStyle(node,'::before').backgroundImage, opacity:getComputedStyle(node,'::before').opacity, color:getComputedStyle(node).color, glass:getComputedStyle(node).backgroundImage, blur:getComputedStyle(node).backdropFilter})));
     for (const [i,name] of ['gold','portfo','funds','smart'].entries()) {
       assert.match(artwork[i].image, new RegExp('investment-'+name+'\\.webp'));
-      assert.equal(artwork[i].color, 'rgb(255, 255, 255)');
+      assert.equal(artwork[i].color, 'rgb(24, 54, 83)');
+      assert.equal(Number(artwork[i].opacity), .05);
+      assert.match(artwork[i].glass, /linear-gradient/);
+      assert.match(artwork[i].blur, /blur/);
     }
     await page.goto(root+'/dastpor?demo=1'); await page.locator('.dastpor-dashboard').waitFor();
     if (await page.locator('[data-product-action="privacy"]').getAttribute('aria-pressed') === 'true') await page.locator('[data-product-action="privacy"]').click();
@@ -210,9 +213,12 @@ try {
       const { overviewData } = await import('/platform/dastpor/overview-data.js');
       const { localizedNumber } = await import('/i18n.js');
       const data = overviewData(materialize(await loadSpace('demo')), today());
-      return { balance: localizedNumber(data.balance), count: data.activities.length };
+      return { balance: localizedNumber(data.balance), income: localizedNumber(data.income), expense: localizedNumber(data.expense), count: data.activities.length };
     });
     assert.match(await page.locator('.dastpor-balance-value').innerText(), new RegExp(expected.balance));
+    assert.equal(await page.locator('[data-balance-stat="income"] strong').textContent(), expected.income);
+    assert.equal(await page.locator('[data-balance-stat="expense"] strong').textContent(), expected.expense);
+    assert.equal(await page.locator('.dastpor-balance [data-balance-stat]').count(), 0);
     assert.equal(await page.locator('.dastpor-activity li').count(), expected.count);
     assert.equal(await page.locator('.dastpor-chart-card table').count(), 3);
     const bounds = await page.evaluate(() => {
@@ -226,16 +232,31 @@ try {
     for (const width of [1920, 1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 1080 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false, theme + ' ' + width);
+      const summary=await page.locator('.dastpor-balance-summary').evaluate(el=>{
+        const total=el.querySelector('.dastpor-balance').getBoundingClientRect();
+        return {count:el.querySelectorAll('article').length, separate:[...el.querySelectorAll('[data-balance-stat]')].every(card=>card.getBoundingClientRect().top>=total.bottom+8)};
+      });
+      assert.equal(summary.count,3); assert.equal(summary.separate,true);
       const cards = await page.locator('.dastpor-shortcuts a').evaluateAll(nodes => nodes.map(e => { const r=e.getBoundingClientRect(); return {width:r.width,height:r.height,top:r.top}; }));
       assert.equal(cards.length, 8); assert.ok(cards.every(card => Math.abs(card.width-card.height) < 1 && card.width >= 100 && Math.abs(card.top-cards[0].top) < 1));
       const track = page.locator('.dastpor-shortcuts');
       await track.evaluate(el => el.scrollLeft = 0);
       const overflow = await track.evaluate(el => el.scrollWidth > el.clientWidth + 2);
+      await page.locator('.dastpor-shortcut-previous').waitFor({state:'hidden'});
       if (overflow) {
         await page.locator('.dastpor-shortcut-next').waitFor({state:'visible'});
         await page.locator('.dastpor-shortcut-next').click();
         await page.waitForFunction(() => document.querySelector('.dastpor-shortcuts').scrollLeft < -20);
+        await page.locator('.dastpor-shortcut-previous').waitFor({state:'visible'});
         await track.evaluate(el => el.scrollLeft = -el.scrollWidth);
+        await page.locator('.dastpor-shortcut-next').waitFor({state:'hidden'});
+        const end = await track.evaluate(el=>el.scrollLeft);
+        await page.locator('.dastpor-shortcut-previous').click();
+        await page.waitForFunction(end => document.querySelector('.dastpor-shortcuts').scrollLeft > end + 20, end);
+        await track.evaluate(el=>el.scrollLeft=0);
+        await page.locator('.dastpor-shortcut-previous').waitFor({state:'hidden'});
+        await page.locator('.dastpor-shortcut-next').waitFor({state:'visible'});
+      } else {
         await page.locator('.dastpor-shortcut-next').waitFor({state:'hidden'});
       }
       if (width === 390) {

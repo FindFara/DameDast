@@ -36,6 +36,9 @@ test('dashboard escapes records, groups financial activity by date and hides eve
  dashboard.render(root,{today:'2026-12-24',records:rows,amountsVisible:true},['transactions','accounts','installments','savings','budgets','assets','market','reports']);
  assert.equal(root.querySelectorAll('.dastpor-shortcuts a').length,8);
  assert.equal(root.querySelectorAll('.dastpor-chart-card').length,3);
+ assert.equal(root.querySelector('[data-balance-stat="income"] strong').textContent,'400');
+ assert.equal(root.querySelector('[data-balance-stat="expense"] strong').textContent,'700');
+ assert.equal(root.querySelector('.dastpor-balance [data-balance-stat]'),null);
  assert.equal(root.querySelectorAll('.dastpor-activity-feed section').length,4);
  assert.equal(root.querySelectorAll('.dastpor-activity img').length,0);
  assert.match(root.querySelector('.dastpor-activity').textContent,/Installment payment/);
