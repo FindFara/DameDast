@@ -16,7 +16,7 @@ internal sealed class ModularSyncRepository(IDbContextFactory<FinanceDb> factory
     public async Task<Snapshot> ReadAsync(string userId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(db.SnapshotIsolation(), ct);
         var revision = await db.Ledgers.Where(x => x.UserId == userId).Select(x => x.Revision).SingleOrDefaultAsync(ct);
         var rows = await storage.ReadAsync(userId, tx.GetDbTransaction(), ct);
         await tx.CommitAsync(ct);
@@ -32,7 +32,7 @@ internal sealed class ModularSyncRepository(IDbContextFactory<FinanceDb> factory
         await using var db = await factory.CreateDbContextAsync(ct);
         var enabled = await access.EnabledAsync(userId, ct);
         if (changes.Any(x => !enabled.Contains(storage.Owner(x.Kind)))) throw new ApplicationDisabledException();
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(db.SnapshotIsolation(), ct);
         var ledger = await db.Ledgers.SingleOrDefaultAsync(x => x.UserId == userId, ct);
         if (ledger is null)
         {

@@ -72,6 +72,8 @@ public sealed class RoutineService(IDbContextFactory<SarOSamoonDbContext> factor
 
     private static async Task<Routine?> FindForWriteAsync(SarOSamoonDbContext db, string userId, Guid id, CancellationToken ct)
     {
+        if (db.Database.IsSqlite())
+            return await db.Routines.SingleOrDefaultAsync(x => x.UserId == userId && x.Id == id, ct);
         var rows = await db.Routines.FromSqlInterpolated($"""
             SELECT * FROM sarosamoon."Routines" WHERE "UserId" = {userId} AND "Id" = {id} FOR UPDATE
             """).ToListAsync(ct);

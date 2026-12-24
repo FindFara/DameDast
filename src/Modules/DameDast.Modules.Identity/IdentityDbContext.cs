@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using DameDast.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             entity.Property(x => x.UserId).HasMaxLength(256);
             entity.Property(x => x.Product).HasMaxLength(32);
         });
+        DatabaseStorage.ApplySqliteModel(model, this, ModuleRegistration.Schema);
     }
 }
 

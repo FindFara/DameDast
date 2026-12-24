@@ -14,7 +14,7 @@ internal sealed class ModuleDatabase<T>(IDbContextFactory<T> factory) : IModuleD
     public async Task MigrateAsync(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        await db.Database.MigrateAsync(ct);
+        await DatabaseStorage.InitializeAsync(db, ct);
     }
 }
 
@@ -22,8 +22,14 @@ public static class ModuleDatabase
 {
     public static void RegisterDatabase<T>(this IServiceCollection services, Func<IServiceProvider, string> connection, string schema) where T : DbContext
     {
-        services.AddDbContextFactory<T>((provider, options) => options.UseNpgsql(new Npgsql.NpgsqlConnectionStringBuilder(connection(provider)) { SearchPath = schema + ",public" }.ConnectionString, postgres =>
-            postgres.MigrationsHistoryTable("__EFMigrationsHistory", schema)));
+        services.AddDbContextFactory<T>((provider, options) =>
+        {
+            if (DatabaseStorage.IsSqlite(provider.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()))
+                options.UseSqlite(connection(provider));
+            else
+                options.UseNpgsql(new Npgsql.NpgsqlConnectionStringBuilder(connection(provider)) { SearchPath = schema + ",public" }.ConnectionString,
+                    postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", schema));
+        });
         services.AddSingleton<IModuleDatabase, ModuleDatabase<T>>();
     }
 

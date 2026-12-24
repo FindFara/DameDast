@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DameDast.PlatformPersistence;
@@ -37,6 +38,7 @@ public abstract class ProductDbContext(DbContextOptions options) : DbContext(opt
             entity.Property(x => x.WidgetKey).HasMaxLength(100);
             entity.Property(x => x.ConfigurationJson).HasColumnType("jsonb");
         });
+        DatabaseStorage.ApplySqliteModel(model, this, Schema);
     }
 }
 

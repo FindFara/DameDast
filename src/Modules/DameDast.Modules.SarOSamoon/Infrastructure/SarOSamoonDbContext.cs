@@ -34,6 +34,7 @@ public sealed class SarOSamoonDbContext(DbContextOptions<SarOSamoonDbContext> op
             entity.Property(x => x.Value).HasPrecision(18, 6);
             entity.Property(x => x.Target).HasPrecision(18, 6);
         });
+        DatabaseStorage.ApplySqliteModel(model, this, Schema);
     }
 
     protected override string Schema => ModuleRegistration.Schema;

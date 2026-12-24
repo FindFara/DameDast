@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ public class PushSubscriptionRepository<TContext>(IDbContextFactory<TContext> fa
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var id = EndpointId(registration.Endpoint);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.ExecuteStoreSqlAsync($"""
             INSERT INTO "Subscriptions" ("Id", "UserId", "Endpoint", "Auth", "P256dh", "Language", "RemindersEnabled", "InstallmentsEnabled")
             VALUES ({id}, {userId}, {registration.Endpoint}, {registration.Keys.Auth}, {registration.Keys.P256dh}, {registration.Language}, {registration.RemindersEnabled}, {registration.InstallmentsEnabled})
             ON CONFLICT ("Id") DO UPDATE SET

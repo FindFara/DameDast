@@ -14,7 +14,12 @@ internal static class PlatformRegistration
 {
     internal static IServiceCollection AddPlatform(this IServiceCollection services)
     {
-        static string Connection(IServiceProvider provider) => PostgreSqlConfiguration.ReadConnectionString(provider.GetRequiredService<IConfiguration>());
+        static string Connection(IServiceProvider provider)
+        {
+            var configuration = provider.GetRequiredService<IConfiguration>();
+            return DatabaseStorage.IsSqlite(configuration) ? DatabaseStorage.SqliteConnectionString(configuration)
+                : PostgreSqlConfiguration.ReadConnectionString(configuration);
+        }
         return services.AddSingleton<ApplicationRegistry>()
             .AddSingleton<WidgetRegistry>()
             .AddIdentityModule(Connection)

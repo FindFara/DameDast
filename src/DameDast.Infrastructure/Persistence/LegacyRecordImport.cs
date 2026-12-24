@@ -20,6 +20,8 @@ public static class LegacyRecordImport
         await using var scope = services.CreateAsyncScope();
         var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<FinanceDb>>();
         await using var db = await factory.CreateDbContextAsync(ct);
+        // A local test file starts from the current models, with no legacy PostgreSQL data to move.
+        if (db.Database.IsSqlite()) return;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("""
             SELECT pg_advisory_xact_lock(927614821);

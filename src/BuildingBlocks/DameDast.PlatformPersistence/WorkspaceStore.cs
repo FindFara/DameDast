@@ -26,7 +26,7 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
             await db.SaveChangesAsync(ct);
             return ToLayout(row);
         }
-        catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException error) when (DatabaseStorage.IsSqliteUnique(error) || error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             // A concurrent first visit already committed the user's layout.
             db.ChangeTracker.Clear();

@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using Microsoft.EntityFrameworkCore;
 using DameDast.Application.Interfaces.FinanceRecords;
 using DameDast.Application.Interfaces.Market;
@@ -14,7 +15,7 @@ public class MarketSampleRepository<TContext>(IDbContextFactory<TContext> factor
         foreach (var quote in quotes)
         {
             var stamp = quote.AsOf.ToUnixTimeSeconds();
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.ExecuteStoreSqlAsync($"""
                 INSERT INTO "MarketSamples" ("Symbol", "Timestamp", "Price")
                 VALUES ({quote.Symbol}, {stamp}, {quote.Price})
                 ON CONFLICT ("Symbol", "Timestamp") DO NOTHING

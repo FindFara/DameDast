@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using System.Data;
 using DameDast.Application.Features.Administration;
 using DameDast.Application.Interfaces.Administration;
@@ -18,12 +19,12 @@ public class AdministrationRepository<TContext>(IDbContextFactory<TContext> fact
         await using var db = await factory.CreateDbContextAsync(ct);
         // An insert and default membership commit together; concurrent first requests are safe.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
+        var inserted = await db.ExecuteStoreSqlAsync($"""
             INSERT INTO "Users" ("Id", "Name", "Email", "IsActive", "CreatedAt", "LastSeenAt")
             VALUES ({id}, {name}, {email}, TRUE, {now}, {now}) ON CONFLICT ("Id") DO NOTHING
             """, ct);
         if (inserted > 0)
-            await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "UserRoles" ("UserId", "RoleName") VALUES ({id}, 'User') ON CONFLICT DO NOTHING""", ct);
+            await db.ExecuteStoreSqlAsync($"""INSERT INTO "UserRoles" ("UserId", "RoleName") VALUES ({id}, 'User') ON CONFLICT DO NOTHING""", ct);
         else
             await db.Set<AppUser>().Where(x => x.Id == id && (x.LastSeenAt == null || x.LastSeenAt < now.AddMinutes(-5)))
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastSeenAt, now), ct);
@@ -139,14 +140,15 @@ public class AdministrationRepository<TContext>(IDbContextFactory<TContext> fact
             var id = Required(raw, 256, "Admin user ID");
             await EnsureUserAsync(new(id, null, null), ct);
             await using var db = await factory.CreateDbContextAsync(ct);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "UserRoles" ("UserId", "RoleName") VALUES ({id}, 'Admin') ON CONFLICT DO NOTHING""", ct);
+            await db.ExecuteStoreSqlAsync($"""INSERT INTO "UserRoles" ("UserId", "RoleName") VALUES ({id}, 'Admin') ON CONFLICT DO NOTHING""", ct);
         }
     }
 
     private static async Task<IDbContextTransaction> LockAsync(TContext db, CancellationToken ct)
     {
-        var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(713461)", ct);
+        var tx = await db.Database.BeginTransactionAsync(db.Database.IsSqlite() ? IsolationLevel.Serializable : IsolationLevel.ReadCommitted, ct);
+        if (!db.Database.IsSqlite())
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(713461)", ct);
         return tx;
     }
     private static async Task RequireActorAsync(TContext db, string actorId, CancellationToken ct)

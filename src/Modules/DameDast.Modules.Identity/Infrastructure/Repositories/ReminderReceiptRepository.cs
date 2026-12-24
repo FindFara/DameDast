@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using Microsoft.EntityFrameworkCore;
 using DameDast.Application.Interfaces.FinanceRecords;
 using DameDast.Application.Interfaces.Market;
@@ -16,7 +17,7 @@ public class ReminderReceiptRepository<TContext>(IDbContextFactory<TContext> fac
     public async Task RecordAsync(string key, DateTimeOffset sentAt, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.ExecuteStoreSqlAsync($"""
             INSERT INTO "ReminderReceipts" ("Key", "SentAt") VALUES ({key}, {sentAt.ToUniversalTime()})
             ON CONFLICT ("Key") DO NOTHING
             """, cancellationToken);
