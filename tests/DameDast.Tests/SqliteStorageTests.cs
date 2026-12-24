@@ -65,7 +65,7 @@ public sealed class SqliteStorageTests
         {
             using var client = await Client(app);
             var snapshot = (await client.GetFromJsonAsync<Snapshot>("/api/finance"))!;
-            var saved = Assert.Single(snapshot.Records.Where(x => x.Id == change.Id));
+            var saved = Assert.Single(snapshot.Records, x => x.Id == change.Id);
             Assert.Equal(123456789012m, FinanceRules.Read<Wallet>(saved.Data).OpeningBalance);
             foreach (var product in layouts.Keys)
             {
@@ -196,7 +196,7 @@ public sealed class SqliteStorageTests
             catch (ConflictException) { return false; }
         }
         var results = await Task.WhenAll(Task.Run(() => Edit("one")), Task.Run(() => Edit("two")));
-        Assert.Single(results.Where(x => x));
+        Assert.Single(results, x => x);
     }
 
     private static async Task<HttpClient> Client(LocalApp app)
