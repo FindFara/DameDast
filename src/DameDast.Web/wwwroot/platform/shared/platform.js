@@ -4,6 +4,7 @@ import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
+import { financeSectionIcon } from "../dastpor/icons.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
@@ -190,8 +191,11 @@ export class ProductPlatform {
       name === "languageLessons" ? platformText("Grammar") :
       name === "assets" ? platformText("Investments") : t(sections[name]?.[0] || name);
     const active = name => name === page ? 'aria-current="page"' : "";
+    const navIcon = name => definition.key === "dastpor" && name !== "workspace"
+      ? financeSectionIcon(name, this.callbacks.icon)
+      : this.callbacks.icon(name === "workspace" ? "overview" : name);
     const navMarkup = pages => pages.map(name =>
-      `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
+      `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${navIcon(name)}<span>${esc(pageName(name))}</span></a>`).join("");
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);

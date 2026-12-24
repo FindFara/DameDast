@@ -90,6 +90,7 @@ body[data-product] main { max-width: 1240px !important; width: 100%; margin-inli
 }
 .product-brand svg, .product-tabs svg, .product-side-links svg, .application-switcher svg,
 .platform-button svg, .product-widget > header > svg, .application-manager svg { width: 18px; height: 18px; flex: none; }
+.dastpor-section-icon { display: block; width: 18px; height: 18px; object-fit: contain; flex: none; }
 .product-mark svg { width: 24px; height: 24px; }
 .application-switcher { position: relative; z-index: 4; flex: none; }
 .application-switcher summary { list-style: none; }
