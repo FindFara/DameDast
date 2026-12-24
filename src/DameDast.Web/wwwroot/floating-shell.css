@@ -1,7 +1,7 @@
 main {
   margin-inline-start: 0 !important;
   max-width: none !important;
-  padding: 100px 34px 55px !important;
+  padding: 100px 34px 55px;
 }
 .topbar {
   position: fixed;
@@ -11,7 +11,7 @@ main {
   border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   background: color-mix(in srgb, var(--surface) 76%, transparent);
   backdrop-filter: blur(24px) saturate(1.25);
-  box-shadow: 0 9px 36px #121d2b0c;
+  box-shadow: 0 9px 36px color-mix(in srgb, var(--accent) 3%, transparent);
   padding: 9px 12px;
   border-radius: 22px;
   z-index: 45;
@@ -34,7 +34,7 @@ main {
   border-radius: 25px !important;
   background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
   backdrop-filter: blur(32px) saturate(1.25);
-  box-shadow: 0 20px 80px #11202d22;
+  box-shadow: 0 20px 80px color-mix(in srgb, var(--accent) 3%, transparent);
   transform: translateX(-110%);
   visibility: hidden;
   transition:
@@ -92,7 +92,7 @@ html[dir="rtl"] .nav-open .sidebar {
   place-items: center;
   cursor: pointer;
   z-index: 85;
-  box-shadow: 0 8px 24px #15253608;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 3%, transparent);
 }
 #app-menu-button svg {
   width: 22px;
@@ -104,7 +104,7 @@ html[dir="rtl"] .nav-open .sidebar {
 #app-nav-backdrop {
   position: fixed;
   inset: 0;
-  background: #14212b26;
+  background: var(--overlay);
   backdrop-filter: blur(3px);
   z-index: 70;
 }
@@ -121,10 +121,10 @@ dialog {
   background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
   backdrop-filter: blur(28px) saturate(1.2);
   border: 1px solid color-mix(in srgb, var(--border) 75%, transparent) !important;
-  box-shadow: 0 25px 100px #101b2a2a;
+  box-shadow: 0 25px 100px color-mix(in srgb, var(--accent) 4%, transparent);
 }
 dialog::backdrop {
-  background: #15212b38 !important;
+  background: var(--overlay) !important;
   backdrop-filter: blur(6px);
 }
 .page-heading {
@@ -132,7 +132,7 @@ dialog::backdrop {
 }
 @media (max-width: 650px) {
   main {
-    padding: 91px 15px 85px !important;
+    padding: 91px 15px 85px;
   }
   .topbar {
     inset-inline-end: 12px;
@@ -234,7 +234,7 @@ html[dir="rtl"] select {
   border-radius: 18px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(24px);
-  box-shadow: 0 9px 28px #121d2b0c;
+  box-shadow: 0 9px 28px color-mix(in srgb, var(--accent) 3%, transparent);
   z-index: 45;
 }
 .shell-tools #app-menu-button {

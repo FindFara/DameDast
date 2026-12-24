@@ -1,5 +1,5 @@
 /* The same quiet financial surface and row treatment as the assets overview. */
-.collection-page{max-width:1600px;margin-inline:auto;--portfolio-purple:#8b70f4}
+.collection-page{max-width:1600px;margin-inline:auto;--portfolio-purple:var(--accent-ink)}
 .collection-page :is(.panel,.stat-card,.market-strip,.weekly-agenda){background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:none}
 .collection-page .page-heading{margin-block-end:22px}.collection-page .page-heading h1{font-size:28px}
 .collection-page :is(.panel,.market-strip,.weekly-agenda){padding:18px}
@@ -17,7 +17,7 @@
 .collection-metrics{grid-template-columns:repeat(var(--metric-count,3),minmax(0,1fr))}
 .collection-table-panel{margin-block-end:16px}.collection-table-scroll{overflow:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
 .collection-table{border-collapse:collapse;width:100%;min-width:650px;font-size:12px;color:var(--ink)}
-.collection-table th{padding:11px 9px;background:#8b70f40d;font-size:10px;font-weight:500;color:var(--muted);text-align:center;white-space:nowrap}
+.collection-table th{padding:11px 9px;background:var(--accent-soft);font-size:10px;font-weight:500;color:var(--muted);text-align:center;white-space:nowrap}
 .collection-table th:first-child{border-start-start-radius:10px;border-end-start-radius:10px;text-align:start}.collection-table th:last-child{border-start-end-radius:10px;border-end-end-radius:10px}
 .collection-table td{padding:15px 9px;vertical-align:middle;text-align:center;border-block-end:1px solid var(--border);white-space:nowrap;min-width:0}
 .collection-table td:first-child{text-align:start;white-space:normal;min-width:140px;max-width:250px}.collection-table tr:last-child td{border-block-end:0}
@@ -33,7 +33,7 @@
 .collection-link{background:transparent;border:0;padding:0;min-height:0;color:var(--ink);font:inherit;font-weight:500;text-align:start;white-space:normal}
 .collection-link:hover{color:var(--accent)}.collection-badge{display:inline-block;border-radius:6px;padding:3px 7px;background:var(--surface-soft);font-size:10px}
 .collection-table .collection-empty{padding:35px 12px;text-align:center;white-space:normal;color:var(--muted)}
-.collection-table tr.is-selected{background:color-mix(in srgb,#8b70f4 5%,var(--surface))}
+.collection-table tr.is-selected{background:color-mix(in srgb,var(--accent-soft) 5%,var(--surface))}
 .collection-progress{min-width:100px;max-width:150px;margin-inline:auto}.collection-progress>span{font-size:11px}.collection-progress .asset-progress-track{height:7px;margin-block:8px 0}
 .collection-task-name{display:flex;align-items:center;gap:10px}.collection-task-name .task-checkbox{flex:none;width:20px;height:20px;min-height:20px;border-radius:7px}
 .collection-task.done .task-edit{text-decoration:line-through;color:var(--muted)}
@@ -42,12 +42,12 @@
 .collection-page .transaction-filters{padding:16px;border:1px solid var(--border);background:var(--surface);border-radius:16px;margin-block-end:16px}
 .collection-page .transaction-filters input,.collection-page .transaction-filters .unified-select-trigger{min-height:36px;font-size:12px}
 .collection-page .market-explorer-tools{display:flex;flex-wrap:wrap}.collection-page #market-search{max-width:320px}.collection-page .market-categories{display:flex;flex-wrap:wrap;gap:5px}
-.collection-page .market-categories button{min-height:32px;padding:5px 9px;font-size:11px}.collection-page .market-categories .active{background:#8b70f416;color:#8b70f4}
+.collection-page .market-categories button{min-height:32px;padding:5px 9px;font-size:11px}.collection-page .market-categories .active{background:var(--accent-soft);color:var(--accent-ink)}
 .collection-page .market-focus{margin-block-end:16px}.collection-page .market-focus .empty{min-height:160px}
 .collection-page .dashboard-layout{gap:16px}.collection-page .dashboard-layout>.content-grid{gap:16px}
-.collection-page .dashboard-layout .panel{height:100%}.collection-page .cash-chart .bar{background:#8b70f4;border-radius:7px 7px 0 0}.collection-page .cash-chart .bar.expense{background:#c4b8fa}
-.collection-page :is(.progress-fill){background:#8b70f4}.collection-page .progress-fill.over{background:var(--negative)}
-.collection-page .progress-track{height:8px;border-radius:20px;background:#8b70f418}
+.collection-page .dashboard-layout .panel{height:100%}.collection-page .cash-chart .bar{background:var(--accent-soft);border-radius:7px 7px 0 0}.collection-page .cash-chart .bar.expense{background:var(--surface-soft)}
+.collection-page :is(.progress-fill){background:var(--action)}.collection-page .progress-fill.over{background:var(--negative)}
+.collection-page .progress-track{height:8px;border-radius:20px;background:var(--accent-soft)}
 .collection-page .budget-progress{margin-block:12px 18px}.collection-page .progress-heading{font-size:12px}.collection-page .progress-detail{font-size:10px}
 .collection-page .insight-callout{border:1px solid var(--border);background:var(--surface);padding:14px 18px;border-radius:16px;font-size:12px}
 .collection-page .historical-mix,.collection-page .history-import{margin-block:16px}.collection-page .mix-limits{gap:12px}.collection-page .mix-limits input{min-height:34px;padding:6px 10px;font-size:12px}
@@ -56,7 +56,7 @@
 /* The current tab actions stay joined to the plus and reveal to its left. */
 #global-create .create-launcher-floating { inset-inline: auto; left: auto; right: max(18px, env(safe-area-inset-right)); display: flex; flex-direction: row-reverse; align-items: center; gap: 0; direction: ltr; width: max-content; max-width: calc(100vw - 36px); height: 54px; }
 #global-create .create-launcher[hidden] { display: none; }
-#global-create .create-launcher:has([data-create-toggle][aria-expanded="true"]) { border-radius: 27px; background: var(--surface-raised); box-shadow: 0 5px 20px #102b2920; outline: 1px solid var(--border); outline-offset: -1px; animation: create-launcher-open 260ms cubic-bezier(.2,.8,.2,1); }
+#global-create .create-launcher:has([data-create-toggle][aria-expanded="true"]) { border-radius: 27px; background: var(--surface-raised); box-shadow: 0 5px 20px color-mix(in srgb, var(--accent) 3%, transparent); outline: 1px solid var(--border); outline-offset: -1px; animation: create-launcher-open 260ms cubic-bezier(.2,.8,.2,1); }
 #global-create [data-create-toggle][aria-expanded="true"] { border-radius: 0 27px 27px 0; box-shadow: none; }
 #global-create .create-launcher > [data-create-toggle] { flex: 0 0 54px; }
 #global-create .create-launcher > [data-create-toggle] { transition: transform 180ms ease; }
@@ -136,7 +136,7 @@
 .settings-page.collection-settings .settings-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:none;align-items:start}
 .settings-page.collection-settings .setting-group{padding:0;margin:0;min-width:0;border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:none}
 .collection-settings .setting-group>summary{min-height:64px;padding:14px 18px;gap:12px;font-size:13px;font-weight:600;border-radius:19px}
-.collection-settings .setting-group[open]>summary{background:#8b70f40d;border-radius:19px 19px 0 0}
+.collection-settings .setting-group[open]>summary{background:var(--accent-soft);border-radius:19px 19px 0 0}
 .settings-group-heading{display:flex;align-items:center;gap:10px;min-width:0}
 .settings-group-heading>.asset-row-symbol{width:30px;height:30px;min-width:30px;border-radius:9px}
 .settings-group-heading>.asset-row-symbol svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -172,7 +172,7 @@
 .collection-settings .theme-picker-actions button{min-height:34px;min-width:80px}
 .collection-settings .setting-info{position:static}
 .collection-settings .setting-info summary{width:16px;height:16px;font-size:9px;border-color:var(--border)}
-.collection-settings .setting-info p{inset-inline:0;top:calc(100% - 5px);min-width:0;max-width:none;padding:12px 14px;font-size:11px;line-height:1.9;background:var(--surface-raised,var(--surface));color:var(--ink);border:1px solid var(--border);box-shadow:0 5px 20px #0002}
+.collection-settings .setting-info p{inset-inline:0;top:calc(100% - 5px);min-width:0;max-width:none;padding:12px 14px;font-size:11px;line-height:1.9;background:var(--surface-raised,var(--surface));color:var(--ink);border:1px solid var(--border);box-shadow:0 5px 20px color-mix(in srgb, var(--accent) 3%, transparent)}
 .collection-settings .setting-row:has(.setting-info[open]){z-index:20}
 .collection-settings .notification-setting-options{display:grid;grid-template-columns:1fr;gap:0;padding-block:0}
 .collection-settings .notification-setting-option{border:0;border-block-end:1px solid var(--border);border-radius:0;min-height:54px;padding:12px 0;font-size:12px;background:transparent}
@@ -203,7 +203,7 @@
  .collection-settings .setting-control :is(button,a.button,select,.unified-select-trigger){font-size:11px;min-height:34px;padding:6px 8px}
  .collection-settings .setting-control>select,.collection-settings .setting-control>.unified-select-trigger{max-width:160px;width:auto;min-width:100px}
  .settings-page.collection-settings .theme-setting-row,.settings-page.collection-settings .setting-row:has(.calendar-visibility-options){grid-template-columns:minmax(0,1fr)}
- .collection-settings .theme-palette-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .collection-settings .theme-palette-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .collection-settings .theme-palette-option{padding:10px 4px;gap:7px}
  .collection-settings .theme-palette-circle{width:34px;height:34px}
  .collection-settings .theme-palette-name{font-size:10px;min-height:32px;line-height:1.6}
@@ -257,13 +257,12 @@
 .locked-release-choice { display: flex; align-items: center; gap: 9px; font-size: 13px; }
 .locked-release-choice input { width: 18px; height: 18px; min-height: 18px; accent-color: var(--accent); }
 .locked-release-editor fieldset { border: 0; padding: 0; margin: 12px 0 0; min-width: 0; }
-.asset-holdings-table tr.locked-overdue { background: color-mix(in srgb,#cf5757 8%,var(--surface)); }
-.asset-holdings-table tr.locked-overdue :is(.asset-row-name strong,.asset-row-total,.locked-overdue-label) { color: var(--red,#c95858); }
+.asset-holdings-table tr.locked-overdue { background: color-mix(in srgb,var(--accent-soft) 8%,var(--surface)); }
+.asset-holdings-table tr.locked-overdue :is(.asset-row-name strong,.asset-row-total,.locked-overdue-label) { color: var(--red,var(--accent-ink)); }
 .asset-holdings-table .locked-overdue-label { font-size: 10px; }
 
 #view .collection-overview .stats-grid > .stat-card { container-type: inline-size; }
 #view .collection-overview .stat-card .amount .number { font-size: 18px; font-size: clamp(12px,calc(200cqi / var(--amount-length,12)),26px); white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
-
 
 /* Page names remain available to assistive technology without repeating them above every tab. */
 #view .page-heading h1, #mobile-page-title { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
@@ -271,7 +270,7 @@
 .mobile-page-context { display:none; }
 
 /* Asset summaries and charts follow the selected theme. */
-.assets-dashboard { --portfolio-purple:color-mix(in srgb,#8b70f4 80%,var(--ink)); }
+.assets-dashboard { --portfolio-purple:color-mix(in srgb,var(--accent-ink) 80%,var(--ink)); }
 .assets-dashboard .asset-metric > div:has(.amounts-toggle) { justify-content:flex-start; gap:6px; }
 .assets-dashboard .asset-donut-layout { grid-template-columns:minmax(135px,.9fr) minmax(0,1.2fr); gap:14px; }
 .assets-dashboard .asset-donut { width:200px; max-width:100%; }
@@ -279,7 +278,7 @@
 .assets-dashboard .asset-allocation-item { border:1px solid var(--border); border-radius:10px; padding:9px; gap:6px; font-size:11px; background:var(--surface); }
 .assets-dashboard .asset-allocation-item > small { font-size:10px; padding:0; }
 .assets-dashboard .asset-allocation-item i { width:9px; height:9px; }
-.assets-dashboard .asset-percent-badge { display:inline-flex; align-items:center; justify-content:center; width:max-content; min-height:27px; padding:3px 7px; border-radius:6px; background:color-mix(in srgb,#8b70f4 10%,var(--surface)); color:color-mix(in srgb,#8b70f4 80%,var(--ink)); font-size:14px; font-weight:500; line-height:1.5; white-space:nowrap; }
+.assets-dashboard .asset-percent-badge { display:inline-flex; align-items:center; justify-content:center; width:max-content; min-height:27px; padding:3px 7px; border-radius:6px; background:color-mix(in srgb,var(--accent-soft) 10%,var(--surface)); color:color-mix(in srgb,var(--accent-ink) 80%,var(--ink)); font-size:14px; font-weight:500; line-height:1.5; white-space:nowrap; }
 .assets-dashboard .asset-percent-badge.positive { background:color-mix(in srgb,var(--positive) 10%,var(--surface)); color:var(--positive); }
 .assets-dashboard .asset-percent-badge.negative { background:color-mix(in srgb,var(--negative) 10%,var(--surface)); color:var(--negative); }
 @media(max-width:699px) {
@@ -301,30 +300,26 @@
 
 /* Dashboard and Assets summary cards retain the supplied reusable artwork. */
 #view .collection-overview .stats-grid > .stat-card,
-#view .assets-dashboard .asset-metrics > .asset-metric { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #075b98; color: #fff; border-color: transparent; }
-#view .collection-overview .stats-grid > .stat-card:nth-child(1), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(1) { background-image: url('/investment-gold.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(2), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(2) { background-image: url('/investment-portfo.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(3), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(3) { background-image: url('/investment-funds.webp'); }
-#view .collection-overview .stats-grid > .stat-card:nth-child(4), #view .assets-dashboard .asset-metrics > .asset-metric:nth-child(4) { background-image: url('/investment-smart.webp'); }
+#view .assets-dashboard .asset-metrics > .asset-metric { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: var(--surface-soft); color: var(--ink); border-color: transparent; }
 #view .collection-overview .stats-grid > .stat-card :is(.stat-top,.amount,.stat-icon,.stat-foot,.unit),
-#view .assets-dashboard .asset-metrics > .asset-metric :is(span,strong,small,svg) { color: #fff; }
+#view .assets-dashboard .asset-metrics > .asset-metric :is(span,strong,small,svg) { color: var(--ink); }
 #view .collection-overview .stats-grid > .stat-card :is(.stat-foot,.unit),
-#view .assets-dashboard .asset-metrics > .asset-metric > small { color: #ffffffcf; }
-#view .collection-overview .stat-card .amounts-toggle { color: #fff; border-color: #ffffff70; }
-#view .collection-overview .stat-card .amounts-toggle::before { border-color: #ffffff70; }
-#view .collection-overview .stat-card .amounts-toggle:hover { background: #ffffff14; }
+#view .assets-dashboard .asset-metrics > .asset-metric > small { color: var(--ink); }
+#view .collection-overview .stat-card .amounts-toggle { color: var(--ink); border-color: var(--border); }
+#view .collection-overview .stat-card .amounts-toggle::before { border-color: var(--border); }
+#view .collection-overview .stat-card .amounts-toggle:hover { background: var(--accent-soft); }
 
-#view .assets-dashboard .asset-metric .amounts-toggle { color:#fff; border-color:#ffffff70; }
-#view .assets-dashboard .asset-metric .amounts-toggle::before { border-color:#ffffff70; }
-#view .assets-dashboard .asset-metric .amounts-toggle:hover { background:#ffffff14; }
-#view .assets-dashboard .asset-metric .asset-percent-badge { background:#ffffff20; color:#fff; }
+#view .assets-dashboard .asset-metric .amounts-toggle { color:var(--ink); border-color:var(--border); }
+#view .assets-dashboard .asset-metric .amounts-toggle::before { border-color:var(--border); }
+#view .assets-dashboard .asset-metric .amounts-toggle:hover { background:var(--accent-soft); }
+#view .assets-dashboard .asset-metric .asset-percent-badge { background:var(--accent-soft); color:var(--on-accent); }
 
 /* Weekly agenda keeps the supplied muted status artwork. */
-#view .collection-overview .weekly-agenda-item { background-color: #414141; background-image: url('/card-gray.webp'); background-size: cover; background-position: center; background-repeat: no-repeat; color: #fff; border-color: #ffffff30; }
-#view .collection-overview .weekly-agenda-item.is-done { background-color: #046a3d; background-image: url('/card-green.webp'); }
-#view .collection-overview .weekly-agenda-item.is-overdue { background-color: #8b0726; background-image: url('/card-red.webp'); }
-#view .collection-overview .weekly-agenda-item :is(strong,.weekly-agenda-kind,.weekly-agenda-state) { color: #fff; }
-#view .collection-overview .weekly-agenda-item .weekly-agenda-kind { color: #ffffffcf; }
+#view .collection-overview .weekly-agenda-item { background-color: var(--surface-soft);  background-size: cover; background-position: center; background-repeat: no-repeat; color: var(--ink); border-color: var(--border); }
+#view .collection-overview .weekly-agenda-item.is-done { background-color: var(--surface-soft);  }
+#view .collection-overview .weekly-agenda-item.is-overdue { background-color: var(--surface-soft);  }
+#view .collection-overview .weekly-agenda-item :is(strong,.weekly-agenda-kind,.weekly-agenda-state) { color: var(--ink); }
+#view .collection-overview .weekly-agenda-item .weekly-agenda-kind { color: var(--ink); }
 #view .collection-overview .weekly-agenda-item.is-habit { border-inline-start-color: var(--agenda-habit-color); }
 
 /* Shared on-demand explanations, with a quiet circular marker and a touch target. */
@@ -337,7 +332,7 @@
 #notice .notice-text{overflow-wrap:anywhere;line-height:1.9}
 @media(pointer:coarse){.context-help-button{width:44px;height:44px;min-width:44px;min-height:44px;padding:13px}}
 
-.context-help-popover{position:fixed;inset:auto;margin:0;padding:10px 12px;width:max-content;max-width:min(280px,calc(100vw - 24px));max-height:min(260px,calc(100dvh - 24px));overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:0 6px 20px #0002;font-family:inherit;font-weight:400;line-height:1.8;font-size:12px;white-space:normal;overflow-wrap:anywhere;z-index:1000}
+.context-help-popover{position:fixed;inset:auto;margin:0;padding:10px 12px;width:max-content;max-width:min(280px,calc(100vw - 24px));max-height:min(260px,calc(100dvh - 24px));overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 3%, transparent);font-family:inherit;font-weight:400;line-height:1.8;font-size:12px;white-space:normal;overflow-wrap:anywhere;z-index:1000}
 .context-help-popover p{margin:0 0 8px}.context-help-popover p:last-child{margin-block-end:0}
 .context-help-popover code{white-space:normal;overflow-wrap:anywhere}
 
@@ -345,18 +340,14 @@
 .locked-valuation-fields{border:0;padding:0;margin:0;min-width:0}
 .locked-valuation-fields[hidden],[data-locked-fixed-value][hidden]{display:none}
 
-#view .asset-metric>strong:is(.positive,.negative),#view .asset-metric .asset-percent-badge:is(.positive,.negative){color:#fff!important}
+#view .asset-metric>strong:is(.positive,.negative),#view .asset-metric .asset-percent-badge:is(.positive,.negative){color:var(--on-accent)!important}
 
 /* Financial page summaries use the same artwork as Assets. */
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article{background:#075b98 var(--summary-card-artwork) center/cover no-repeat;color:#fff;border-color:transparent;isolation:isolate}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(1){--summary-card-artwork:url('/investment-gold.webp')}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(2){--summary-card-artwork:url('/investment-portfo.webp')}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(3){--summary-card-artwork:url('/investment-funds.webp')}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article:nth-child(4){--summary-card-artwork:url('/investment-smart.webp')}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article{background:var(--surface-soft) center/cover no-repeat;color:var(--ink);border-color:transparent;isolation:isolate}
 #view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article::before,#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article::after{display:none}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(span,strong,bdi,small,svg,.amount,.unit,.stat-top,.stat-icon,.stat-foot,.context-help-button){color:#fff}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(.unit,.stat-foot,small){color:#ffffffcf}
-#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article .context-help-button:hover{background:#ffffff14}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(span,strong,bdi,small,svg,.amount,.unit,.stat-top,.stat-icon,.stat-foot,.context-help-button){color:var(--ink)}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article :is(.unit,.stat-foot,small){color:var(--ink)}
+#view :is(.collection-budgets .collection-metrics,.collection-transactions .collection-metrics,.collection-installments .stats-grid,.monthly-plan-summary)>article .context-help-button:hover{background:var(--accent-soft)}
 
 /* Keep complete amounts within the width of each summary card. */
 .assets-dashboard .asset-metric { container-type: inline-size; }
@@ -402,7 +393,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 6px 20px #0002;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 3%, transparent);
 }
 .select-options-open { position: relative; z-index: 100; }
 #selection-sheet[hidden] { display: none; }
@@ -424,7 +415,6 @@
 #editor[data-editor-kind="transaction"] .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #editor[data-editor-kind="transaction"] .transaction-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #editor[data-editor-kind="transaction"] .transaction-details > :last-child { grid-column: 1 / -1; }
-
 
 #editor[data-editor-kind="assetPosition"] #dialog-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; }
 #editor[data-editor-kind="assetPosition"] #dialog-fields > .field { grid-column: span 3; }
@@ -496,7 +486,6 @@
 #editor[data-editor-kind="locked"] .locked-valuation-fields > :is(.asset-live-preview,.checklist-editor-head,#asset-lots) { grid-column: 1 / -1; }
 #editor[data-editor-kind="locked"] .locked-valuation-fields[hidden] { display: none; }
 
-
 #editor[data-editor-kind="locked"] .locked-value-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -515,7 +504,6 @@
   box-sizing: border-box;
 }
 #editor[data-editor-kind="locked"] .locked-value-row .solar-date .date-picker-trigger { margin-top: 0; }
-
 
 /* Transaction amount and date share one aligned row. */
 #editor[data-editor-kind="transaction"] .transaction-amount-date { align-items: end; }
@@ -555,7 +543,6 @@
 .profile[aria-expanded="true"] > .profile-chevron { transform: rotate(180deg); }
 @media(prefers-reduced-motion:reduce) { .profile > .profile-chevron { transition: none; } }
 
-
 .market-instrument-list { display: grid; }
 .market-instrument-row {
   display: grid;
@@ -580,14 +567,10 @@
 .market-instrument-row > strong { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .market-row-price { min-width: 0; text-align: center; overflow-wrap: anywhere; }
 .market-row-change { text-align: end; white-space: nowrap; font-size: 14px; }
-#view .collection-market .collection-metrics > .asset-metric { background: #075b98 center/cover no-repeat; color: #fff; border-color: transparent; text-align: center; }
-#view .collection-market .collection-metrics > .asset-metric:nth-child(1) { background-image: url('/investment-gold.webp'); }
-#view .collection-market .collection-metrics > .asset-metric:nth-child(2) { background-image: url('/investment-portfo.webp'); }
-#view .collection-market .collection-metrics > .asset-metric:nth-child(3) { background-image: url('/investment-funds.webp'); }
+#view .collection-market .collection-metrics > .asset-metric { background: var(--surface-soft) center/cover no-repeat; color: var(--ink); border-color: transparent; text-align: center; }
 #view .collection-market .collection-metrics > .asset-metric > div { justify-content: center; }
-#view .collection-market .collection-metrics > .asset-metric :is(span,strong,bdi,svg) { color: #fff; }
+#view .collection-market .collection-metrics > .asset-metric :is(span,strong,bdi,svg) { color: var(--ink); }
 #view .collection-market .collection-metrics > .asset-metric > strong { text-align: center; justify-content: center; }
-
 
 .payment-filter-panel[hidden] { display: none; }
 .payment-filter-toolbar { justify-content: flex-start; margin-block: 0 12px; }
@@ -605,7 +588,6 @@
 @media(max-width:900px) { .payment-filter-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .payment-filter-cards { gap: 8px; }.payment-filter-cards > fieldset { padding: 10px 8px; } }
 
-
 #notice.account-password-dialog {
   width: min(390px,calc(100vw - 24px));
   padding: 22px;
@@ -615,9 +597,9 @@
   color: var(--ink);
   backdrop-filter: blur(32px) saturate(1.25);
   -webkit-backdrop-filter: blur(32px) saturate(1.25);
-  box-shadow: 0 20px 80px #11202d22;
+  box-shadow: 0 20px 80px color-mix(in srgb, var(--accent) 3%, transparent);
 }
-#notice.account-password-dialog::backdrop { background: #071b1740; backdrop-filter: blur(3px); }
+#notice.account-password-dialog::backdrop { background: var(--overlay); backdrop-filter: blur(3px); }
 #notice.account-password-dialog .dialog-heading { margin-bottom: 16px; }
 #notice.account-password-dialog .dialog-heading h2 { font-size: 18px; margin: 0; }
 #notice.account-password-dialog .account-password-form { display: grid; gap: 12px; }
@@ -656,27 +638,27 @@
 @media(max-width:599px) { .collection-page #market-search { flex-basis:100%; width:100%; }.collection-page .market-categories { width:100%; } }
 
 /* The budget gauge shares the dashboard's blue artwork in a compact split card. */
-#view .collection-budgets .budget-summary-card { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-areas:"details visual"; align-items:center; gap:26px; direction:ltr; background:#075b98 url('/investment-funds.webp') center/cover no-repeat; color:#fff; border-color:transparent; --accent:#a4f0d7; }
+#view .collection-budgets .budget-summary-card { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-areas:"details visual"; align-items:center; gap:26px; direction:ltr; background:var(--surface-soft) center/cover no-repeat; color:var(--ink); border-color:transparent;  }
 .budget-summary-visual { grid-area:visual; min-width:0; }
 .budget-summary-details { grid-area:details; min-width:0; direction:rtl; }
 html[lang=en] .budget-summary-details { direction:ltr; }
 #view .budget-summary-card .budget-gauge { margin:0 auto 8px; width:260px; max-width:100%; height:auto; aspect-ratio:2/1; }
 #view .budget-summary-card .budget-gauge-arc { width:100%; height:auto; aspect-ratio:1; }
 #view .budget-summary-card .budget-gauge-needle { height:75%; }
-#view .budget-summary-card .budget-gauge-needle i { background:#12669d; }
-#view .budget-summary-card .budget-spent small,#view .budget-summary-card .budget-summary-amounts span { color:#ffffffdb; }
+#view .budget-summary-card .budget-gauge-needle i { background:var(--surface-soft); }
+#view .budget-summary-card .budget-spent small,#view .budget-summary-card .budget-summary-amounts span { color:var(--ink); }
 #view .budget-summary-card .budget-summary-amounts { margin-block:16px 10px; }
-#view .budget-summary-card .budget-summary-amounts > div { background:#ffffff15; border:1px solid #ffffff20; padding:12px; }
-#view .budget-summary-card .budget-summary-amounts > div:first-child { background:#6bbcf32b; }
-#view .budget-summary-card .budget-summary-actions .secondary { color:#fff; background:#ffffff18; border-color:#ffffff30; }
-#view .budget-summary-card .budget-summary-actions .danger { color:#ffd2d8; background:#db58782e; border-color:#ffb6c23d; }
-#view .budget-summary-card .negative,#view .budget-summary-card.is-over-budget :is(.budget-status,.budget-consumption-percent) { color:#ffbec7; }
+#view .budget-summary-card .budget-summary-amounts > div { background:var(--accent-soft); border:1px solid var(--border); padding:12px; }
+#view .budget-summary-card .budget-summary-amounts > div:first-child { background:var(--accent-soft); }
+#view .budget-summary-card .budget-summary-actions .secondary { color:var(--ink); background:var(--accent-soft); border-color:var(--border); }
+#view .budget-summary-card .budget-summary-actions .danger { color:var(--negative); background:color-mix(in srgb, var(--negative) 12%, transparent); border-color:color-mix(in srgb, var(--negative) 20%, transparent); }
+#view .budget-summary-card .negative,#view .budget-summary-card.is-over-budget :is(.budget-status,.budget-consumption-percent) { color:var(--negative); }
 .budget-category-field { display:flex; align-items:flex-end; gap:10px; margin-bottom:16px; }
 .budget-category-field > .field { flex:1; min-width:0; margin:0; }
 .budget-category-field > button { display:flex; align-items:center; justify-content:center; gap:5px; flex:none; min-height:44px; padding:8px 10px; font-size:12px; }
 .budget-category-field > button svg { width:16px; height:16px; }
 #budget-category-dialog { width:min(400px,calc(100vw - 32px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface-raised); color:var(--ink); }
-#budget-category-dialog::backdrop { background:#172a4140; backdrop-filter:blur(4px); }
+#budget-category-dialog::backdrop { background:var(--overlay); backdrop-filter:blur(4px); }
 #budget-category-dialog .primary { width:100%; }
 @media(max-width:599px) {
  #view .collection-budgets .budget-summary-card { grid-template-columns:minmax(0,1fr) 100px; gap:10px; padding:16px 12px; }
@@ -704,10 +686,10 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 #view .collection-market .market-group .market-instrument-row > strong { font-size:12px; line-height:1.6; }
 #view .collection-market .market-group .market-row-price { font-size:15px; line-height:1.6; font-weight:600; }
 #view .collection-market .market-group .market-row-change { position:absolute; top:7px; left:7px; display:inline-flex; align-items:center; justify-content:center; min-width:35px; min-height:21px; padding:2px 5px; border-radius:5px; background:var(--surface); color:var(--muted); font-size:10px; line-height:1.5; font-weight:600; text-align:center; }
-#view .collection-market .market-group .market-row-change.positive { --positive:#176a3c; color:#176a3c; background:#dcf5e6; }
-#view .collection-market .market-group .market-row-change.negative { --negative:#a42c42; color:#a42c42; background:#ffe5e9; }
+#view .collection-market .market-group .market-row-change.positive {  color:var(--positive); background:color-mix(in srgb, var(--positive) 12%, transparent); }
+#view .collection-market .market-group .market-row-change.negative {  color:var(--negative); background:color-mix(in srgb, var(--negative) 12%, transparent); }
 
-.budget-limit-heading .budget-delete-button { color:var(--negative,#c14f65); }
+.budget-limit-heading .budget-delete-button { color:var(--negative,var(--accent-ink)); }
 @media(max-width:599px) { .budget-limit-heading .budget-delete-button { margin-inline-start:auto; } }
 
 .budget-delete-button:disabled,.budget-category-item button:disabled,.budget-summary-actions button:disabled { opacity:.35; cursor:not-allowed; }
@@ -718,9 +700,9 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .budget-category-item button { color:var(--negative); flex:none; }
 
 #view .collection-market .market-group .market-row-change { font-size:11px; font-weight:700; }
-:root[data-theme="dark"] #view .collection-market .market-group .market-row-change { color:#e3ebe8; background:#293945; border:1px solid #617586; }
-:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.positive { --positive:#aff7ca; color:#aff7ca; background:#143d2b; border-color:#409d6a; }
-:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.negative { --negative:#ffd4dc; color:#ffd4dc; background:#4b1f2c; border-color:#ba6178; }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change { color:var(--ink); background:var(--surface-soft); border:1px solid var(--border); }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.positive {  color:var(--positive); background:color-mix(in srgb, var(--positive) 12%, transparent); border-color:color-mix(in srgb, var(--positive) 20%, transparent); }
+:root[data-theme="dark"] #view .collection-market .market-group .market-row-change.negative {  color:var(--negative); background:color-mix(in srgb, var(--negative) 12%, transparent); border-color:color-mix(in srgb, var(--negative) 20%, transparent); }
 
 .asset-holdings-tabs { display:flex; flex-wrap:wrap; gap:4px; }
 .asset-holdings-tabs button { padding:4px 8px; min-height:28px; border:1px solid var(--border); border-radius:8px; color:var(--muted); background:var(--surface-soft); font:inherit; font-size:11px; cursor:pointer; }
@@ -747,7 +729,7 @@ html[lang=en] .budget-summary-details { direction:ltr; }
 .learning-section-field > .field { flex:1; min-width:0; margin:0; }
 .learning-section-field > button { flex:none; min-height:44px; padding:8px 10px; font-size:12px; }
 #learning-section-dialog { width:min(400px,calc(100vw - 32px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface-raised); color:var(--ink); }
-#learning-section-dialog::backdrop { background:#172a4140; backdrop-filter:blur(4px); }
+#learning-section-dialog::backdrop { background:var(--overlay); backdrop-filter:blur(4px); }
 #learning-section-dialog .primary { width:100%; }
 
 .settings-shell { display:grid; grid-template-columns:210px minmax(0,1fr); align-items:start; gap:18px; }

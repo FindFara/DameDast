@@ -110,16 +110,13 @@ try {
 
   const search = page.locator("[data-platform-web-search] input");
   await search.fill("unfinished query");
-  await page.evaluate(() => {
-    localStorage.setItem("damdast-theme","system");
-    window.dispatchEvent(new StorageEvent("storage",{key:"damdast-theme",newValue:"system"}));
-  });
+  for (const palette of ["dark-glass", "light-glass"]) {
+    await page.evaluate(value => window.dispatchEvent(new StorageEvent("storage", {key:"damdast-theme", newValue:value})), palette);
+    await page.waitForFunction(value => document.documentElement.dataset.palette === value, palette);
+    assert.equal(await search.inputValue(), "unfinished query");
+  }
   await page.emulateMedia({colorScheme:"dark"});
-  await page.waitForFunction(()=>document.documentElement.dataset.palette==="dark-glass");
-  await page.emulateMedia({colorScheme:"light"});
-  await page.waitForFunction(()=>document.documentElement.dataset.palette==="light-glass");
-  assert.equal(await search.inputValue(),"unfinished query");
-  assert.equal(await page.evaluate(()=>localStorage.getItem("damdast-theme")),"system");
+  assert.equal(await page.locator("html").getAttribute("data-palette"), "light-glass");
 
   await page.goto(root+"/sarosamoon");
   const tasks = page.locator('[data-widget-type="sarosamoon.tasks"]');
@@ -154,5 +151,5 @@ try {
   assert.equal(await saved.getAttribute("aria-label"),"Desk clock");
   assert.equal(await saved.getAttribute("style"),before);
   assert.deepEqual(errors,[]);
-  console.log("Glass workspace: desktop/mobile geometry, both themes, system preference, bookmark persistence, note privacy/save, and layout persistence passed.");
+  console.log("Glass workspace: desktop/mobile geometry, both themes, persistent theme, bookmark persistence, note privacy/save, and layout persistence passed.");
 } finally { await browser.close(); }

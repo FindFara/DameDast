@@ -32,14 +32,14 @@ body:has(.note-page) #global-create { display: none; }
 .note-rendered h2 { font-size: 25px; }
 .note-rendered h3 { font-size: 21px; }
 .note-rendered h4 { font-size: 18px; }
-.note-rendered pre { padding: 20px; border-radius: 12px; background: #181e23; color: #cbe2d8; overflow-x: auto; white-space: pre; font: 14px/1.8 monospace; text-align: left; }
+.note-rendered pre { padding: 20px; border-radius: 12px; background: var(--surface-soft); color: var(--ink); overflow-x: auto; white-space: pre; font: 14px/1.8 monospace; text-align: left; }
 .note-rendered blockquote { border-inline-start: 3px solid var(--accent); padding-inline-start: 18px; color: var(--muted); margin-inline: 0; }
 .note-rendered details { border: 1px solid var(--border); padding: 12px 18px; border-radius: 10px; margin-block: 14px; }
 .note-rendered summary { cursor: pointer; font-weight: 650; }
 .note-block-check { display: flex; align-items: center; gap: 10px; }
 .note-block-check input { width: 18px; height: 18px; }
 .note-block-check:has(:checked) span { text-decoration: line-through; color: var(--muted); }
-.note-slash-menu { position: absolute; z-index: 10; width: 240px; max-height: 320px; overflow: auto; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 25px #0002; }
+.note-slash-menu { position: absolute; z-index: 10; width: 240px; max-height: 320px; overflow: auto; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 25px color-mix(in srgb, var(--accent) 3%, transparent); }
 .note-slash-menu button { display: block; width: 100%; text-align: start; background: transparent; border: 0; color: var(--ink); padding: 11px 14px; border-radius: 8px; }
 .note-slash-menu button:focus,.note-slash-menu button:hover { background: var(--accent-soft); }
 body:has(.note-workspace) #global-create { display: none; }

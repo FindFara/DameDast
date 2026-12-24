@@ -35,7 +35,7 @@
 .dashboard-visibility-switch input:checked + span { background: var(--accent); border-color: var(--accent); }
 .dashboard-visibility-switch input:checked + span::after { background: var(--surface); transform: translateX(14px); }
 [dir="rtl"] .dashboard-visibility-switch input:checked + span::after { transform: translateX(-14px); }
-.dashboard-layout-preview { position: sticky; top: 92px; border: 1px solid var(--border); border-radius: 20px; padding: 12px; background: var(--surface-soft); box-shadow: 0 8px 24px #00000008; }
+.dashboard-layout-preview { position: sticky; top: 92px; border: 1px solid var(--border); border-radius: 20px; padding: 12px; background: var(--surface-soft); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 3%, transparent); }
 .dashboard-layout-preview > header { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 4px 2px 14px; color: var(--muted); }
 .dashboard-layout-preview > header > span:last-child { margin-inline-start: auto; }
 .dashboard-preview-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }

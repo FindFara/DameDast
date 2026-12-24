@@ -161,15 +161,15 @@
 }
 .language-error,
 .language-correction del {
-  color: #b42335;
-  background: #b4233510;
-  text-decoration: underline wavy #b4233570;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  text-decoration: underline wavy var(--accent-ink);
   border-radius: 3px;
 }
 [data-theme="dark"] .language-error,
 [data-theme="dark"] .language-correction del {
-  color: #ff9ca9;
-  background: #ff9ca914;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
 }
 .language-word-card h2 {
   color: var(--accent);
@@ -305,8 +305,8 @@
 .language-month-calendar .unified-select-trigger { min-height:34px; font-size:14px; }
 .language-month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
 .language-month-day { min-width:0; min-height:36px; aspect-ratio:1.6; padding:4px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:14px; }
-.language-month-day.is-complete { background:#d8f0df; color:#17532f; border-color:#72ac86; }
-.language-month-day.is-missed { background:#fbe0e4; color:#92273b; border-color:#d9919e; }
+.language-month-day.is-complete { background:var(--surface-soft); color:var(--accent-ink); border-color:var(--border); }
+.language-month-day.is-missed { background:var(--surface-soft); color:var(--accent-ink); border-color:var(--border); }
 .language-month-day.is-pending { background:var(--surface-soft); color:var(--muted); }
 .language-month-day[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:2px; }
 .language-month-day[aria-current=date] { font-weight:700; }
@@ -334,7 +334,7 @@
 .lesson-reading-tools { position:sticky; top:-20px; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 0; background:var(--surface); border-bottom:1px solid var(--border); margin-bottom:16px; }
 .lesson-reading-tools button,.lesson-meaning-editor button { min-height:34px; padding:5px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:13px; }
 .lesson-reading-tools button:disabled { opacity:.4; }
-.lesson-reading-tools [data-lesson-tool=highlight] { background:#ffed86; color:#332b05; }
+.lesson-reading-tools [data-lesson-tool=highlight] { background:var(--accent-soft); color:var(--accent-ink); }
 .lesson-reading-tools [data-lesson-selection] { flex:1; min-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:13px; }
 .lesson-meaning-editor { margin-block:8px 18px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-soft); }
 .lesson-meaning-editor label { display:grid; gap:6px; font-size:14px; }
@@ -342,7 +342,7 @@
 .lesson-meaning-editor button { margin-top:8px; }
 .lesson-annotation-error { font-size:13px; color:var(--negative); }
 .lesson-annotation-error:empty { display:none; }
-.language-markdown mark[data-lesson-mark] { background:#ffeb75; color:#29250e; border-radius:3px; box-decoration-break:clone; -webkit-box-decoration-break:clone; cursor:pointer; padding:0 1px; }
+.language-markdown mark[data-lesson-mark] { background:var(--accent-soft); color:var(--accent-ink); border-radius:3px; box-decoration-break:clone; -webkit-box-decoration-break:clone; cursor:pointer; padding:0 1px; }
 .language-markdown mark[data-lesson-mark]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .language-dialog > form {
   display: flex;
@@ -571,27 +571,27 @@
   outline-offset: 2px;
 }
 .language-page .is-written {
-  background: #fff0b3;
-  border-color: #d6ad27;
-  color: #735600;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--accent-ink);
 }
 .language-page .is-reviewed {
-  background: #d5efde;
-  border-color: #67ab7b;
-  color: #205d35;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--accent-ink);
 }
 .language-day-status:is(.is-written, .is-reviewed) span {
   color: inherit;
 }
 [data-theme="dark"] .language-page .is-written {
-  background: #493c17;
-  border-color: #b49a41;
-  color: #f6d978;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--accent-ink);
 }
 [data-theme="dark"] .language-page .is-reviewed {
-  background: #1b3f2a;
-  border-color: #549a6b;
-  color: #a6e1b9;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--accent-ink);
 }
 
 .language-word-sections { display: grid; gap: 16px; margin-block: 18px; }

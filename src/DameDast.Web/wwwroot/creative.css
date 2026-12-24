@@ -4,10 +4,10 @@
   width: 100%;
   height: 100%;
   border-radius: 6px;
-  box-shadow: 0 8px 35px #0002;
+  box-shadow: 0 8px 35px color-mix(in srgb, var(--accent) 3%, transparent);
   touch-action: none;
   user-select: none;
-  background: #faf9f4;
+  background: var(--surface-raised);
   cursor: crosshair;
   direction: ltr;
 }
@@ -280,7 +280,7 @@
 }
 
 /* Asset overview: compact financial cards, charts and a row-based portfolio. */
-.assets-dashboard{max-width:1600px;margin-inline:auto;--portfolio-purple:#8b70f4}
+.assets-dashboard{max-width:1600px;margin-inline:auto;--portfolio-purple:var(--accent-ink)}
 .asset-dash-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-block:4px 20px}
 .asset-dash-toolbar .asset-collection-views{margin:0;width:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:3px}
 .asset-dash-toolbar .segment-control button{font-size:12px;padding:7px 13px;min-height:32px}
@@ -315,7 +315,7 @@
 .asset-donut-legend b{font-size:10px;font-weight:500}.asset-donut-legend small{grid-column:1/-1;color:var(--muted);font-size:9px;padding-inline-start:11px}
 .asset-periods{display:flex;border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
 .asset-periods button{min-height:26px;border-radius:7px;padding:4px 8px;background:transparent;font:inherit;font-size:10px;color:var(--muted)}
-.asset-periods button.active{background:#8b70f416;color:var(--portfolio-purple)}
+.asset-periods button.active{background:var(--accent-soft);color:var(--portfolio-purple)}
 .asset-trend-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-block:4px 12px}
 .asset-trend-controls>label{min-width:0;width:min(240px,60%)}
 .asset-trend-controls select,.asset-trend-controls .unified-select-trigger{min-height:32px;padding:5px 9px;font-size:11px;border-radius:9px}
@@ -327,18 +327,18 @@
 .asset-profit-summary{display:grid;gap:6px;padding-block-end:14px;border-block-end:1px solid var(--border);font-size:11px;color:var(--muted)}
 .asset-profit-summary>strong{font-size:23px;font-weight:600}.asset-profit-summary strong small{font-size:10px;font-weight:400}.asset-profit-summary>small{font-size:10px}
 .asset-progress-item{margin-block-start:16px}.asset-progress-item>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}.asset-progress-item b{font-weight:500;color:var(--portfolio-purple)}
-.asset-progress-track{height:9px;background:#8b70f41c;border-radius:20px;overflow:hidden;margin-block:7px}.asset-progress-track i{display:block;height:100%;background:var(--portfolio-purple);border-radius:20px}
+.asset-progress-track{height:9px;background:var(--accent-soft);border-radius:20px;overflow:hidden;margin-block:7px}.asset-progress-track i{display:block;height:100%;background:var(--portfolio-purple);border-radius:20px}
 .asset-progress-item>small{font-size:9px;color:var(--muted)}
 .asset-table-scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;max-width:100%}
 .asset-holdings-table{width:100%;min-width:850px;border-collapse:collapse;font-size:12px;text-align:center}
-.asset-holdings-table th{background:#8b70f40d;color:var(--muted);font-weight:500;font-size:10px;padding:10px 8px;text-align:center;white-space:nowrap}
+.asset-holdings-table th{background:var(--accent-soft);color:var(--muted);font-weight:500;font-size:10px;padding:10px 8px;text-align:center;white-space:nowrap}
 .asset-holdings-table th:first-child{border-start-start-radius:10px;border-end-start-radius:10px}.asset-holdings-table th:last-child{border-start-end-radius:10px;border-end-end-radius:10px}
 .asset-holdings-table td{border-block-end:1px solid var(--border);padding:8px;vertical-align:middle;white-space:nowrap;text-align:center}
 .asset-holdings-table tr:last-child td{border:0}.asset-holdings-table td>small{display:inline-flex;font-size:10px;margin-inline-start:6px;vertical-align:middle}.asset-holdings-table small{font-size:9px;font-weight:400;color:var(--muted)}
 .asset-row-name{display:flex;align-items:center;gap:9px;min-width:130px;max-width:220px}.asset-row-name>div{display:flex;flex-direction:column;align-items:start;gap:4px;min-width:0}.asset-row-name button{font:inherit;font-size:12px;padding:0;background:transparent;color:var(--ink);text-align:start;max-width:100%;white-space:normal}.asset-row-name strong{font-weight:500;white-space:normal}
-.asset-row-name small{font-size:9px;color:var(--muted)}.asset-row-symbol{display:grid;place-items:center;flex:none;min-width:28px;height:28px;border-radius:9px;background:#8b70f412;color:var(--portfolio-purple);font:10px Arial,sans-serif}.asset-row-symbol svg{width:15px;height:15px}
+.asset-row-name small{font-size:9px;color:var(--muted)}.asset-row-symbol{display:grid;place-items:center;flex:none;min-width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--portfolio-purple);font:10px Arial,sans-serif}.asset-row-symbol svg{width:15px;height:15px}
 .asset-row-total{font-weight:600}.asset-row-actions{display:flex;align-items:center;gap:3px}.asset-row-actions .icon-button{width:28px;height:28px;min-height:28px;padding:5px}.asset-row-actions svg{width:14px;height:14px}.asset-row-actions .text-button{font-size:10px;padding:3px}
-.asset-kind-badge{font-size:9px;color:var(--portfolio-purple);background:#8b70f410;border-radius:5px;padding:1px 5px}
+.asset-kind-badge{font-size:9px;color:var(--portfolio-purple);background:var(--accent-soft);border-radius:5px;padding:1px 5px}
 .asset-table-empty{white-space:normal!important;text-align:center;color:var(--muted);padding:32px!important;font-size:12px}
 @media(max-width:1199px){.asset-dash-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'trend trend' 'allocation sidebar' 'table table'}.asset-profit-summary{grid-template-columns:1fr auto}.asset-profit-summary>small{grid-column:1/-1}}
 @media(max-width:699px){.asset-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.asset-metric{padding:14px;gap:9px;border-radius:16px}.asset-metric>strong{font-size:19px}.asset-metric>div{font-size:11px}.asset-dash-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'trend' 'allocation' 'sidebar' 'table';gap:12px}.asset-dash-panel{padding:15px;border-radius:17px}.asset-dash-toolbar{flex-wrap:wrap;gap:12px}.asset-dash-toolbar .segment-control button{font-size:10px;padding:6px 10px}.asset-type-filter select,.asset-type-filter .unified-select-trigger{width:120px}.asset-donut-layout{grid-template-columns:minmax(110px,.8fr) 1fr}.asset-donut{width:150px;max-width:100%}.asset-donut-center strong{font-size:13px}.asset-periods button{font-size:9px;padding:4px 6px}.asset-panel-heading h2{font-size:13px}.asset-trend-controls strong{font-size:15px}.asset-value-chart svg{min-height:145px}.asset-profit-summary>strong{font-size:20px}}

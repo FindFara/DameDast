@@ -1,0 +1,156 @@
+/* Blue Glass is the only application palette. Layout files consume these tokens. */
+:root {
+  color-scheme: light;
+  --bg: #E8F4FF;
+  --bg-secondary: #DCECFF;
+  --surface-solid: #F4F9FF;
+  --surface: rgb(255 255 255 / .64);
+  --surface-raised: rgb(255 255 255 / .94);
+  --surface-soft: rgb(230 242 255 / .60);
+  --surface-nested: rgb(255 255 255 / .38);
+  --ink: #183653;
+  --muted: #526F8C;
+  --faint: #526F8C;
+  --accent: #367BDC;
+  --accent-ink: #245FB5;
+  --accent-hover: #245FC5;
+  --accent-soft: rgb(54 123 220 / .12);
+  --action: #245FC5;
+  --action-hover: #1D50AA;
+  --on-accent: #FFFFFF;
+  --on-accent-border: rgb(255 255 255 / .22);
+  --on-accent-glow: rgb(255 255 255 / .08);
+  --on-accent-glow-soft: rgb(255 255 255 / .06);
+  --accent-gradient: linear-gradient(135deg, #3275C8, #245FC5);
+  --border: rgb(77 129 186 / .20);
+  --glass-border: rgb(255 255 255 / .86);
+  --track: rgb(54 123 220 / .12);
+  --hover: rgb(54 123 220 / .08);
+  --selected: rgb(54 123 220 / .14);
+  --positive: #147663;
+  --negative: #AD345B;
+  --warning-bg: #FFF1CF;
+  --warning-ink: #79560D;
+  --warning-border: #D4AC55;
+  --chart-income: #3A83DF;
+  --chart-expense: #91CAEE;
+  --chart-1: #3A83DF;
+  --chart-2: #91CAEE;
+  --chart-3: #76C8C1;
+  --chart-4: #F1CB7D;
+  --chart-5: #9AAFE5;
+  --chart-6: #D793AF;
+  --shadow: 0 12px 36px rgb(47 98 158 / .12);
+  --shadow-raised: 0 24px 64px rgb(39 85 147 / .20);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / .45);
+  --overlay: rgb(12 35 64 / .38);
+  --background-image: radial-gradient(ellipse at 4% 0%, rgb(109 173 243 / .38), transparent 60%), radial-gradient(ellipse at 100% 0%, rgb(155 222 243 / .38), transparent 58%), linear-gradient(145deg, var(--bg-secondary), var(--bg) 55%, var(--bg-secondary));
+  --blur: 22px;
+  --radius-sm: 10px;
+  --radius: 22px;
+  --radius-lg: 30px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --font-body: Manrope, IRANSansX, Vazir, Arial, sans-serif;
+  --font-number: var(--font-body);
+  --text-sm: .8125rem;
+  --text-base: 1rem;
+  --text-title: clamp(1.25rem, 2vw, 1.8rem);
+  --line-height: 1.65;
+  --focus-ring: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
+  --disabled-opacity: .5;
+  --motion-fast: 160ms;
+}
+:root[data-palette="dark-glass"] {
+  color-scheme: dark;
+  --bg: #071523;
+  --bg-secondary: #0D2540;
+  --surface-solid: #10283F;
+  --surface: rgb(15 40 66 / .72);
+  --surface-raised: rgb(17 43 70 / .96);
+  --surface-soft: rgb(25 57 89 / .65);
+  --surface-nested: rgb(85 149 210 / .07);
+  --ink: #EDF6FF;
+  --muted: #A8C2DB;
+  --faint: #9AB6D1;
+  --accent: #60A5FA;
+  --accent-ink: #8DC0FF;
+  --accent-hover: #8DC0FF;
+  --accent-soft: rgb(96 165 250 / .15);
+  --action: #245FC5;
+  --border: rgb(124 183 239 / .20);
+  --glass-border: rgb(148 197 245 / .23);
+  --track: rgb(96 165 250 / .13);
+  --hover: rgb(96 165 250 / .12);
+  --selected: rgb(96 165 250 / .20);
+  --positive: #75D7BD;
+  --negative: #FF9FB7;
+  --warning-bg: #3C321F;
+  --warning-ink: #F4D68A;
+  --warning-border: #8A743D;
+  --chart-income: #60A5FA;
+  --chart-expense: #78B9DF;
+  --chart-1: #60A5FA;
+  --chart-2: #78B9DF;
+  --chart-3: #75D7BD;
+  --chart-4: #E8C77A;
+  --chart-5: #ACBCE9;
+  --chart-6: #E8A6BF;
+  --shadow: 0 12px 36px rgb(0 8 20 / .28);
+  --shadow-raised: 0 24px 64px rgb(0 6 18 / .5);
+  --shadow-inset: inset 0 1px 0 rgb(170 211 255 / .06);
+  --overlay: rgb(0 8 20 / .64);
+  --background-image: radial-gradient(ellipse at 5% 0%, rgb(28 89 147 / .35), transparent 60%), radial-gradient(ellipse at 100% 0%, rgb(30 100 151 / .24), transparent 58%), linear-gradient(145deg, var(--bg-secondary), var(--bg) 60%, var(--bg-secondary));
+}
+/* Compatibility names are semantic tokens, never separate module palettes. */
+:root {
+  --platform-background: var(--bg);
+  --platform-surface: var(--surface);
+  --platform-border: var(--border);
+  --platform-ink: var(--ink);
+  --platform-muted: var(--muted);
+  --platform-accent: var(--accent-ink);
+  --platform-radius: var(--radius);
+  --platform-space: clamp(12px, 2vw, 24px);
+  --glass-strong: var(--surface-raised);
+  --glass-nested: var(--surface-nested);
+  --glass-hover: var(--hover);
+  --glass-danger: var(--negative);
+  --glass-positive: var(--positive);
+  --glass-shadow: var(--shadow);
+  --glass-blur: var(--blur);
+  --theme-action: var(--action);
+  --theme-action-hover: var(--accent-hover);
+  --theme-on-accent: var(--on-accent);
+  --button-text: var(--on-accent);
+  --text: var(--ink);
+  --brand: var(--accent-ink);
+  --brand-hover: var(--accent-hover);
+  --brand-soft: var(--accent-soft);
+  --soft: var(--surface-soft);
+  --soft-blue: var(--accent-soft);
+  --card-shadow: var(--shadow);
+  --hero-glow: var(--accent-soft);
+  --header-bg: var(--surface);
+  --widget-brand-fill: var(--accent-soft);
+  --dock-accent: var(--accent-ink);
+  --dock-active: var(--selected);
+  --wb-panel: var(--surface-raised);
+  --wb-ink: var(--ink);
+  --wb-border: var(--border);
+}
+:root[data-transparency="reduced"] { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --surface-nested: var(--surface-soft); --blur: 0px; }
+@supports not (backdrop-filter: blur(1px)) {
+  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

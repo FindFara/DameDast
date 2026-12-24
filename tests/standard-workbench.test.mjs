@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultWorkbench,standardWorkbench,packStandardWidgets,validateWorkbench,standardSize,deviceWorkbench,overlaps,widgetCatalog,legacyStandardSize,resizeWorkbenchWidget,deskColors,shortcutColors} from '../src/DameDast.Web/wwwroot/workbench.js';
+import {defaultWorkbench,standardWorkbench,packStandardWidgets,validateWorkbench,standardSize,deviceWorkbench,overlaps,widgetCatalog,legacyStandardSize,resizeWorkbenchWidget,shortcutColors} from '../src/DameDast.Web/wwwroot/workbench.js';
 import {workbenchPage,widgetSettings,addWidgetFields} from '../src/DameDast.Web/wwwroot/workbench-ui.js';
 import {icon} from '../src/DameDast.Web/wwwroot/ui.js';
 const id=()=>crypto.randomUUID();
@@ -18,8 +18,8 @@ test('default search and independent icon shortcuts live in the board with no de
   const fields=widgetSettings(layout.widgets.find(w=>w.type==='pet'),context),add=addWidgetFields(icon);
   assert.doesNotMatch(add,/name="(?:size|width|height|x|y|title)"/);
   assert.doesNotMatch(fields,/name="(?:width|height|x|y|title|device-phone|device-tablet|device-desktop)"/);assert.doesNotMatch(html,/data-desk-resize/);
-  assert.match(fields,/name="backgroundArtwork"/);assert.equal((fields.match(/name="backgroundArtwork"/g)||[]).length,6);assert.doesNotMatch(fields,/type="color"|desk-custom-colors/);
-  assert.equal(deskColors.length,5);assert.ok(new Set(Object.values(shortcutColors)).size>4);
+  assert.doesNotMatch(fields,/name="backgroundArtwork"/);assert.doesNotMatch(fields,/type="color"|desk-custom-colors/);
+  assert.deepEqual([...new Set(Object.values(shortcutColors))],["var(--accent)"]);
 });
 test('legacy layouts are migrated without losing cards or metadata, including a full 72-card layout',()=>{
   const original={version:1,columns:12,rows:6,background:null,widgets:Array.from({length:72},(_,i)=>({id:id(),type:'notes',x:i%12,y:Math.floor(i/12),width:1,height:1,background:null,title:`Old ${i}`,referenceId:null}))};

@@ -209,10 +209,7 @@ try {
   }
   assert.equal(await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').count(),1);
   // Going to the same module's home keeps all module links available.
-  await Promise.all([
-   page.waitForEvent("domcontentloaded"),
-   page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click()
-  ]);
+  await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
   await page.locator('body[data-product="'+key+'"]').waitFor();
   await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').waitFor();
   await page.locator(".product-widget").first().waitFor();
@@ -346,7 +343,7 @@ try {
  await page.setViewportSize({width:1440,height:900});await geometry();
  // Verify both themes use the new neutral palette and rounded cards.
  for(const theme of ["light","dark"]) {
-  await page.locator("html").evaluate((el,value)=>el.dataset.theme=value,theme);
+  await page.locator("html").evaluate((el,value)=>{el.dataset.theme=value;el.dataset.palette=value+"-glass";},theme);
   assert.equal(await calendar.evaluate(el=>getComputedStyle(el).borderRadius),"24px");
   const shortcut=page.locator('.desk-service-grid a').first();
   await shortcut.evaluate(async el=>{
@@ -409,7 +406,7 @@ try {
  }
 
  await page.goto(root+"/dastpor");
- const financeDock=page.locator(".dastpor-dock");
+ const financeDock=page.locator(".dastpor-sidebar");
  const financeTiles=page.locator(".dastpor-shortcuts a");
  await financeTiles.first().waitFor();
  assert.equal(await financeDock.isVisible(),true);
@@ -418,17 +415,21 @@ try {
  assert.equal(await page.locator('a[href="#suggestions"]').count(),0);
  assert.equal(await financeTiles.locator('img[src^="/DastPor/icons/"]').count(),8);
  await page.waitForFunction(()=>[...document.querySelectorAll(".dastpor-shortcuts img")].every(img=>img.complete && img.naturalWidth>0));
- await financeDock.locator('[data-dastpor-toggle="quick"]').click();
+ await page.locator(".dastpor-heading [data-dastpor-create]").click();
+ await page.locator("#editor").waitFor();
+ await page.keyboard.press("Escape");
+ await page.evaluate(()=>document.querySelector("#dastpor-quick").showModal());
  const quick=page.locator("#dastpor-quick");
  await quick.waitFor();
- assert.equal(await quick.locator("[data-dastpor-create]").count(),6);
+ assert.equal(await quick.locator("[data-dastpor-create]").count(),7);
  await page.keyboard.press("Escape");
  await quick.waitFor({state:"hidden"});
  await financeDock.locator('a[href="#financeSettings"]').click();
- await page.locator(".dastpor-settings-menu").waitFor();
+ await page.locator(".dastpor-settings nav").waitFor();
  assert.equal(await financeDock.locator('a[href="#financeSettings"]').getAttribute("aria-current"),"page");
  await page.goto(root+"/dastpor#workspace");
- await financeTiles.first().waitFor();
+ await page.locator(".product-grid").waitFor();
+ assert.equal(await page.locator(".dastpor-dashboard").count(),0);
  await page.goto(root+"/dastpor#suggestions");
  await page.waitForURL(/#home$/);
  assert.equal(await financeTiles.count(),8);

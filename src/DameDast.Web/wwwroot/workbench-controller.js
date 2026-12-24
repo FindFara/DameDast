@@ -1,6 +1,6 @@
 import { showFeedback } from "./feedback.js";
 import { closeIcon } from "./ui-icons.js";
-import { workbenchRecord, changeWorkbenchAppearance, defaultWorkbench, standardWorkbench, standardSize, changeDeviceWorkbenchWidget, removeWorkbenchWidget, addWorkbenchWidget, validateWorkbench, deviceWorkbench, MAX_DESK_ROWS } from "./workbench.js";
+import { workbenchRecord, defaultWorkbench, standardWorkbench, standardSize, changeDeviceWorkbenchWidget, removeWorkbenchWidget, addWorkbenchWidget, validateWorkbench, deviceWorkbench, MAX_DESK_ROWS } from "./workbench.js";
 import { addWidgetFields, widgetSettings } from "./workbench-ui.js";
 import { t } from "./i18n.js";
 import { preferences, savePreferences } from "./preferences.js";
@@ -173,7 +173,6 @@ export class WorkbenchController {
           if(values.widgetType==="image"&&!imageData)throw Error("Choose a photo in card settings.");
           next=addWorkbenchWidget(next,{id:crypto.randomUUID(),type:values.widgetType,x:0,y:0,...standardSize(values.widgetType),background:null,backgroundArtwork:values.backgroundArtwork||null,title:null,referenceId:null,options:optionsFromForm(values.widgetType,values,{},imageData)});
         }else next.widgets=next.widgets.map(previous=>previous.id===id?{...previous,referenceId:values.referenceId||null,options:optionsFromForm(previous.type,values,previous.options||{},imageData)}:previous);
-        if (!remove && mode !== "add") next=changeWorkbenchAppearance(next,id,values.backgroundArtwork||null);
         // Appearance and content edits preserve saved dimensions and device positions.
         form.querySelectorAll("button").forEach(button=>button.disabled=true);await this.save(standardWorkbench(next),base);dialog.close();
       }catch(failure){showFeedback(t(failure.message), {type:"error"});form.querySelectorAll("button").forEach(button=>button.disabled=false);}

@@ -1,4 +1,4 @@
-import { isTheme, resolveTheme } from "./themes.js";
+import { resolveTheme } from "./themes.js";
 const readPreference = (name, fallback) => {
   try {
     return globalThis.localStorage?.getItem(name) || fallback;
@@ -9,9 +9,10 @@ const readPreference = (name, fallback) => {
 let language = readPreference("damdast-language", "fa");
 let digits = readPreference("damdast-digits", "auto");
 if(!["auto","fa","en"].includes(digits))digits="auto";
-let theme = readPreference("damdast-theme", "white-green");
+let theme = readPreference("damdast-theme", "light-glass");
 if (!["en", "fa"].includes(language)) language = "fa";
-theme = theme === "system" ? theme : resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
+theme = resolveTheme(theme).id;
+try { if (readPreference("damdast-theme", null) !== theme) globalThis.localStorage?.setItem("damdast-theme", theme); } catch {}
 
 export const getLanguage = () => language;
 export const getTheme = () => theme;
@@ -33,14 +34,13 @@ export function setLanguage(value) {
   applyPreferences();
 }
 export function setTheme(value) {
-  if (!isTheme(value)) return;
-  theme = value === "system" ? value : resolveTheme(value, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches).id;
+  theme = resolveTheme(value).id;
   try {
     globalThis.localStorage?.setItem("damdast-theme", theme);
   } catch {}
   applyPreferences();
 }
-const palette = () => resolveTheme(theme, !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches);
+const palette = () => resolveTheme(theme);
 export const effectiveTheme = () => palette().mode;
 export const themeBackground = () => palette().background;
 export function applyPreferences() {
@@ -64,9 +64,9 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
-  "Dark glass": "شیشه‌ای تیره",
-  "Light glass": "شیشه‌ای روشن",
-  "Follow device": "هماهنگ با دستگاه",
+  "Blue Glass Light": "شیشهٔ آبی روشن",
+  "Blue Glass Dark": "شیشهٔ آبی تیره",
+  "Choose Blue Glass Light or Dark, then save.": "شیشهٔ آبی روشن یا تیره را انتخاب و ذخیره کن.",
   "Reduce transparency": "کاهش شفافیت",
   "Banking shortcuts": "خدمات بانکی",
   "Games": "بازی",
@@ -96,15 +96,6 @@ const fa = {
   "Review budget": "بررسی بودجه",
   "Days of the week": "روزهای هفته",
   "Choose at least one weekday.": "حداقل یک روز هفته را انتخاب کن.",
-  "Dark & pastel green": "دارک سبز پاستیلی",
-  "Matte dark & blue": "دارک مات آبی",
-  "White & pastel yellow": "سفید زرد پاستیلی",
-  "Matte white & green": "سفید مات سبز",
-  "Choose a two-color theme, then save.": "تم دورنگ را انتخاب و ذخیره کن.",
-  "Matte dark blue": "دارک آبی مات",
-  "Gray & yellow": "خاکستری زرد",
-  "White & yellow": "سفید زرد",
-  "Choose an app palette, or follow your device.": "تم برنامه را انتخاب کن یا با دستگاه هماهنگ نگه دار.",
   "Learning hub": "آموزش",
   "Enter at least one title.": "حداقل یک عنوان بنویس.",
   "Enter up to 120 characters per title.": "هر عنوان حداکثر ۱۲۰ کاراکتر باشد.",
@@ -1230,7 +1221,6 @@ Object.assign(fa,{
   "Thursday and Friday": "پنجشنبه و جمعه",
   "Saturday and Sunday": "شنبه و یکشنبه",
   "Changes the app language and reading direction.": "زبان برنامه و جهت نمایش رابط را تغییر می‌دهد.",
-  "Choose light, dark, or follow your device.": "ظاهر روشن، تیره یا هماهنگ با دستگاه را انتخاب کن.",
   "Calendar views and repeating events can use Persian or Gregorian months.": "نمای تقویم و تکرار ماهانهٔ رویدادها می‌تواند شمسی یا میلادی باشد.",
   "Sets the first column in week and month views.": "ستون اولِ نمای هفتگی و ماهانه را مشخص می‌کند.",
   "Marks your non-working days without changing event dates.": "روزهای غیرکاری تو را رنگی می‌کند؛ تاریخ رویدادها تغییر نمی‌کند.",

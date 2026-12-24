@@ -38,7 +38,7 @@ public sealed class IntroductionTests
         Assert.Equal(new[] { "introduction", "introduction", "introduction" }, recorder.Pages);
         var appHtml = await (await client.GetAsync("/")).Content.ReadAsStringAsync();
         Assert.Contains("id=\"app-sidebar\"", appHtml);
-        foreach (var path in new[] { "/intro/introduction.css", "/intro/introduction.js", "/intro/theme-init.js" })
+        foreach (var path in new[] { "/intro/introduction.css", "/intro/introduction.js", "/appearance.js" })
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
     }
 

@@ -49,47 +49,6 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
   </nav>`;
 }
 
-export function enableRailTooltips(shell) {
-  const railItem = event => event.target.closest(".workspace-dashboard-nav .workspace-menu :is(a, button)");
-  let pressed, shown, holdTimer, hideTimer, startX, startY;
-  const hide = () => {
-    clearTimeout(hideTimer);
-    if (shown) delete shown.dataset.tipOpen;
-    shown = null;
-  };
-  const release = () => {
-    clearTimeout(holdTimer);
-    if (shown) hideTimer = setTimeout(hide, 1600);
-    pressed = null;
-  };
-  shell.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "touch") return;
-    release();
-    hide();
-    pressed = railItem(event);
-    if (!pressed) return;
-    startX = event.clientX;
-    startY = event.clientY;
-    holdTimer = setTimeout(() => {
-      shown = pressed;
-      shown.dataset.tipOpen = "";
-    }, 450);
-  });
-  shell.addEventListener("pointermove", event => {
-    if (pressed && Math.hypot(event.clientX - startX, event.clientY - startY) > 10) release();
-  });
-  shell.addEventListener("pointerup", release);
-  shell.addEventListener("pointercancel", release);
-  shell.addEventListener("contextmenu", event => {
-    if (pressed && pressed === railItem(event)) event.preventDefault();
-  });
-  shell.addEventListener("click", event => {
-    if (!shown || shown !== railItem(event) || event.detail === 0) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }, true);
-}
-
 export function switcherMarkup(menu, icon) {
   return `<details class="application-switcher">
     <summary class="platform-button">${icon("workbench")} ${bilingual("Workspaces", "فضاهای کار")}</summary>

@@ -1,27 +1,23 @@
 const root = document.documentElement;
-const themeButtons = [...document.querySelectorAll('button[data-intro-theme]')];
+const themeButtons = [...document.querySelectorAll('button[data-theme-choice]')];
 const themeToggle = document.querySelector('.theme-toggle');
-const colorScheme = matchMedia('(prefers-color-scheme: dark)');
-let explicitTheme = false;
-try { explicitTheme = ['light', 'dark'].includes(localStorage.getItem('damdast-intro-theme')); } catch { /* Optional preference. */ }
-
-function applyTheme(theme, persist = false) {
-    root.dataset.introTheme = theme;
-    themeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.introTheme === theme)));
-    const next = theme === 'dark' ? 'light' : 'dark';
-    themeToggle.setAttribute('aria-label', next === 'dark' ? 'فعال کردن تم تیره' : 'فعال کردن تم روشن');
-    themeToggle.querySelector('use').setAttribute('href', next === 'dark' ? '#i-moon' : '#i-sun');
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#020617' : '#f8fafc';
-    if (persist) {
-        explicitTheme = true;
-        try { localStorage.setItem('damdast-intro-theme', theme); } catch { /* Page remains usable without storage. */ }
-    }
+function applyTheme(value, persist = false) {
+    const theme = value === 'dark-glass' ? value : 'light-glass';
+    const dark = theme === 'dark-glass';
+    root.dataset.palette = theme;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    themeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+    themeToggle.setAttribute('aria-label', dark ? 'فعال کردن تم روشن' : 'فعال کردن تم تیره');
+    themeToggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#071523' : '#E8F4FF';
+    if (persist) { try { localStorage.setItem('damdast-theme', theme); } catch {} }
 }
-applyTheme(root.dataset.introTheme || (colorScheme.matches ? 'dark' : 'light'));
+applyTheme(root.dataset.palette);
 themeToggle.hidden = false;
-themeToggle.addEventListener('click', () => applyTheme(root.dataset.introTheme === 'dark' ? 'light' : 'dark', true));
-themeButtons.forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.introTheme, true)));
-colorScheme.addEventListener('change', event => { if (!explicitTheme) applyTheme(event.matches ? 'dark' : 'light'); });
+themeToggle.addEventListener('click', () => applyTheme(root.dataset.palette === 'dark-glass' ? 'light-glass' : 'dark-glass', true));
+themeButtons.forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true)));
+window.addEventListener('storage', event => { if (event.key === 'damdast-theme') applyTheme(event.newValue); });
 
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#site-navigation');

@@ -42,7 +42,7 @@ export function financeChart(key,c){
  const title=i=>esc(labels[i]+" · "+localizedNumber(values[i])+" "+t("toman"));
  let shapes;
  if(type==="pie"){
-  const colors=["#6574f7","#24b8a6","#efad45","#b77bea","#e77f99","#56a5da","#88b96a","#d28e62","#8791bc","#ce86c5","#739b9d","#aeac61"];
+  const colors=Array.from({length:12},(_,i)=>`var(--chart-${i%6+1})`);
   if(neg){
    shapes='<text x="320" y="115" text-anchor="middle" font-size="15" fill="var(--platform-muted)">'+esc(bilingual("Pie charts require non-negative values; choose another chart.","برای مقادیر منفی، نمودار دیگری انتخاب کن."))+'</text>';
   }else{
@@ -63,9 +63,9 @@ export function financeChart(key,c){
   }
  }else if(type==="horizontal"){
   const step=190/values.length,zero=neg?316:165,width=neg?252:430;
-  shapes=values.map((v,i)=>{const n=scale(v)*width;return `<g><title>${title(i)}</title><text x="8" y="${18+i*step+step*.5}" font-size="10" fill="currentColor">${esc(labels[i].slice(0,24))}</text><rect x="${Math.min(zero,zero+n)}" y="${14+i*step}" width="${Math.abs(n)}" height="${Math.max(2,step-5)}" rx="3" fill="${v<0n?"var(--glass-danger,#e96a80)":"currentColor"}"/></g>`;}).join("");
+  shapes=values.map((v,i)=>{const n=scale(v)*width;return `<g><title>${title(i)}</title><text x="8" y="${18+i*step+step*.5}" font-size="10" fill="currentColor">${esc(labels[i].slice(0,24))}</text><rect x="${Math.min(zero,zero+n)}" y="${14+i*step}" width="${Math.abs(n)}" height="${Math.max(2,step-5)}" rx="3" fill="${v<0n?"var(--negative)":"currentColor"}"/></g>`;}).join("");
  }else if(type==="bar"){
-  const w=Math.min(32,440/values.length);shapes=values.map((v,i)=>`<g><title>${title(i)}</title><rect x="${points[i][0]-w/2}" y="${Math.min(base,points[i][1])}" width="${w}" height="${Math.abs(base-points[i][1])}" rx="3" fill="${v<0n?"var(--glass-danger,#e96a80)":"currentColor"}"/></g>`).join("");
+  const w=Math.min(32,440/values.length);shapes=values.map((v,i)=>`<g><title>${title(i)}</title><rect x="${points[i][0]-w/2}" y="${Math.min(base,points[i][1])}" width="${w}" height="${Math.abs(base-points[i][1])}" rx="3" fill="${v<0n?"var(--negative)":"currentColor"}"/></g>`).join("");
  }else{
   const path=points.map(([x,y],i)=>(i?"L":"M")+x+" "+y).join(" ");
   shapes=(type==="area"?`<path d="M${points[0][0]} ${base} ${path.replace(/^M/,"L")} L${points.at(-1)[0]} ${base}Z" opacity=".18"/>`:"")+`<path d="${path}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>`+points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3"><title>${title(i)}</title></circle>`).join("");

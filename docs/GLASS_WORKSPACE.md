@@ -1,10 +1,10 @@
 # Glass workspace
 
-The modular workspace now uses the entire viewport beside a fixed right rail. Desktop geometry is a 64 px rail, 24 px right offset, 24 px clear gap, 24 px left margin and 32 px top spacing. At 1920 px, 1784 px is available for widgets. Below 1280 px the visual grid reflows to six columns; below 900 px it stacks and navigation moves to the bottom. Saved logical positions are preserved through responsive reflow.
+The modular workspace uses the viewport above a floating navigation dock. Saved logical positions survive responsive reflow. Existing grid sizing, collision detection, dragging and resizing remain authoritative.
 
 ## Appearance
 
-Dark Glass and Light Glass are available alongside the existing palettes. System is a persistent preference, resolves to the appropriate glass palette, and responds to device changes without rebuilding widget forms. The Reduce transparency setting persists separately. Unsupported blur and reduced-transparency media preferences use opaque surfaces. Existing palettes and preferences remain valid.
+Blue Glass Light and Blue Glass Dark are the only themes. A single stored preference applies across every module and public page. Unsupported preferences default to light. Reduced transparency and unsupported blur use opaque shared surfaces. See [the theme contract](THEMES.md).
 
 The reference-inspired backdrop is implemented with bundled CSS gradients; it requires no third-party images or services. Widget surfaces, forms, dialogs and text use matching light/dark tokens. The workspace omits promotional headers and redundant descriptions; short labels and important status/error information remain.
 
@@ -30,4 +30,4 @@ DAMEDAST_UI_URL=http://127.0.0.1:5000 npm run test:glass
 DAMEDAST_UI_URL=http://127.0.0.1:5000 npm run test:platform
 ```
 
-The CI workspace browser job starts PostgreSQL and the ASP.NET application, installs Chromium, and executes the suites. The glass suite checks 1920, 1440, 1024 and 390 px layouts, both glass themes, system theme changes without draft loss, bookmark validation/persistence, note privacy/save and saved widget geometry.
+The CI workspace browser job starts PostgreSQL and the ASP.NET application, installs Chromium, and executes the suites. The glass suite checks 1920, 1440, 1024 and 390 px layouts, both Blue Glass themes, preference changes without draft loss, bookmark validation/persistence, note privacy/save and saved widget geometry.

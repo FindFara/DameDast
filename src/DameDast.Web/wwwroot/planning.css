@@ -29,12 +29,12 @@
 .range-date-field button[aria-expanded=true] { border-color:var(--accent); outline:2px solid var(--accent-soft); }
 .payment-filter-actions { display:flex; gap:8px; margin-block-start:10px; }
 .payment-filter-actions button { min-height:32px; padding:5px 11px; font-size:11px; border-radius:8px; }
-[data-payment-filter-error] { color:var(--negative,#c14f65); font-size:12px; margin-block:10px 0; }
+[data-payment-filter-error] { color:var(--negative,var(--accent-ink)); font-size:12px; margin-block:10px 0; }
 [data-payment-filter-error]:empty { display:none; }
 .payment-pagination { display:flex; justify-content:center; align-items:center; gap:16px; margin-block:14px; font-size:12px; }
 .payment-pagination button { padding:7px 13px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
 .payment-pagination button:disabled { opacity:.45; cursor:default; }
-.payment-date-calendar { position:fixed; z-index:1500; max-height:calc(100dvh - 24px); overflow:auto; padding:12px; border:1px solid var(--border); border-radius:17px; background:var(--surface-raised); color:var(--ink); box-shadow:0 15px 32px #18294130; }
+.payment-date-calendar { position:fixed; z-index:1500; max-height:calc(100dvh - 24px); overflow:auto; padding:12px; border:1px solid var(--border); border-radius:17px; background:var(--surface-raised); color:var(--ink); box-shadow:0 15px 32px color-mix(in srgb, var(--accent) 4%, transparent); }
 .payment-date-calendar[hidden] { display:none; }
 .payment-date-calendar header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px; }
 .payment-date-calendar button { border:0; color:inherit; background:transparent; font:inherit; cursor:pointer; }
@@ -46,10 +46,10 @@
 .range-weekdays { margin-block-end:7px; color:var(--muted); font-size:11px; }
 .range-calendar-grid button { display:grid; place-items:center; min-width:0; height:35px; padding:0; border-radius:11px; font-size:12px; }
 .range-calendar-grid .adjacent { color:var(--muted); opacity:.45; }
-.range-calendar-grid [aria-current=date] { font-weight:700; color:#7362ed; }
-.range-calendar-grid [aria-pressed=true] { outline:1px solid #7362ed; outline-offset:-1px; color:#5e4bdf; background:#7362ed0c; opacity:1; }
-.range-calendar-grid button:hover:not(:disabled) { background:#7362ed12; }
-.payment-date-calendar button:focus-visible,.range-month-caption select:focus-visible { outline:2px solid #7362ed; outline-offset:1px; }
+.range-calendar-grid [aria-current=date] { font-weight:700; color:var(--accent-ink); }
+.range-calendar-grid [aria-pressed=true] { outline:1px solid var(--border); outline-offset:-1px; color:var(--accent-ink); background:var(--accent-soft); opacity:1; }
+.range-calendar-grid button:hover:not(:disabled) { background:var(--accent-soft); }
+.payment-date-calendar button:focus-visible,.range-month-caption select:focus-visible { outline:2px solid var(--border); outline-offset:1px; }
 .payment-date-calendar footer { display:flex; justify-content:space-between; gap:8px; border-block-start:1px solid var(--border); padding-block-start:8px; margin-block-start:9px; font-size:11px; color:var(--muted); }
 @media(max-width:599px) { .payment-filter-toolbar { gap:8px; }.payment-filter-toolbar .finance-type-filter { gap:5px; }.payment-filter-toolbar .finance-type-filter select,.payment-filter-toolbar .unified-select-trigger { width:125px; }.payment-filter-sections fieldset { flex-basis:100%; }.payment-pagination { gap:9px; } }
 
@@ -59,7 +59,7 @@
 /* Standing category limits and the selected month's consumption. */
 .budget-summary-card { padding:24px; text-align:center; border-radius:28px; background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface)); }
 .budget-gauge { position:relative; width:260px; height:132px; margin:4px auto 16px; overflow:hidden; }
-.budget-gauge-arc { position:absolute; inset:0; width:260px; height:260px; border-radius:50%; background:conic-gradient(from 270deg,#69be9c 0deg,#a8b785 90deg,#d9a176 145deg,#d57b80 180deg,transparent 180deg); mask:radial-gradient(circle,transparent 60%,#000 61% 68%,transparent 69%); }
+.budget-gauge-arc { position:absolute; inset:0; width:260px; height:260px; border-radius:50%; background:conic-gradient(from 270deg,var(--accent-soft) 0deg,var(--accent-soft) 90deg,var(--accent-soft) 145deg,var(--accent-soft) 180deg,transparent 180deg); mask:radial-gradient(circle,transparent 60%,var(--ink) 61% 68%,transparent 69%); }
 .budget-gauge-needle { position:absolute; left:calc(50% - 2px); bottom:0; width:4px; height:100px; background:var(--accent); border-radius:4px; transform-origin:50% 100%; }
 .budget-gauge-needle i { position:absolute; left:-6px; bottom:-6px; width:16px; height:16px; border:4px solid var(--accent); border-radius:50%; background:var(--surface); }
 .budget-consumption-percent { display:block; font-size:38px; line-height:1.3; color:var(--accent); }
@@ -68,7 +68,7 @@
 .budget-spent small { font-size:11px; color:var(--muted); }
 .budget-summary-amounts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-block:22px 12px; }
 .budget-summary-amounts > div { padding:14px; border-radius:18px; background:color-mix(in srgb,var(--accent) 12%,var(--surface)); min-width:0; }
-.budget-summary-amounts > div:first-child { background:color-mix(in srgb,#6ca7ce 15%,var(--surface)); }
+.budget-summary-amounts > div:first-child { background:color-mix(in srgb,var(--accent-soft) 15%,var(--surface)); }
 .budget-summary-amounts span { display:block; color:var(--muted); font-size:12px; margin-bottom:8px; }
 .budget-summary-amounts strong { display:block; font-size:clamp(13px,3vw,23px); overflow-wrap:anywhere; }
 .budget-summary-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }

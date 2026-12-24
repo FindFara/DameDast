@@ -8,7 +8,7 @@ import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
-import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover, moduleHomeHref } from "./application-switcher.js";
+import { openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover, moduleHomeHref } from "./application-switcher.js";
 import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
@@ -94,7 +94,6 @@ export class ProductPlatform {
     window.visualViewport?.addEventListener("resize", syncViewport, { passive: true });
     window.visualViewport?.addEventListener("scroll", syncViewport, { passive: true });
     window.addEventListener("resize", syncViewport, { passive: true });
-    enableRailTooltips(this.shell);
     this.shell.addEventListener("pointerdown",event=>{
       this.profileWasOpen=!!event.target.closest('[data-platform="profile"]') && !!document.querySelector("#workspace-account-menu:popover-open");
     });
@@ -192,8 +191,9 @@ export class ProductPlatform {
   renderHeader(page, sections) {
     if (!this.current) return;
     const { definition } = this.current;
+    if (definition.key !== "dastpor" || page !== "moduleHome") this.dastpor.deactivate();
     const isModule = definition.key !== "damedast";
-    if (definition.key === "dastpor" && this.current.enabled) {
+    if (definition.key === "dastpor" && this.current.enabled && page !== "workspace") {
       this.renderFinanceHeader(page);
       return;
     }
@@ -240,6 +240,7 @@ export class ProductPlatform {
     if (accountMenu?.matches(":popover-open")) accountMenu.hidePopover();
     this.shell.hidden = false;
     this.shell.innerHTML = this.dastpor.navigation(page);
+    bindAccountAvatars(this.shell);
     document.querySelector("#navigation").replaceChildren();
     document.querySelector("#mobile-navigation").replaceChildren();
   }

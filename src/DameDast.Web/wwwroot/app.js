@@ -59,7 +59,7 @@ import {
 } from "./backup.js";
 import { WorkbenchController } from "./workbench-controller.js";
 import { CreateMenuController, createLauncher } from "./create-menu.js";
-import { WORKBENCH_ID, validateWorkbench, shortcutColors } from "./workbench.js";
+import { WORKBENCH_ID, validateWorkbench } from "./workbench.js";
 import { validateDrawing } from "./drawing.js";
 import {
   assetEntries,
@@ -79,7 +79,7 @@ import {
 } from "./number-inputs.js";
 import { fromJalali, validIso } from "./calendar.js";
 import { instruments as marketInstruments } from "./market-catalog.js";
-import { navigationGroups, navigationColor, plannerPages, resolveLearningRoute, resolveFinanceRoute } from "./navigation.js";
+import { navigationGroups, plannerPages, resolveLearningRoute, resolveFinanceRoute } from "./navigation.js";
 import {
   organizerReport,
   notificationKey,
@@ -585,11 +585,11 @@ function renderChrome() {
   $("#navigation").setAttribute("aria-label", t("Menu"));
   const activePage = page === "organizer" ? "notes" : page;
   const navLink = (key, pinnable = false) =>
-    `<div class="nav-link-row" style="--nav-color:${navigationColor(key) || shortcutColors[key] || "#687f91"}"><a href="#${key}" class="nav-item ${activePage === key ? "active" : ""}" ${activePage === key ? 'aria-current="page"' : ""}>${icon(key)}<span>${t(sections[key][0])}</span>${key === "transactions" ? `<span class="nav-count">${money(ofKind("transaction").length)}</span>` : ""}</a>${pinnable ? `<button type="button" class="nav-pin ${navPins.includes(key) ? "is-pinned" : ""}" data-action="nav-pin" data-page="${key}" aria-pressed="${navPins.includes(key)}" aria-label="${t(navPins.includes(key) ? "Unpin menu" : "Pin menu")} · ${t(sections[key][0])}">${icon("pin")}</button>` : ""}</div>`;
+    `<div class="nav-link-row"><a href="#${key}" class="nav-item ${activePage === key ? "active" : ""}" ${activePage === key ? 'aria-current="page"' : ""}>${icon(key)}<span>${t(sections[key][0])}</span>${key === "transactions" ? `<span class="nav-count">${money(ofKind("transaction").length)}</span>` : ""}</a>${pinnable ? `<button type="button" class="nav-pin ${navPins.includes(key) ? "is-pinned" : ""}" data-action="nav-pin" data-page="${key}" aria-pressed="${navPins.includes(key)}" aria-label="${t(navPins.includes(key) ? "Unpin menu" : "Pin menu")} · ${t(sections[key][0])}">${icon("pin")}</button>` : ""}</div>`;
   $("#navigation").innerHTML =
     (navPins.length ? `<section class="nav-pins" aria-label="${t("Pinned menus")}"><header><strong>${t("Pinned menus")}</strong><small>${localizedNumber(navPins.length)}</small></header>${navPins.map(key => navLink(key)).join("")}</section>` : "") +
     navLink("overview") + navLink("workbench") +
-    navigationGroups.map(group => `<details class="nav-group" data-nav-group="${group.id}" style="--nav-color:${group.color}" ${navGroupsOpen[group.id] ? "open" : ""}><summary class="${group.items.includes(activePage) ? "has-active" : ""}"><span>${t(group.label)}</span>${chevronIcon}</summary><div class="nav-group-items">${group.items.map(key => navLink(key, true)).join("")}</div></details>`).join("") +
+    navigationGroups.map(group => `<details class="nav-group" data-nav-group="${group.id}" ${navGroupsOpen[group.id] ? "open" : ""}><summary class="${group.items.includes(activePage) ? "has-active" : ""}"><span>${t(group.label)}</span>${chevronIcon}</summary><div class="nav-group-items">${group.items.map(key => navLink(key, true)).join("")}</div></details>`).join("") +
     `<div class="nav-footer-links">${navLink("reports")}${navLink("settings")}<div class="nav-link-row"><a class="nav-item" href="/intro">${icon("overview")}<span>${t("About DameDast")}</span></a></div></div>`;
   $("#mobile-navigation").innerHTML = [
     "overview",
@@ -671,7 +671,7 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = application.enabled && ((isFinance && ["", "home", "workspace", "overview"].includes(rawPage)) ||
+  page = application.enabled && ((isFinance && ["", "home", "overview"].includes(rawPage)) ||
     (application.definition.key !== "damedast" && rawPage === "home")) ? "moduleHome"
     : application && (!application.enabled || !rawPage) ? "workspace"
     : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) && hash !== "moduleHome" ? hash : application ? "workspace" : "overview";
@@ -3034,9 +3034,6 @@ window.addEventListener("offline", () => {
   updateStatus();
   if (marketData) marketData = { ...marketData, stale: true };
   renderIfMarketVisible();
-});
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (getTheme() === "system") applyPreferences();
 });
 window.addEventListener("storage", (event) => {
   if (event.key === "damdast-language") {

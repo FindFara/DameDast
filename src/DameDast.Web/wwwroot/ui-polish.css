@@ -1,26 +1,5 @@
 /* Quiet surfaces shared by the app and its embedded canvas. */
-:root {
-  --bg: #e8ede8;
-  --surface: #f0f2ec;
-  --surface-raised: #f4f5ef;
-  --surface-soft: #e7ece4;
-  --border: #d5ded4;
-  --track: #dfe7dc;
-  --accent-soft: #dfeade;
-}
-:root[data-theme="dark"] {
-  --bg: #1b2426;
-  --surface: #252f30;
-  --surface-raised: #2c3737;
-  --surface-soft: #293636;
-  --ink: #d9e2d9;
-  --muted: #a8b8af;
-  --border: #3b4945;
-  --accent: #92bca6;
-  --accent-hover: #a6cab6;
-  --accent-soft: #30443b;
-  --track: #364740;
-}
+
 .amounts-toggle { flex-shrink: 0; }
 .amounts-toggle[aria-pressed="false"] { color: var(--muted); }
 .amounts-toggle svg { width: 22px; height: 22px; }
@@ -35,7 +14,7 @@
   transition: transform .18s ease;
 }
 [data-create-toggle][aria-expanded="true"] .create-plus { transform: rotate(45deg); }
-.create-launcher-floating > button { box-shadow: 0 5px 18px #203a2b25; }
+.create-launcher-floating > button { box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 3%, transparent); }
 @keyframes create-radial-open {
   from { opacity: 0; transform: translate(-50%, -50%) translate(var(--radial-x), var(--radial-y)) scale(.9); }
   to { opacity: 1; transform: translate(-50%, -50%) translate(var(--radial-x), var(--radial-y)) scale(1); }
@@ -183,17 +162,10 @@ html[dir="rtl"] .solar-month select {
 .excalidraw .default-sidebar-trigger,
 .excalidraw .library-menu-browse-button { display: none !important; }
 .wb-app {
-  --wb-panel: #f0f2ec;
-  --wb-ink: #344238;
-  --wb-border: #d5ded4;
-  background: #e8ede8;
+
+  background: var(--surface-soft);
 }
-.wb-app[data-theme="dark"] {
-  --wb-panel: #252f30;
-  --wb-ink: #d9e2d9;
-  --wb-border: #3b4945;
-  background: #1b2426;
-}
+
 @media (max-width: 600px) {
   #editor, #calendar-dialog { padding: 20px 16px; scrollbar-gutter: auto; }
   #editor .field-grid,

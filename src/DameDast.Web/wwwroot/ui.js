@@ -16,7 +16,6 @@ import {settingsPage} from "./settings-ui.js";
 import {plannerPage} from "./planner-ui.js";
 import { workbenchPage } from "./workbench-ui.js";
 import { assetEditorFields } from "./assets-ui.js";
-import { navigationGroups } from "./navigation.js";
 import { instruments } from "./market-catalog.js";
 import {
   organizerPage,
@@ -143,6 +142,9 @@ export const sections = {
   ],
 };
 const extraIcons = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   signIn: '<path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/>',
   signOut: '<path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/>',
   category: '<path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="7.5" r="1"/>',

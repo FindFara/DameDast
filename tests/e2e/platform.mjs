@@ -131,7 +131,7 @@ try {
 
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     await page.setViewportSize({ width, height });
-    for (const [theme, palette] of [["dark", "dark-green"], ["light", "white-green"]]) {
+    for (const [theme, palette] of [["dark", "dark-glass"], ["light", "light-glass"]]) {
       await page.evaluate(palette => localStorage.setItem("damdast-theme", palette), palette);
       for (const [path, key] of products) {
         await page.goto(root + path);

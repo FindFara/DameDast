@@ -23,12 +23,12 @@ test('new installations default to Persian before first paint; saved English and
   const appearance=await readFile(new URL('../src/DameDast.Web/wwwroot/appearance.js',import.meta.url),'utf8');
   for(const [saved,expected] of [[null,'fa'],['en','en'],['fa','fa']]){
     values.delete('damdast-language');if(saved)values.set('damdast-language',saved);
-    values.set('damdast-theme','dark-blue');
+    values.set('damdast-theme','dark-glass');
     const before=new Map(values), {document}=parseHTML('<html><head></head><body></body></html>');
     runInNewContext(appearance,{URLSearchParams,localStorage:storage,document,location:{search:''},matchMedia:()=>({matches:false})});
     const locale=await import(`../src/DameDast.Web/wwwroot/i18n.js?initial=${saved}`);
     assert.equal(document.documentElement.lang,expected);assert.equal(locale.getLanguage(),expected);
-    assert.equal(document.documentElement.dataset.palette,'dark-blue');assert.deepEqual(values,before);
+    assert.equal(document.documentElement.dataset.palette,'dark-glass');assert.deepEqual(values,before);
   }
 });
 
@@ -41,13 +41,13 @@ test('saving one setting preserves dashboard customization and saved workbench t
   const customized=changeWorkbenchAppearance(positioned,desk.widgets[0].id,'gray');
   const state={snapshot:{revision:2,records:[{id:crypto.randomUUID(),kind:'workbench',version:2,data:customized}]},pending:[]};
   await saveSpace('guest',state);
-  values.set('damdast-language','en');values.set('damdast-theme','dark-blue');
+  values.set('damdast-language','en');values.set('damdast-theme','dark-glass');
   savePreferences({weekend:'thursday-friday'});
   assert.deepEqual(preferences().dashboardLayout,saved.dashboardLayout);
   assert.equal(preferences().calendar,'gregory');assert.equal(preferences().workbenchEditing,true);
   assert.deepEqual(preferences().notificationKinds,['reminders']);
   assert.deepEqual(await loadSpace('guest'),state);
-  assert.equal(values.get('damdast-language'),'en');assert.equal(values.get('damdast-theme'),'dark-blue');
+  assert.equal(values.get('damdast-language'),'en');assert.equal(values.get('damdast-theme'),'dark-glass');
 });
 
 test('a single obsolete preference falls back independently without resetting other choices',context=>{

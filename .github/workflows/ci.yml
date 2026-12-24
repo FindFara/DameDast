@@ -102,6 +102,7 @@ jobs:
         run: |
           status=0
           node tests/e2e/fixed-workspace.mjs || status=1
+          node tests/e2e/blue-glass.mjs || status=1
           exit "$status"
 
   dependency-audit:

@@ -1,3 +1,4 @@
+import { toggleTheme } from "./theme.js";
 import {PROVIDERS,BUNDLE,mergeSnapshot,scopeKey,normalizeBundle} from './shared/portfolio.js';
 import {parseDelimited,suggestMapping,suggestMoneyUnit,mapTable} from './shared/extract.js';
 import {renderPortfolio,escape} from './shared/view.js';
@@ -50,10 +51,9 @@ $('#connect').onclick=async()=>{
   }catch(e){error(e);}
 };
 $('#open-app').onclick=async()=>{const {target}=await read(['target']);if(!target){error(Error('اول نشانی برنامه را ثبت و اتصال را تأیید کن.'));return;}if(native)await chrome.tabs.create({url:target+'/#connected'});else location.href=target+'/#connected';};
-$('#theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';};
+$('#theme').onclick=toggleTheme;
 async function boot(){
   const saved=await read(['snapshots','target']);snapshots=(saved.snapshots||[]).flatMap(s=>{try{return normalizeBundle(s);}catch{return [];}});$('#target').value=saved.target||'https://damdast-live-preview-fara.sahar-tarkha-0855.chatgpt.site/';
-  document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   if(!native)$('#preview-notice').hidden=false;render();if(location.hash==='#review')await openReview();if(location.hash==='#setup'){$('#target').closest('.setup').scrollIntoView({block:'center'});$('#target').focus();}
 }
 void boot().catch(error);

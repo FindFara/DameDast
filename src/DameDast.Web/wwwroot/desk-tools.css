@@ -22,7 +22,7 @@
 .desk-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 12px; }
 .desk-calendar-grid > * { display: grid; place-items: center; min-height: 26px; border-radius: 7px; }
 .desk-calendar-weekday { color: var(--muted); font-size: 11px; }
-.desk-calendar-grid .is-today { background: var(--accent); color: var(--surface); font-weight: 700; }
+.desk-calendar-grid .is-today { background:var(--action); color: var(--on-accent); font-weight: 700; }
 .desk-calculator { display: grid; gap: 5px; }
 .desk-calculator > input { height: 36px; min-height: 36px; }
 .desk-calculator > input, .desk-key-generator input, .desk-key-generator select { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; padding: 7px; }

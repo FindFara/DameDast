@@ -168,7 +168,7 @@ export class Routines {
     const trend = this.view === "history" && history.some(entry => entry.value !== null && entry.value !== undefined) ?
       `<div class="routine-trend" role="img" aria-label="${bilingual("Recorded values over time", "روند مقادیر ثبت‌شده")}">${history.map(entry =>
         `<i style="--routine-height:${Math.round((entry.value || 0) * 100 / peak)}%" title="${formatDate(entry.date)} · ${entry.value ?? "—"}"></i>`).join("")}</div>` : "";
-    return `<article class="platform-card routine-card" style="--routine-color:${esc(s.color || "#087d77")}">
+    return `<article class="platform-card routine-card" style="--routine-color:${esc(s.color || "var(--accent)")}">
         <header><span aria-hidden="true">${esc(s.icon || "✓")}</span><div><h3 dir="auto">${esc(s.title)}</h3>
           ${s.category ? `<small dir="auto">${esc(s.category)}</small>` : ""}</div></header>
         ${s.description ? `<p dir="auto">${esc(s.description)}</p>` : ""}
@@ -228,7 +228,7 @@ export class Routines {
 
   editor(existing, preset = {}) {
     const s = existing?.settings || { startDate: this.day, trackingType: "Boolean", frequency: "Daily",
-      interval: 2, weeklyTarget: 3, weekdays: [], color: "#087d77", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tehran", ...preset };
+      interval: 2, weeklyTarget: 3, weekdays: [], color: "#367BDC", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tehran", ...preset };
     const input = (key, en, fa, attributes = "") =>
       `<label>${bilingual(en, fa)}<input name="${key}" value="${esc(s[key] ?? "")}" ${attributes}></label>`;
     const select = (name, label, options) => `<label>${label}<select name="${name}">${Object.entries(options).map(([value, labels]) =>

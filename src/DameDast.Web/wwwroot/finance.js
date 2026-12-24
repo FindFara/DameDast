@@ -23,14 +23,7 @@ export const categories = [
   "Other income",
   "Other",
 ];
-export const palette = [
-  "#367c61",
-  "#8fa684",
-  "#b2bfa1",
-  "#d1d6bb",
-  "#dfd9c3",
-  "#b2c9c5",
-];
+export const palette = Array.from({ length: 6 }, (_, i) => `var(--chart-${i + 1})`);
 export const categoryIcon = {
   "Food & drinks": "♧",
   Shopping: "♙",
