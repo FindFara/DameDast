@@ -6,6 +6,8 @@ import { accountAvatarMarkup, bindAccountAvatars } from "../../profile-menu.js";
 import { bilingual, productDescription, productName } from "./text.js";
 
 const deskKey = "damedast";
+export const moduleHomeHref = definition => definition.route + (definition.key === deskKey || definition.key === "dastpor" ? "" : "#home");
+const widgetWorkspaceHref = definition => definition.route + (definition.key === deskKey ? "" : "#workspace");
 const railPaths = {"workbench":"<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"2\"/><rect x=\"14\" y=\"11\" width=\"7\" height=\"10\" rx=\"2.5\"/><rect x=\"3\" y=\"14\" width=\"8\" height=\"7\" rx=\"2.5\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/><circle cx=\"12\" cy=\"12\" r=\"10\" opacity=\".12\" fill=\"currentColor\" stroke=\"none\"/>","edit":"<path d=\"m6 15 9-9 3 3-9 9-4 1z\"/><path d=\"m14 7 3 3M5 21h14\"/>","settings":"<path d=\"m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z\" fill=\"currentColor\" opacity=\".12\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1v3m0 16v3M1 12h3m16 0h3\"/>","sync":"<path d=\"M6 17a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5 5 0 0 1 1 10\"/><path d=\"m8 13 3 3 5-6\" stroke-width=\"2.4\"/>","profile":"<circle cx=\"12\" cy=\"8\" r=\"4\" fill=\"currentColor\" opacity=\".18\" stroke=\"none\"/><circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21c0-5 3-8 8-8s8 3 8 8\"/>"};
 Object.assign(railPaths,{
  "home":'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -23,7 +25,7 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
   const renderLink = ({ definition }) => {
     const active = page === "workspace" && definition.key === current;
     const label = definition.key === deskKey ? bilingual("Default", "پیش‌فرض") : productName(definition);
-    return `<a href="${definition.route}${definition.key === "dastpor" ? "#workspace" : ""}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
+    return `<a href="${widgetWorkspaceHref(definition)}" data-workspace-product="${definition.key}" ${active ? 'aria-current="page"' : ""}>
       ${icon(definition.key === deskKey ? "workbench" : definition.icon)}<span>${esc(label)}</span></a>`;
   };
   return `<nav class="workspace-menu" aria-label="${bilingual("Workspaces", "فضاهای کار")}">
@@ -36,7 +38,7 @@ export function workspaceMenu(applications, selected, current, page, icon, avata
     </div>
     ${avatar && current !== deskKey ? (() => {
       const definition = applications.find(app => app.definition.key === current)?.definition;
-      return definition?.pages[0] ? `<a href="${definition.route}#${definition.pages[0]}">${icon("arrow")}<span>${bilingual("Open product", "باز کردن محصول")}</span></a>` : "";
+      return definition?.pages[0] ? `<a href="${moduleHomeHref(definition)}">${icon("arrow")}<span>${bilingual("Open product", "باز کردن محصول")}</span></a>` : "";
     })() : ""}
     </div><div class="workspace-menu-utilities">
       ${avatar ? `<button type="button" class="workspace-menu-action" data-platform="edit-layout">${icon("edit")}<span>${bilingual("Edit layout", "ویرایش چیدمان")}</span></button>` : ""}
@@ -100,7 +102,7 @@ export function openApplications(dialog,applications,selected,icon,change,option
  if(!anchor)return;
  const modules=applications.filter(({definition})=>definition.key!==deskKey);
  const markup=`<div class="workspace-mini-modules" aria-label="${bilingual("Modules","ماژول‌ها")}">${modules.map(({definition})=>`
-  <a href="${esc(definition.route)}" data-module-open="${esc(definition.key)}" ${options.current===definition.key ? 'aria-current="page"' : ""}>${icon(definition.icon)}<span><strong>${esc(productName(definition))}</strong><small>${esc(productDescription(definition))}</small></span></a>`).join("")}</div>
+  <a href="${esc(moduleHomeHref(definition))}" data-module-open="${esc(definition.key)}" ${options.current===definition.key ? 'aria-current="page"' : ""}>${icon(definition.icon)}<span><strong>${esc(productName(definition))}</strong><small>${esc(productDescription(definition))}</small></span></a>`).join("")}</div>
   <div class="workspace-mini-actions">${options.settings ? `<button type="button" data-module-account>${railIcon("profile",icon)}${bilingual("Account and settings","حساب و تنظیمات")}</button>` : ""}${options.sync ? `<button type="button" data-module-sync>${railIcon("sync",icon)}${t("Sync")}</button>` : ""}<span role="status" data-module-status></span></div>`;
  const panel=openAnchoredPopover(anchor,markup,async(event,node,close)=>{
   if(event.target.closest("a"))close();
@@ -113,14 +115,15 @@ export function openApplications(dialog,applications,selected,icon,change,option
 export function workspaceDock(applications,current,icon,session={}) {
  const mark=key=>railIcon(key,icon);
  const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
- const link=(definition,key,label)=>`<a href="${esc(definition.route)}" data-workspace-product="${esc(definition.key)}" ${definition.key===current ? 'aria-current="page"' : ""}>${mark(key)}<span>${esc(label)}</span></a>`;
+ const link=(definition,key,label)=>`<a href="${esc(widgetWorkspaceHref(definition))}" data-workspace-product="${esc(definition.key)}" ${definition.key !== deskKey ? `title="${esc(bilingual("Widget workspace: ", "میز کار ویجت‌های ") + productName(definition))}"` : ""} ${definition.key===current ? 'aria-current="page"' : ""}>${mark(key)}<span>${esc(label)}</span></a>`;
  return `<nav class="workspace-dock" aria-label="${bilingual("Workspace navigation","منوی میز کار")}">
   <div class="workspace-dock-links">
    ${link({key:deskKey,route:"/"},"home",bilingual("Workspace","میز کار"))}
-   ${modules.map(({definition})=>link(definition,definition.icon,productName(definition))).join("")}
+   ${modules.map(({definition})=>link(definition,definition.icon,bilingual("Widgets: ", "ویجت ") + productName(definition))).join("")}
   </div>
   <span class="workspace-dock-divider" aria-hidden="true"></span>
   <div class="workspace-dock-tools">
+   <button type="button" data-platform="open-modules" aria-haspopup="dialog">${mark("workbench")}<span>${bilingual("Modules","ماژول‌ها")}</span></button>
    <button type="button" data-platform="add-widget" aria-haspopup="dialog" aria-controls="platform-dialog">${mark("widgets")}<span>${bilingual("Widgets","ویجت‌ها")}</span></button>
    <button type="button" data-platform="edit-layout" aria-pressed="false">${mark("edit")}<span>${bilingual("Layout","چیدمان")}</span></button>
    <button type="button" class="workspace-dock-profile" data-platform="profile" aria-label="${t("Account")}" title="${t("Account")}" aria-expanded="false" aria-controls="workspace-account-menu">${accountAvatarMarkup(session)}</button>

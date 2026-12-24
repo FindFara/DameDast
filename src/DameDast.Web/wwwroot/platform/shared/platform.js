@@ -8,7 +8,7 @@ import { financeHome } from "../dastpor/icons.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
-import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover } from "./application-switcher.js";
+import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover, moduleHomeHref } from "./application-switcher.js";
 import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
@@ -150,7 +150,7 @@ export class ProductPlatform {
     const direct = this.apps().find(app => app.definition.route === pathname);
     if (!direct) return null;
     let app = direct;
-    if (hash && !["workspace", "settings"].includes(hash) && !direct.definition.pages.includes(hash) &&
+    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) &&
       !(direct.definition.key === "dastpor" && ["overview", "savings"].includes(hash))) {
       const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
       app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
@@ -185,43 +185,50 @@ export class ProductPlatform {
   renderHeader(page, sections) {
     if (!this.current) return;
     const { definition } = this.current;
-    const finance = definition.key === "dastpor";
-    const showingFinanceHome = page === "dastporHome";
-    const navigation = [...(finance ? ["dastporHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
-    const pageName = name => name === "dastporHome" || name === "workspace" && !finance ? bilingual("Home", "خانه") :
+    const isModule = definition.key !== "damedast";
+    const showingModuleHome = page === "moduleHome";
+    const navigation = [...(isModule ? ["moduleHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
+    const pageName = name => name === "moduleHome" || name === "workspace" && !isModule ? bilingual("Home", "خانه") :
       name === "workspace" ? bilingual("Workspace", "میز کار") :
       pageTitles[name] ? (name === "workbench" ? bilingual("Tools", "ابزارها") : platformText(pageTitles[name])) :
       name === "languageLessons" ? platformText("Grammar") :
       name === "assets" ? platformText("Investments") : t(sections[name]?.[0] || name);
     const active = name => name === page ? 'aria-current="page"' : "";
     const navMarkup = pages => pages.map(name =>
-      `<a href="${definition.route}${name === "dastporHome" || name === "workspace" && !finance ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" || name === "dastporHome" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
+      `<a href="${name === "moduleHome" ? moduleHomeHref(definition) : definition.route + (name === "workspace" && !isModule ? "" : `#${name}`)}" ${active(name)}>${this.callbacks.icon(name === "workspace" || name === "moduleHome" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
     document.body.dataset.product = definition.key;
     document.body.dataset.platformPage = page;
     document.body.dataset.workspaceEditing = String(showingWorkspace && this.grid.editing === true);
-    document.querySelector(".brand").href = definition.route;
+    document.querySelector(".brand").href = isModule ? moduleHomeHref(definition) : definition.route;
     this.shell.hidden = false;
     const accountMenu=document.getElementById("workspace-account-menu");
     if(accountMenu?.matches(":popover-open"))accountMenu.hidePopover();
     this.shell.innerHTML = showingWorkspace
       ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session())}</aside>`
       : `<div class="product-topbar"><div class="product-brand">
-        <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
+        <a class="product-mark" href="${isModule ? moduleHomeHref(definition) : definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
-      ${this.current.enabled && !showingFinanceHome ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+      ${this.current.enabled && !showingModuleHome ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
     bindAccountAvatars(this.shell);
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
     menu.innerHTML = showingWorkspace ? "" : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, finance ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+    mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, isModule ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
   }
 
-  renderDastPorHome(root) {
-    root.innerHTML = financeHome(this.current.definition);
+  renderModuleHome(root, sections) {
+    const { definition } = this.current;
+    if (definition.key === "dastpor") { root.innerHTML = financeHome(definition); return; }
+    const route = esc(definition.route);
+    const tiles = definition.pages.map(name => {
+      const label = pageTitles[name] ? platformText(pageTitles[name]) : name === "languageLessons" ? platformText("Grammar") : t(sections[name]?.[0] || name);
+      return `<a class="dastpor-home-tile module-home-tile" href="${route}#${esc(name)}">${this.callbacks.icon(name)}<span>${esc(label)}</span></a>`;
+    }).join("");
+    root.innerHTML = `<section class="dastpor-home" aria-label="${esc(productName(definition))}"><nav class="dastpor-home-grid" aria-label="${bilingual("Module sections", "بخش‌های ماژول")}">${tiles}</nav><div class="dastpor-home-actions"><a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a><a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a></div></section>`;
   }
 
   renderWorkspace(root, context) {
@@ -378,6 +385,7 @@ export class ProductPlatform {
     const calendarControl = event.target.closest("[data-desk-month]");
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
+    if (platform === "open-modules") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key });
     if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key, settings: () => this.callbacks.openSettings("account"), sync: () => this.callbacks.sync(), error: this.callbacks.error });
     if (platform === "profile") {
       const anchor=event.target.closest("[data-platform]");

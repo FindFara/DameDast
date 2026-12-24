@@ -571,11 +571,11 @@ body[data-platform-page="workspace"] [data-widget-type="damedast.search"] { --wi
 }
 
 /* DastPor module home: an independent launcher, never part of the widget grid. */
-body[data-product="dastpor"][data-platform-page="dastporHome"] {
+body[data-product="dastpor"][data-platform-page="moduleHome"] {
   background-image: radial-gradient(ellipse at 85% 4%, rgba(128, 194, 224, .28), transparent 62%),
     radial-gradient(ellipse at 0% 95%, rgba(103, 191, 157, .20), transparent 58%);
 }
-html[data-theme="dark"] body[data-product="dastpor"][data-platform-page="dastporHome"] {
+html[data-theme="dark"] body[data-product="dastpor"][data-platform-page="moduleHome"] {
   background-image: radial-gradient(ellipse at 85% 4%, rgba(36, 83, 119, .48), transparent 62%),
     radial-gradient(ellipse at 0% 95%, rgba(31, 108, 91, .30), transparent 58%);
 }
@@ -602,3 +602,5 @@ html[data-theme="dark"] body[data-product="dastpor"][data-platform-page="dastpor
   .dastpor-home-tile img { width: min(70%, 100px); }
 }
 @media (prefers-reduced-motion: reduce) { .dastpor-home-tile { transition: none; } }
+
+.module-home-tile svg { width: min(52%, 70px); height: auto; aspect-ratio: 1; color: var(--platform-accent); }
