@@ -149,3 +149,19 @@ test("retired desk widgets are removed even from old cached catalogs and unplace
  assert.deepEqual(fitLayout([...old,kept],oldCatalog[0].widgets),[kept]);
  assert.equal(oldCatalog[0].widgets.length,6);
 });
+
+test('comfortable laptop projection keeps widgets larger without mutating saved positions or IDs', () => {
+ const saved=[{id:'one',widgetKey:definition.key,positionX:20,positionY:1,width:4,height:3,configuration:{title:'Kept'}}];
+ const before=structuredClone(saved);
+ for(const [width,height] of [[1318,636],[1392,768],[1488,732]]) {
+  const cols=columnsForViewport(width,height,8,84);
+  assert.ok(cols>=15 && cols<=16);
+  assert.ok((width-8*(cols-1))/cols>=80);
+  const fitted=fitLayout(saved,[definition],cols);
+  assert.equal(fitted[0].id,'one');assert.deepEqual(fitted[0].configuration,saved[0].configuration);
+  assert.equal(fitted[0].width,4);assert.equal(fitted[0].height,3);
+  assert.ok(fitted[0].positionX<cols);
+  assert.deepEqual(saved,before);
+ }
+ assert.deepEqual(fitLayout(saved,[definition],30),saved);
+});

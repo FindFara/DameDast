@@ -43,7 +43,7 @@ try {
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
     return Math.abs(b.height-eh)>1 || Math.abs(b.width-ew)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {fullWidth:Math.abs(box.width-grid.parentElement.clientWidth)<1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   return {fullWidth:Math.abs(box.width-grid.parentElement.clientWidth)<1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
   assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fullWidth,JSON.stringify(result));assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
@@ -141,7 +141,7 @@ try {
   const dock=await page.locator(".workspace-dock").evaluate(nav=>{
    const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect();
    return {centered:Math.abs(box.left+box.width/2-innerWidth/2)<1,fits:box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight-8,
-    noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:board.bottom<=box.top,
+    noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:board.bottom<=box.top || document.body.dataset.workspaceDensity==="comfortable" && document.querySelector("#view").getBoundingClientRect().bottom<=box.top,
     actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44 && b.height>=44;})};
   });
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
@@ -196,27 +196,24 @@ try {
  assert.equal(await settingsDialog.locator('[data-settings-section="appearance"]').getAttribute("aria-current"),"page");
  await page.keyboard.press("Escape");await settingsDialog.waitFor({state:"hidden"});
  assert.equal(await avatar.evaluate(el=>el===document.activeElement),true);
- // Module tabs must stay visible and in the same order after opening each module home.
+ // Module workspaces use the shared sidebar; the main desk preserves its dock choices.
  const dockKeys=()=>page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct));
  for(const key of ["sarosamoon","sarzaboon"]) {
   await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
   await page.locator('body[data-product="'+key+'"]').waitFor();await page.locator(".product-widget").first().waitFor();
-  assert.deepEqual(await dockKeys(),["damedast","sarosamoon","sarzaboon"]);
+  await page.locator('.module-sidebar').waitFor();
+  assert.equal(await page.locator('.workspace-dock').count(),0);
   if(key==="sarzaboon"){
    const translator=page.locator('[data-instance="'+migratedTranslator+'"]');
    assert.equal(await translator.getAttribute("data-widget-type"),"sarzaboon.translator");
    assert.equal(await translator.locator('textarea[name="text"]').inputValue(),"متن محفوظ");
   }
-  assert.equal(await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').count(),1);
-  // Going to the same module's home keeps all module links available.
-  await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
-  await page.locator('body[data-product="'+key+'"]').waitFor();
-  await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').waitFor();
+  await page.locator('.module-sidebar nav a[href="#workspace"]').click();
   await page.locator(".product-widget").first().waitFor();
+  await page.locator('.module-sidebar .module-back').click();
+  await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
   assert.deepEqual(await dockKeys(),["damedast","sarosamoon","sarzaboon"]);
  }
- await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
- await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
  // The Widgets dock action opens the picker without entering edit mode.
  await page.locator('.workspace-dock [data-platform="add-widget"]').click();
  await page.locator("#platform-dialog.widget-manager-dialog").waitFor();
@@ -406,7 +403,7 @@ try {
  }
 
  await page.goto(root+"/dastpor");
- const financeDock=page.locator(".dastpor-sidebar");
+ const financeDock=page.locator(".module-sidebar");
  const financeTiles=page.locator(".dastpor-shortcuts a");
  await financeTiles.first().waitFor();
  assert.equal(await financeDock.isVisible(),true);
@@ -418,16 +415,16 @@ try {
  await page.locator(".dastpor-heading [data-dastpor-create]").click();
  await page.locator("#editor").waitFor();
  await page.keyboard.press("Escape");
- await page.evaluate(()=>document.querySelector("#dastpor-quick").showModal());
- const quick=page.locator("#dastpor-quick");
+ await page.evaluate(()=>document.querySelector("#module-quick").showModal());
+ const quick=page.locator("#module-quick");
  await quick.waitFor();
  assert.equal(await quick.locator("[data-dastpor-create]").count(),7);
  await page.keyboard.press("Escape");
  await quick.waitFor({state:"hidden"});
  await financeDock.locator('a[href="#settings"]').click();
- await page.locator('[data-finance-settings-section="account"]').waitFor();
- await financeDock.locator('[data-dastpor-settings-section="appearance"]').click();
- await page.locator(".dastpor-settings [data-theme-form]").waitFor();
+ await page.locator('#view [data-module-settings-panel="account"]').waitFor();
+ await financeDock.locator('[data-module-settings-section="appearance"]').click();
+ await page.locator(".module-settings [data-theme-form]").waitFor();
  assert.equal(await financeDock.locator('a[href="#settings/appearance"]').getAttribute("aria-current"),"page");
  await page.goto(root+"/dastpor#workspace");
  await page.locator(".product-grid").waitFor();

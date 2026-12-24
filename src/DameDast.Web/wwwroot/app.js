@@ -1,5 +1,6 @@
+import { hasModuleNavigation, resolveModuleSettingsSection } from "./platform/shared/module-config.js";
 import { editGoal, goalsPage } from "./platform/sarosamoon/goals.js";
-import { financeProfilePage, financeSettingsPage, financeSettingsSections } from "./platform/dastpor/settings.js";
+import { moduleProfilePage, moduleSettingsPage } from "./platform/shared/module-settings.js";
 import { ProductPlatform } from "./platform/shared/platform.js";
 import { bilingual } from "./platform/shared/text.js";
 import {tehranParts} from './organizer.js';
@@ -398,7 +399,7 @@ const platform = new ProductPlatform({
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
   saveNote: text => commit("note", prepareNoteSave(null, { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage" })),
   openSettings(group) {
-    if (platform.current?.definition.key === "dastpor" && page !== "workspace") {
+    if (hasModuleNavigation(platform.current?.definition.key) && (platform.current.definition.key !== "dastpor" || page !== "workspace")) {
       location.hash = group === "account" ? "profile" : "settings";
       return;
     }
@@ -489,8 +490,8 @@ $("#view").addEventListener("submit", event => {
 Object.assign(sections, {
   workspace: ["Workspace", sections.overview[1]],
   moduleHome: ["Home", sections.overview[1]],
-  financeSettings: ["Settings", sections.settings[1]],
-  financeProfile: ["Account", sections.settings[1]],
+  moduleSettings: ["Settings", sections.settings[1]],
+  moduleProfile: ["Account", sections.settings[1]],
   routines: ["RoozBeRooz", sections.habits[1]],
   savings: ["Savings goals", sections.goals[1]],
   flashcards: ["Flashcards", sections.languageVocabulary[1]],
@@ -668,9 +669,14 @@ function render() {
     rawPage = "home";
     history.replaceState(null, "", location.pathname + location.search + "#home");
   }
-  const settingsRoute = isFinance && /^settings(?:\/([^/]+))?$/.exec(rawPage);
-  const financeSettingsSection = settingsRoute && financeSettingsSections.some(([id]) => id === settingsRoute[1]) ? settingsRoute[1] : "account";
-  const route=resolveLearningRoute(settingsRoute ? "financeSettings" : isFinance && rawPage === "profile" ? "financeProfile" : rawPage);
+  const isModule = hasModuleNavigation(application.definition.key);
+  if (isModule && !isFinance && rawPage === "home") {
+    rawPage = "workspace";
+    history.replaceState(null, "", location.pathname + location.search + "#workspace");
+  }
+  const settingsRoute = isModule && /^settings(?:\/([^/]+))?$/.exec(rawPage);
+  const moduleSettingsSection = resolveModuleSettingsSection(application.definition.key, settingsRoute?.[1]);
+  const route=resolveLearningRoute(settingsRoute || isModule && rawPage === "financeSettings" ? "moduleSettings" : isModule && ["profile", "financeProfile"].includes(rawPage) ? "moduleProfile" : rawPage);
   const requested = ["bookmarks","workbench","settings","developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workspace" : route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
@@ -711,9 +717,9 @@ function render() {
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
   if (isFinance && page === "moduleHome") platform.dastpor.render($("#view"), c, application.definition.pages);
-  else if (isFinance && page === "financeSettings") $("#view").innerHTML = financeSettingsPage({ ...c, financeSettingsSection }, icon);
-  else if (isFinance && page === "financeProfile") {
-    $("#view").innerHTML = financeProfilePage(c);
+  else if (isModule && page === "moduleSettings") $("#view").innerHTML = moduleSettingsPage({ ...c, moduleSettingsSection }, icon);
+  else if (isModule && page === "moduleProfile") {
+    $("#view").innerHTML = moduleProfilePage(c);
   }
   else if (page === "moduleHome") platform.renderModuleHome($("#view"), sections);
   else if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
@@ -723,7 +729,7 @@ function render() {
   else if (notesOpen && document.querySelector(".keep-app")?.dataset.scope === space) notePage.update();
   else $("#view").innerHTML = notesOpen ? notePage.render(c) : languagePages.includes(page) ? language.render(c)
     : renderPage(page === "savings" ? { ...c, page: "goals" } : c);
-  if (isFinance && ["financeSettings", "financeProfile"].includes(page)) bindAccountAvatars($("#view"));
+  if (isModule && ["moduleSettings", "moduleProfile"].includes(page)) bindAccountAvatars($("#view"));
   if (languagePages.includes(page)) language.filterLessons();
   if (notesOpen) notePage.attach();
   document.querySelectorAll('.notes-grid:not(.notes-list) > .note-card').forEach(card => noteLayout.observe(card));

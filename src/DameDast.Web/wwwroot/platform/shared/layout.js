@@ -12,10 +12,10 @@ export function activeCatalog(catalog) {
     defaults:app.defaults.filter(item=>!isRetiredWidget(item.widgetKey))}));
 }
 
-export function columnsForViewport(width,height,gap=8) {
+export function columnsForViewport(width,height,gap=8,minimumCell=0) {
  if(![width,height,gap].every(Number.isFinite) || width<=0 || height<=0 || gap<0)return minimumColumns;
  const cell=Math.max(1,(height-gap*(maxRows-1))/maxRows);
- return Math.max(minimumColumns,Math.min(maximumColumns,Math.ceil((width+gap)/(cell+gap))));
+ return Math.max(minimumColumns,Math.min(maximumColumns,minimumCell>0 ? Math.floor((width+gap)/(Math.max(cell,minimumCell)+gap)) : Math.ceil((width+gap)/(cell+gap))));
 }
 export function setColumns(value) {
  if(!Number.isFinite(value))return false;

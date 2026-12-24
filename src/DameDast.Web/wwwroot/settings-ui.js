@@ -31,7 +31,7 @@ export function passwordFormMarkup(setup) {
   </form>`;
 }
 export function settingsPage(c, { icon, actionButton, pageHeading }) {
-  const p = preferences(), notes = readNoteSettings(c.space),
+  const p = preferences(),
     button = (action, label) => actionButton(action, label, "", "secondary");
   const workspaces = restoredWorkspaces();
   const groupIcons={workspace:'projects',appearance:'sun',dashboard:'overview',week:'calendar',notifications:'bell',notes:'notes',calendar:'calendar',account:'accounts',backups:'download',devices:'connected',demo:'wallet'};
@@ -47,19 +47,13 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
   return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-shell">${submenu}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Backup data copies", "settings-workspace")}${row("Data source", "Choose the current account data or a local copy restored from backup.", `<select id="workspace-setting" aria-label="${t("Data source")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
  ${startGroup("appearance", "Appearance")}${appearanceSettings(c)}
  ${endGroup}${c.product ? "" : `${startGroup("dashboard", "Dashboard layout")}${dashboardSettings(c.dashboardLayoutDraft || p.dashboardLayout, !!c.dashboardLayoutDraft, icon)}${endGroup}`}${startGroup("week", "This week")}
- <div class="notification-setting-options">${[...weeklyAgendaVisibilityOptions,...learningSections(c.records).map(r=>['custom:'+r.id,r.data.name])].map(([id,label])=>`<label class="notification-setting-option"><span>${esc(id.startsWith('custom:')?label:t(label))}</span><input type="checkbox" role="switch" data-weekly-agenda-item="${id}" ${p.weeklyAgendaHidden.includes(id)?'':'checked'} aria-label="${esc(id.startsWith('custom:')?label:t(label))}"></label>`).join('')}</div>
+ ${weekSettings(c)}
  ${endGroup}${startGroup("notifications", "Notification settings")}
  <div class="notification-setting-options">${notificationOptions.map(([id,label]) => `<label class="notification-setting-option"><span>${t(label)}</span><input type="checkbox" role="switch" data-notification-kind="${id}" ${p.notificationKinds.includes(id) ? 'checked' : ''} aria-label="${t(label)}"></label>`).join('')}</div>
  ${endGroup}${startGroup("notes", "Notes settings")}
- ${row("Default notes view", "Choose the initial layout for your notes.", `<select data-note-preference="view" aria-label="${t("Default notes view")}">${option("grid","Grid",notes.view)}${option("list","List",notes.view)}</select>`)}
- ${row("Text link previews", "Show a compact text preview for links in notes.", `<label class="switch-control"><input type="checkbox" data-note-preference="linkPreviews" ${notes.linkPreviews ? "checked" : ""} aria-label="${t("Text link previews")}"><span></span></label>`)}
+ ${notesSettings(c)}
  ${endGroup}${startGroup("calendar", "Calendar")}
- ${row("Calendar system", "Calendar views and repeating events can use Persian or Gregorian months.", `<select data-preference="calendar" aria-label="${t("Calendar system")}">${option("persian", "Solar Hijri", p.calendar)}${option("gregory", "Gregorian", p.calendar)}</select>`)}
- ${row("First day of week", "Sets the first column in week and month views.", `<select data-preference="weekStart" aria-label="${t("First day of week")}">${option(6, "Saturday", p.weekStart)}${option(1, "Monday", p.weekStart)}${option(0, "Sunday", p.weekStart)}</select>`)}
- ${row("Weekend", "Marks your non-working days without changing event dates.", `<select data-preference="weekend" aria-label="${t("Weekend")}">${option("friday", "Friday", p.weekend)}${option("thursday-friday", "Thursday and Friday", p.weekend)}${option("saturday-sunday", "Saturday and Sunday", p.weekend)}</select>`)}
- ${row("Iran holidays", "Shows holidays from the dated calendar dataset. Ad-hoc closures are not included.", `<label class="switch-control"><input type="checkbox" data-preference="holidays" ${p.holidays ? "checked" : ""} aria-label="${t("Iran holidays")}"><span></span></label>`)}
- ${row("Show on calendar", "Choose which items appear on your calendar. This choice is saved on this device.", `<div class="calendar-visibility-options" role="group" aria-label="${t("Show on calendar")}">${calendarVisibilityOptions.map(([kind, label]) => `<label class="planner-filter"><input type="checkbox" data-calendar-item="${kind}" ${p.calendarItems.includes(kind) ? "checked" : ""}><span class="kind-dot kind-${kind}"></span>${t(label)}</label>`).join("")}</div>`)}
- <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
+ ${calendarSettings(c)}
  ${endGroup}
  ${startGroup("account", "Account", "data-settings")}${accountSettings(c, { actionButton })}
  ${endGroup}${startGroup("backups", "Backups", "data-settings")}
@@ -102,5 +96,35 @@ export function accountSettings(c, { actionButton = settingsActionButton, guestN
   : ""}
  ${c.space.startsWith("google:") ? row("Pending changes", "Changes waiting to be accepted by the server.", button("review-pending", "Review pending")) + row("Guest data", "Copy local records into your signed-in workspace.", button("migrate-guest", "Import")) : ""}
  ${c.session.authenticated ? row("Google account", "Signs this device out of your workspace.", button("logout", "Sign out")) : ""}
+`;
+}
+
+export function weekSettings(c) {
+  const p = preferences();
+  const allowed = c.product === "sarosamoon" ? ["habit", "todo"] : c.product === "sarzaboon" ? ["study", "plan", "essay", "vocabulary", "lesson"] : null;
+  const choices = weeklyAgendaVisibilityOptions.filter(([id]) => !allowed || allowed.includes(id));
+  return `
+ <div class="notification-setting-options">${[...choices,...(c.product === "sarosamoon" ? [] : learningSections(c.records)).map(r=>['custom:'+r.id,r.data.name])].map(([id,label])=>`<label class="notification-setting-option"><span>${esc(id.startsWith('custom:')?label:t(label))}</span><input type="checkbox" role="switch" data-weekly-agenda-item="${id}" ${p.weeklyAgendaHidden.includes(id)?'':'checked'} aria-label="${esc(id.startsWith('custom:')?label:t(label))}"></label>`).join('')}</div>
+`;
+}
+
+export function notesSettings(c) {
+  const notes = readNoteSettings(c.space);
+  return `
+ ${row("Default notes view", "Choose the initial layout for your notes.", `<select data-note-preference="view" aria-label="${t("Default notes view")}">${option("grid","Grid",notes.view)}${option("list","List",notes.view)}</select>`)}
+ ${row("Text link previews", "Show a compact text preview for links in notes.", `<label class="switch-control"><input type="checkbox" data-note-preference="linkPreviews" ${notes.linkPreviews ? "checked" : ""} aria-label="${t("Text link previews")}"><span></span></label>`)}
+`;
+}
+
+export function calendarSettings(c) {
+  const p = preferences();
+  const choices = calendarVisibilityOptions.filter(([kind]) => c.product !== "sarosamoon" || ["event", "task", "reminder"].includes(kind));
+  return `
+ ${row("Calendar system", "Calendar views and repeating events can use Persian or Gregorian months.", `<select data-preference="calendar" aria-label="${t("Calendar system")}">${option("persian", "Solar Hijri", p.calendar)}${option("gregory", "Gregorian", p.calendar)}</select>`)}
+ ${row("First day of week", "Sets the first column in week and month views.", `<select data-preference="weekStart" aria-label="${t("First day of week")}">${option(6, "Saturday", p.weekStart)}${option(1, "Monday", p.weekStart)}${option(0, "Sunday", p.weekStart)}</select>`)}
+ ${row("Weekend", "Marks your non-working days without changing event dates.", `<select data-preference="weekend" aria-label="${t("Weekend")}">${option("friday", "Friday", p.weekend)}${option("thursday-friday", "Thursday and Friday", p.weekend)}${option("saturday-sunday", "Saturday and Sunday", p.weekend)}</select>`)}
+ ${row("Iran holidays", "Shows holidays from the dated calendar dataset. Ad-hoc closures are not included.", `<label class="switch-control"><input type="checkbox" data-preference="holidays" ${p.holidays ? "checked" : ""} aria-label="${t("Iran holidays")}"><span></span></label>`)}
+ ${row("Show on calendar", "Choose which items appear on your calendar. This choice is saved on this device.", `<div class="calendar-visibility-options" role="group" aria-label="${t("Show on calendar")}">${choices.map(([kind, label]) => `<label class="planner-filter"><input type="checkbox" data-calendar-item="${kind}" ${p.calendarItems.includes(kind) ? "checked" : ""}><span class="kind-dot kind-${kind}"></span>${t(label)}</label>`).join("")}</div>`)}
+ <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
 `;
 }

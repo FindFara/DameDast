@@ -4,6 +4,8 @@ import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
+import { ModuleNavigation } from "./module-navigation.js";
+import { hasModuleNavigation } from "./module-config.js";
 import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
@@ -85,6 +87,7 @@ export class ProductPlatform {
     this.dialog = document.querySelector("#platform-dialog");
     this.desk = new DeskController(this);
     this.dastpor = new DastporDashboard(callbacks);
+    this.moduleNavigation = new ModuleNavigation(callbacks);
     const syncViewport = () => {
       const viewport = window.visualViewport;
       document.documentElement.style.setProperty("--workspace-viewport-height", Math.round(viewport?.height || window.innerHeight) + "px");
@@ -150,15 +153,15 @@ export class ProductPlatform {
     const pathname = location.pathname.replace(/\/$/, "") || "/";
     const direct = this.apps().find(app => app.definition.route === pathname);
     if (!direct) return null;
-    if (hash === "settings" && direct.definition.key !== "dastpor") {
+    if (hash === "settings" && direct.definition.key === "damedast") {
       this.openSettingsOnRender = true;
       history.replaceState(null,"",location.pathname+location.search);
       hash = "workspace";
     }
     let app = direct;
-    const financePage = direct.definition.key === "dastpor" &&
-      (["overview", "savings", "profile", "financeProfile", "financeSettings"].includes(hash) || hash.startsWith("settings/"));
-    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) && !financePage) {
+    const modulePage = hasModuleNavigation(direct.definition.key) &&
+      (["overview", "savings", "profile", "financeProfile", "financeSettings", "moduleProfile", "moduleSettings"].includes(hash) || hash.startsWith("settings/"));
+    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) && !modulePage) {
       const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
       app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
     }
@@ -194,10 +197,11 @@ export class ProductPlatform {
     const { definition } = this.current;
     if (definition.key !== "dastpor" || page !== "moduleHome") this.dastpor.deactivate();
     const isModule = definition.key !== "damedast";
-    if (definition.key === "dastpor" && this.current.enabled && page !== "workspace") {
-      this.renderFinanceHeader(page);
+    if (hasModuleNavigation(definition.key) && this.current.enabled && (definition.key !== "dastpor" || page !== "workspace")) {
+      this.renderModuleHeader(page);
       return;
     }
+    delete document.body.dataset.moduleNavigation;
     const showingModuleHome = page === "moduleHome";
     const navigation = [...(isModule ? ["moduleHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
     const pageName = name => name === "moduleHome" || name === "workspace" && !isModule ? bilingual("Home", "خانه") :
@@ -232,21 +236,23 @@ export class ProductPlatform {
     mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, isModule ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
   }
 
-  renderFinanceHeader(page) {
-    document.body.dataset.product = "dastpor";
+  renderModuleHeader(page) {
+    const key = this.current.definition.key;
+    document.body.dataset.product = key;
+    document.body.dataset.moduleNavigation = key;
     document.body.dataset.platformPage = page;
-    document.body.dataset.workspaceEditing = "false";
+    document.body.dataset.workspaceEditing = String(page === "workspace" && this.grid.editing === true);
     document.querySelector(".brand").href = this.current.definition.route;
     const accountMenu = document.getElementById("workspace-account-menu");
     if (accountMenu?.matches(":popover-open")) accountMenu.hidePopover();
     this.shell.hidden = false;
-    const markup = this.dastpor.navigation(null);
-    if (!this.shell.querySelector(".dastpor-sidebar") || this.financeNavigationMarkup !== markup) {
+    const markup = this.moduleNavigation.markup(key, null, key === "dastpor" ? this.dastpor.quickMenu() : "");
+    if (!this.shell.querySelector(".module-sidebar") || this.moduleNavigationMarkup !== markup) {
       this.shell.innerHTML = markup;
-      this.financeNavigationMarkup = markup;
+      this.moduleNavigationMarkup = markup;
       bindAccountAvatars(this.shell);
     }
-    this.dastpor.updateNavigation(this.shell, page, location.hash.split("/")[1] || "account");
+    this.moduleNavigation.updateNavigation(this.shell, page, location.hash.split("/")[1] || "account");
     document.querySelector("#navigation").replaceChildren();
     document.querySelector("#mobile-navigation").replaceChildren();
   }
@@ -276,7 +282,7 @@ export class ProductPlatform {
       return;
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
-    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
+    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : hasModuleNavigation(key) ? `<button type="button" class="platform-button" data-platform="add-widget">${this.callbacks.icon("plus")}${bilingual("Add widget", "افزودن ویجت")}</button><button type="button" class="platform-button" data-platform="edit-layout">${this.callbacks.icon("edit")}${bilingual("Edit layout", "ویرایش چیدمان")}</button>` : "";
     this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
     this.grid.measure(root);
     root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
@@ -411,6 +417,7 @@ export class ProductPlatform {
   }
 
   handle(event) {
+    if (document.body.dataset.moduleNavigation) this.moduleNavigation.handle(event);
     if (this.current?.definition.key === "dastpor") this.dastpor.handle(event);
     if (this.desk.handle(event)) return;
     const calendarControl = event.target.closest("[data-desk-month]");
