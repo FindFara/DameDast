@@ -191,19 +191,16 @@ try {
     await open('/dastpor?demo=1'); await page.locator('.dastpor-dashboard').waitFor();
     if (await page.locator('[data-product-action="privacy"]').getAttribute('aria-pressed') === 'true') await page.locator('[data-product-action="privacy"]').click();
     await page.locator('.dastpor-donut').waitFor();
+    const balanceBackground = await page.locator('.dastpor-balance').evaluate(node=>getComputedStyle(node).backgroundImage);
     await page.locator('.module-sidebar a[href="#assets"]').click();
     await page.locator('.assets-dashboard .asset-metric').first().waitFor();
-    await page.waitForFunction(() => {
-      const nodes = [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')];
-      return nodes.length === 4 && nodes.every(node => getComputedStyle(node,'::before').backgroundImage.includes('investment-'));
-    });
-    const artwork = await page.evaluate(() => [...document.querySelectorAll('.assets-dashboard .asset-metrics > .asset-metric')].map(node => ({image:getComputedStyle(node,'::before').backgroundImage, opacity:getComputedStyle(node,'::before').opacity, color:getComputedStyle(node).color, glass:getComputedStyle(node).backgroundImage, blur:getComputedStyle(node).backdropFilter})));
-    for (const [i,name] of ['gold','portfo','funds','smart'].entries()) {
-      assert.match(artwork[i].image, new RegExp('investment-'+name+'\\.webp'));
-      assert.equal(artwork[i].color, 'rgb(24, 54, 83)');
-      assert.equal(Number(artwork[i].opacity), .05);
-      assert.match(artwork[i].glass, /linear-gradient/);
-      assert.match(artwork[i].blur, /blur/);
+    const summaries = await page.locator('.assets-dashboard .asset-metrics > .asset-metric').evaluateAll(nodes=>nodes.map(node=>({background:getComputedStyle(node).backgroundImage, color:getComputedStyle(node).color, blur:getComputedStyle(node).backdropFilter, artwork:getComputedStyle(node,'::before').backgroundImage})));
+    assert.equal(summaries.length,4);
+    for (const card of summaries) {
+      assert.equal(card.background,balanceBackground);
+      assert.equal(card.color,'rgb(255, 255, 255)');
+      assert.equal(card.blur,'none');
+      assert.equal(card.artwork,'none');
     }
     await page.goto(root+'/dastpor?demo=1'); await page.locator('.dastpor-dashboard').waitFor();
     if (await page.locator('[data-product-action="privacy"]').getAttribute('aria-pressed') === 'true') await page.locator('[data-product-action="privacy"]').click();
@@ -303,5 +300,5 @@ try {
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-palette'), await page.evaluate(() => localStorage.getItem('damdast-theme')));
   assert.deepEqual(errors, []);
-  console.log('Blue Glass: both themes, laptop readability without layout writes, shared module menus/settings, RTL/LTR right-edge mobile drawers, real finance charts/privacy, artwork, carousel, persistence and public/extension appearance passed.');
+  console.log('Blue Glass: both themes, laptop readability without layout writes, shared module menus/settings, RTL/LTR right-edge mobile drawers, real finance charts/privacy, matching opaque blue summaries, carousel, persistence and public/extension appearance passed.');
 } finally { await browser.close(); }

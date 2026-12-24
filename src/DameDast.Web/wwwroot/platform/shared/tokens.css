@@ -18,15 +18,8 @@
   --action: #245FC5;
   --action-hover: #1D50AA;
   --on-accent: #FFFFFF;
-  --financial-card-glass: linear-gradient(135deg, rgb(220 241 255 / .96), rgb(170 217 250 / .94));
-  --financial-card-ink: #183653;
-  --financial-card-muted: #2B4D6B;
-  --financial-card-accent: #245FB5;
-  --financial-card-soft: rgb(54 123 220 / .10);
-  --financial-card-border: rgb(255 255 255 / .80);
-  --financial-card-negative: #8F234A;
-  --financial-card-positive: #0E5B49;
-  --financial-card-artwork-opacity: .05;
+  --financial-card-negative: #FFFDFE;
+  --financial-card-positive: #F8FFFC;
   --on-accent-border: rgb(255 255 255 / .22);
   --on-accent-glow: rgb(255 255 255 / .08);
   --on-accent-glow-soft: rgb(255 255 255 / .06);
