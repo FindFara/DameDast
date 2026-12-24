@@ -31,7 +31,8 @@
 .dastpor-chart-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 5 6; }
 .dastpor-zero-line { stroke: var(--muted); stroke-width: 1; }
 .dastpor-balance-summary { display: grid; grid-template-rows: minmax(180px, 1fr) auto; gap: var(--space-3); min-width: 0; }
-.dastpor-balance { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); box-shadow: var(--shadow-raised); background: var(--accent-gradient); color: var(--on-accent); padding: var(--space-5); display: flex; flex-direction: column; min-height: 180px; }
+.dastpor-balance, .dastpor-balance-stat { --ink: var(--on-accent); --muted: var(--on-accent); --accent-ink: var(--on-accent); background: var(--accent-gradient); color: var(--on-accent); border: 1px solid var(--on-accent-border); box-shadow: var(--shadow-raised); backdrop-filter: none; }
+.dastpor-balance { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border-radius: var(--radius-lg); padding: var(--space-5); display: flex; flex-direction: column; min-height: 180px; }
 .dastpor-balance::before { content: ""; position: absolute; z-index: -1; width: 350px; height: 350px; bottom: -220px; left: -160px; border: 1px solid currentColor; border-radius: 50%; opacity: .18; box-shadow: 0 0 0 35px var(--on-accent-glow), 0 0 0 70px var(--on-accent-glow-soft); }
 .dastpor-balance .icon-button { color: inherit; background: transparent; }
 .dastpor-balance-value { display: flex; flex-direction: column; align-items: start; gap: 2px; margin-block: auto; padding-block: var(--space-4); font-size: clamp(1.5rem, 3vw, 2.8rem); font-weight: 800; overflow-wrap: anywhere; }

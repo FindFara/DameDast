@@ -1,5 +1,5 @@
 /* Sky-blue frosted cards keep supplied artwork as a quiet texture. */
-#view :is(.dastpor-balance-stat, .collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card) {
+#view :is(.collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card) {
   --financial-card-artwork: url('/investment-smart.webp');
   --ink: var(--financial-card-ink);
   --muted: var(--financial-card-muted);
@@ -18,7 +18,7 @@
   backdrop-filter: blur(var(--blur));
   color: var(--financial-card-ink);
 }
-#view :is(.dastpor-balance-stat, .collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card)::before {
+#view :is(.collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card)::before {
   content: "";
   display: block;
   position: absolute;
