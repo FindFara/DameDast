@@ -20,6 +20,7 @@
   --warning-border: #625c3b;
   --theme-on-accent: #1b3022;
 }
+body[data-product="dastpor"]:has(.dastpor-dock),
 :root[data-palette="dark-blue"] {
   --bg: #151d29;
   --surface: #202c3c;

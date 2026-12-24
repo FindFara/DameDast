@@ -17,7 +17,7 @@ export const navigationGroups = [
     id: "investing",
     label: "Investing",
     color: "#a47bc4",
-    items: ["assets", "market", "suggestions"],
+    items: ["assets", "market"],
   },
 ];
 export function navigationColor(page) {

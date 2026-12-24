@@ -147,7 +147,7 @@ try {
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
   assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),7);
   assert.equal(await page.locator(".workspace-dashboard-nav").count(),0);
-  assert.deepEqual(await page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct)),["damedast","dastpor","sarosamoon","sarzaboon"]);
+  assert.deepEqual(await page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct)),["damedast","sarosamoon","sarzaboon"]);
   if(size.width===1440)await screenshot("WORKSPACE_DOCK_DESKTOP");
   if(size.width===390) {
    await screenshot("WORKSPACE_DOCK_MOBILE");
@@ -198,10 +198,10 @@ try {
  assert.equal(await avatar.evaluate(el=>el===document.activeElement),true);
  // Module tabs must stay visible and in the same order after opening each module home.
  const dockKeys=()=>page.locator(".workspace-dock-links [data-workspace-product]").evaluateAll(nodes=>nodes.map(el=>el.dataset.workspaceProduct));
- for(const key of ["dastpor","sarosamoon","sarzaboon"]) {
+ for(const key of ["sarosamoon","sarzaboon"]) {
   await page.locator('.workspace-dock [data-workspace-product="'+key+'"]').click();
   await page.locator('body[data-product="'+key+'"]').waitFor();await page.locator(".product-widget").first().waitFor();
-  assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
+  assert.deepEqual(await dockKeys(),["damedast","sarosamoon","sarzaboon"]);
   if(key==="sarzaboon"){
    const translator=page.locator('[data-instance="'+migratedTranslator+'"]');
    assert.equal(await translator.getAttribute("data-widget-type"),"sarzaboon.translator");
@@ -216,7 +216,7 @@ try {
   await page.locator('body[data-product="'+key+'"]').waitFor();
   await page.locator('.workspace-dock [data-workspace-product="'+key+'"][aria-current="page"]').waitFor();
   await page.locator(".product-widget").first().waitFor();
-  assert.deepEqual(await dockKeys(),["damedast","dastpor","sarosamoon","sarzaboon"]);
+  assert.deepEqual(await dockKeys(),["damedast","sarosamoon","sarzaboon"]);
  }
  await page.locator('.workspace-dock [data-workspace-product="damedast"]').click();
  await page.locator('body[data-product="damedast"]').waitFor();await page.locator(".product-widget").first().waitFor();
@@ -408,34 +408,31 @@ try {
   assert.equal(await page.locator("body").getAttribute("data-platform-page"),"workspace");
  }
 
- await page.goto(root+"/dastpor");await page.locator(".product-widget").first().waitFor();
- await page.locator('.workspace-dock [data-platform="add-widget"]').click();
- const chartDialog=page.locator("#platform-dialog.widget-manager-dialog");
- await chartDialog.locator('[data-widget-key="dastpor.year-income"]').click();
- assert.equal(await chartDialog.locator("[data-chart-choice] svg").count(),5);
- for(const type of ["line","horizontal","area","bar","pie"]){
-  await chartDialog.locator('[data-chart-choice="'+type+'"]').click();
-  assert.equal(await chartDialog.locator('[data-chart-choice="'+type+'"]').getAttribute("aria-pressed"),"true");
-  assert.equal(await chartDialog.locator(".finance-chart").getAttribute("data-chart-type"),type);
- }
- const financeShots=[["year-income","bar","FINANCE_INCOME_COLUMNS"],["year-expenses","line","FINANCE_EXPENSES_LINE"],["year-balance","area","FINANCE_BALANCE_AREA"],["category-expenses","horizontal","FINANCE_CATEGORIES_BARS"]];
- for(const [key,type,tag] of financeShots){
-  await chartDialog.locator('[data-widget-key="dastpor.'+key+'"]').click();
-  await chartDialog.locator('[data-chart-choice="'+type+'"]').click();
-  if(process.env.DAMEDAST_CI_SCREENSHOTS)console.log(tag+":"+(await chartDialog.screenshot({type:"jpeg",quality:85})).toString("base64"));
- }
- await chartDialog.locator('[data-widget-key="dastpor.year-income"]').click();
- await chartDialog.locator('[data-chart-choice="area"]').click();
- await chartDialog.locator('[data-chart-choice="pie"]').click();
- await screenshot("FINANCE_PIE_PICKER");
- await screenshot("FINANCE_CHART_PICKER");
- await chartDialog.locator('.widget-create-form [type="submit"]').click();await chartDialog.waitFor({state:"hidden"});
- const yearCard=page.locator('.product-grid [data-widget-type="dastpor.year-income"]');
- await yearCard.waitFor();
- await page.reload();await yearCard.waitFor();
- if(!await yearCard.locator(".finance-chart").count())await page.locator('.workspace-view-controls [data-product-action="privacy"]').click();
- await yearCard.locator(".finance-chart").waitFor();
- assert.equal(await yearCard.locator(".finance-chart").getAttribute("data-chart-type"),"pie");
+ await page.goto(root+"/dastpor");
+ const financeDock=page.locator(".dastpor-dock");
+ const financeTiles=page.locator(".dastpor-shortcuts a");
+ await financeTiles.first().waitFor();
+ assert.equal(await financeDock.isVisible(),true);
+ assert.equal(await financeTiles.count(),8);
+ assert.equal(await page.locator(".workspace-dock-links").count(),0);
+ assert.equal(await page.locator('a[href="#suggestions"]').count(),0);
+ assert.equal(await financeTiles.locator('img[src^="/DastPor/icons/"]').count(),8);
+ await page.waitForFunction(()=>[...document.querySelectorAll(".dastpor-shortcuts img")].every(img=>img.complete && img.naturalWidth>0));
+ await financeDock.locator('[data-dastpor-toggle="quick"]').click();
+ const quick=page.locator("#dastpor-quick");
+ await quick.waitFor();
+ assert.equal(await quick.locator("[data-dastpor-create]").count(),6);
+ await page.keyboard.press("Escape");
+ await quick.waitFor({state:"hidden"});
+ await financeDock.locator('a[href="#financeSettings"]').click();
+ await page.locator(".dastpor-settings-menu").waitFor();
+ assert.equal(await financeDock.locator('a[href="#financeSettings"]').getAttribute("aria-current"),"page");
+ await page.goto(root+"/dastpor#workspace");
+ await financeTiles.first().waitFor();
+ await page.goto(root+"/dastpor#suggestions");
+ await page.waitForURL(/#home$/);
+ assert.equal(await financeTiles.count(),8);
+ await screenshot("DASTPOR_DASHBOARD");
  await page.goto(root+"/sarosamoon");await page.locator(".product-widget").first().waitFor();
  const tasks=page.locator('[data-widget-type="sarosamoon.tasks"]');
  await tasks.locator('[data-panel-tab="notes"]').click();

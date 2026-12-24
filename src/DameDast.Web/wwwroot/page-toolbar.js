@@ -9,7 +9,6 @@ export const pageToolbarConfig = {
     {command:'.page-heading [data-action="market-refresh"]',icon:"refresh"},
     {command:'[data-action="market-request"]',icon:"plus"},
   ]},
-  suggestions: {commands:[{command:add,icon:"plus"},{command:'[data-action="benchmarks-refresh"]',icon:"refresh"}]},
   learning: { commands: [
     { command: '.page-heading [data-action="development-add"]', icon: "plus" },
     { command: '.page-heading [data-action="learning-week-add"]', icon: "calendarPlus" },

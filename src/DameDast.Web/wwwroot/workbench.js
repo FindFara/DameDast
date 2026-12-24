@@ -57,7 +57,7 @@ export const widgetCatalog = [
   },
 ];
 export const shortcutPages = {
-  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", suggestions:"Suggestions", locked:"Locked assets", reports:"Reports", settings:"Settings"
+  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", locked:"Locked assets", reports:"Reports", settings:"Settings"
 };
 export function legacyStandardSize(type) {
   if (type === "shortcut") return { width: 1, height: 1 };
@@ -89,7 +89,7 @@ export const shortcutColors = {
   overview:"#4f46e5", notes:"#d99b00", tasks:"#219f76", calendar:"#d95769", projects:"#8b5cf6", habits:"#367c61", bookmarks:"#b66c3d",
   accounts:"#3575e5", transactions:"#0f9488", budgets:"#ea8b26", goals:"#cf4f83", reminders:"#9b59b6",
   assets:"#5968d5", market:"#1f9ca3", installments:"#bf9b27", monthlyExpenses:"#cf7244",
-  receivables:"#41a37a", connected:"#7887bd", suggestions:"#d59331", locked:"#768398", reports:"#6f82c7", settings:"#697686",
+  receivables:"#41a37a", connected:"#7887bd", locked:"#768398", reports:"#6f82c7", settings:"#697686",
 };
 const validId = (id) =>
   typeof id === "string" &&

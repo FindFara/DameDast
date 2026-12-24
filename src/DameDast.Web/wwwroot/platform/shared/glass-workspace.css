@@ -1034,11 +1034,11 @@ html body[data-product][data-platform-page="workspace"] main {
  padding:24px 24px calc(108px + env(safe-area-inset-bottom)) !important;
 }
 html body[data-product][data-platform-page="workspace"] :is(#navigation,#mobile-navigation) { display:none !important; }
-html body[data-product][data-platform-page="workspace"] .workspace-dock-shell {
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-shell {
  position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;
  transform:translateX(-50%);width:min(420px,calc(100vw - 24px));z-index:60;
 }
-html body[data-product][data-platform-page="workspace"] .workspace-dock {
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock {
  --dock-accent:#6753ad;--dock-active:#eee8ff;
  display:flex;align-items:stretch;gap:4px;padding:6px;margin:0;
  box-sizing:border-box;width:100%;border:1px solid var(--platform-border);border-radius:18px;
@@ -1046,21 +1046,21 @@ html body[data-product][data-platform-page="workspace"] .workspace-dock {
  box-shadow:0 10px 32px #49326f16,0 1px 3px #00000008;
  backdrop-filter:blur(20px) saturate(140%);overflow:visible;
 }
-html[data-theme="dark"] body[data-product][data-platform-page="workspace"] .workspace-dock {
+html[data-theme="dark"] body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock {
  --dock-accent:#c2b0ff;--dock-active:#b59aff24;
  background:rgba(26,26,30,.94);box-shadow:0 12px 32px #0005;
 }
-html body[data-product][data-platform-page="workspace"] .workspace-dock :is(a,button) {
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is(a,button) {
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
  flex:1 1 0;min-width:0;min-height:56px;box-sizing:border-box;padding:8px 4px;margin:0;
  border:0;border-radius:12px;background:transparent;color:var(--platform-muted);
  font:inherit;text-decoration:none;cursor:pointer;line-height:1.4;
  transition:background-color .15s ease,color .15s ease;
 }
-html body[data-product][data-platform-page="workspace"] .workspace-dock :is([aria-current="page"],.is-active) {
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is([aria-current="page"],.is-active) {
  background:var(--dock-active);color:var(--dock-accent);
 }
-html body[data-product][data-platform-page="workspace"] .workspace-dock :is(a,button):hover { background:var(--glass-hover);color:var(--dock-accent); }
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is(a,button):hover { background:var(--glass-hover);color:var(--dock-accent); }
 .workspace-dock svg { width:21px;height:21px;flex-shrink:0;stroke-linecap:round;stroke-linejoin:round; }
 .workspace-dock :is(a,button)>span { position:static;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px; }
 .workspace-dock-divider { flex:none;width:1px;background:var(--platform-border);margin:8px 2px; }
@@ -1097,9 +1097,9 @@ html body[data-product][data-platform-page="workspace"] #platform-dialog.workspa
 .workspace-module-footer [role="status"] { color:var(--platform-muted);font-size:11px; }
 @media(max-width:899px) {
  html body[data-product][data-platform-page="workspace"] main { padding:12px 8px calc(100px + env(safe-area-inset-bottom)) !important; }
- html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { bottom:max(12px,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px)); }
- html body[data-product][data-platform-page="workspace"] .workspace-dock { padding:5px;gap:2px;border-radius:16px; }
- html body[data-product][data-platform-page="workspace"] .workspace-dock :is(a,button) { min-height:54px;padding:7px 2px; }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-shell { bottom:max(12px,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 20px)); }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock { padding:5px;gap:2px;border-radius:16px; }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is(a,button) { min-height:54px;padding:7px 2px; }
  .workspace-dock :is(a,button)>span { font-size:9px; }
  html body[data-product][data-platform-page="workspace"] #platform-dialog.workspace-module-dialog {
   width:calc(100vw - 24px);max-width:calc(100vw - 24px);padding:16px;
@@ -1110,7 +1110,7 @@ html body[data-product][data-platform-page="workspace"] #platform-dialog.workspa
  .workspace-module-card>.platform-button { grid-column:2;justify-self:start; }
 }
 @media(prefers-reduced-motion:reduce) {
- html body[data-product][data-platform-page="workspace"] .workspace-dock :is(a,button) { transition:none; }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is(a,button) { transition:none; }
 }
 
 /* Improve the Persian day-number weight without changing weekday labels. */
@@ -1119,12 +1119,12 @@ html body[data-product][data-platform-page="workspace"] [data-calendar-system="p
 }
 
 /* Workspace/module links remain in the same position in every module. */
-html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { width:min(720px,calc(100vw - 24px)); }
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-shell { width:min(720px,calc(100vw - 24px)); }
 .workspace-dock-links,.workspace-dock-tools { display:flex;flex:1 1 0;gap:4px;min-width:0; }
 @media(max-width:899px) {
  html body[data-product][data-platform-page="workspace"] main { padding-bottom:calc(168px + env(safe-area-inset-bottom)) !important; }
- html body[data-product][data-platform-page="workspace"] .workspace-dock-shell { width:min(480px,calc(100vw - 20px)); }
- html body[data-product][data-platform-page="workspace"] .workspace-dock { flex-direction:column;gap:3px; }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-shell { width:min(480px,calc(100vw - 20px)); }
+ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock { flex-direction:column;gap:3px; }
  .workspace-dock-links,.workspace-dock-tools { flex:none;width:100%;gap:2px; }
  .workspace-dock-divider { width:auto;height:1px;margin:1px 8px; }
 }

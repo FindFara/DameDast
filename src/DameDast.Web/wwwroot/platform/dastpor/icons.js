@@ -13,19 +13,12 @@ const sections = [
   ["reports", "analytics-hd.svg", "Reports", "گزارش‌ها"],
 ];
 
-export function financeHome(definition) {
-  const route = esc(definition.route);
-  return `<section class="dastpor-home" aria-label="${bilingual("DastPor home", "خانه دست‌پر")}">
-    <nav class="dastpor-home-grid" aria-label="${bilingual("Finance sections", "بخش‌های مالی")}">
-      ${sections.filter(([key]) => definition.pages.includes(key)).map(([key, file, en, fa]) =>
-        `<a class="dastpor-home-tile" href="${route}#${key}">
-          <img src="/DastPor/icons/${file}" width="112" height="112" alt="" decoding="async">
-          <span>${esc(bilingual(en, fa))}</span>
-        </a>`).join("")}
-    </nav>
-    <div class="dastpor-home-actions">
-      <a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a>
-      <a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a>
-    </div>
-  </section>`;
+export function financeShortcuts(pages) {
+  return `<nav class="dastpor-shortcuts" aria-label="${bilingual("Finance sections", "بخش‌های مالی")}">
+    ${sections.filter(([key]) => pages.includes(key)).map(([key, file, en, fa]) =>
+      `<a href="#${key}">
+        <span class="dastpor-shortcut-tile"><img src="/DastPor/icons/${file}" width="112" height="112" alt="" decoding="async"></span>
+        <span class="dastpor-shortcut-label">${esc(bilingual(en, fa))}</span>
+      </a>`).join("")}
+  </nav>`;
 }

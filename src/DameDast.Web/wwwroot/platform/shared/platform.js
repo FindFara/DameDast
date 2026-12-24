@@ -4,7 +4,7 @@ import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
-import { financeHome } from "../dastpor/icons.js";
+import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
@@ -28,7 +28,7 @@ const pageTitles = {
 };
 const legacyPages = {
   overview: "dastpor", goals: "dastpor", connected: "dastpor", monthlyPlan: "dastpor",
-  monthlyExpenses: "dastpor", locked: "dastpor", receivables: "dastpor",
+  monthlyExpenses: "dastpor", suggestions: "dastpor", locked: "dastpor", receivables: "dastpor",
   weeklyPlan: "sarzaboon", developmentStudy: "sarzaboon", developmentExercise: "damedast",
   workoutPrograms: "damedast", workoutTimer: "damedast", weightPlan: "damedast"
 };
@@ -84,6 +84,7 @@ export class ProductPlatform {
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
     this.desk = new DeskController(this);
+    this.dastpor = new DastporDashboard(callbacks);
     const syncViewport = () => {
       const viewport = window.visualViewport;
       document.documentElement.style.setProperty("--workspace-viewport-height", Math.round(viewport?.height || window.innerHeight) + "px");
@@ -135,23 +136,29 @@ export class ProductPlatform {
 
   apps() {
     const disabled = read(this.accessKey, []);
-    return this.catalog.map(app => ({ ...app, enabled: !disabled.includes(app.definition.key) }));
+    return this.catalog.map(app => {
+      const { definition } = app;
+      const visibleDefinition = definition.key === "dastpor" && definition.pages.includes("suggestions")
+        ? { ...definition, pages: definition.pages.filter(page => page !== "suggestions") }
+        : definition;
+      return { ...app, definition: visibleDefinition, enabled: !disabled.includes(definition.key) };
+    });
   }
 
   route(hash) {
     if (!this.catalog.length) return null;
     if (["bookmarks","workbench"].includes(hash)) { history.replaceState(null,"","/"); hash = "workspace"; }
-    if (hash === "settings") {
-      this.openSettingsOnRender = true;
-      history.replaceState(null,"",location.pathname+location.search+(location.pathname.replace(/\/$/, "") === "/dastpor" ? "#workspace" : ""));
-      hash = "workspace";
-    }
     const pathname = location.pathname.replace(/\/$/, "") || "/";
     const direct = this.apps().find(app => app.definition.route === pathname);
     if (!direct) return null;
+    if (hash === "settings" && direct.definition.key !== "dastpor") {
+      this.openSettingsOnRender = true;
+      history.replaceState(null,"",location.pathname+location.search);
+      hash = "workspace";
+    }
     let app = direct;
     if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) &&
-      !(direct.definition.key === "dastpor" && ["overview", "savings"].includes(hash))) {
+      !(direct.definition.key === "dastpor" && ["overview", "savings", "financeSettings"].includes(hash))) {
       const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
       app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
     }
@@ -186,6 +193,10 @@ export class ProductPlatform {
     if (!this.current) return;
     const { definition } = this.current;
     const isModule = definition.key !== "damedast";
+    if (definition.key === "dastpor" && this.current.enabled) {
+      this.renderFinanceHeader(page);
+      return;
+    }
     const showingModuleHome = page === "moduleHome";
     const navigation = [...(isModule ? ["moduleHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
     const pageName = name => name === "moduleHome" || name === "workspace" && !isModule ? bilingual("Home", "خانه") :
@@ -220,9 +231,21 @@ export class ProductPlatform {
     mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, isModule ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
   }
 
+  renderFinanceHeader(page) {
+    document.body.dataset.product = "dastpor";
+    document.body.dataset.platformPage = page;
+    document.body.dataset.workspaceEditing = "false";
+    document.querySelector(".brand").href = this.current.definition.route;
+    const accountMenu = document.getElementById("workspace-account-menu");
+    if (accountMenu?.matches(":popover-open")) accountMenu.hidePopover();
+    this.shell.hidden = false;
+    this.shell.innerHTML = this.dastpor.navigation(page);
+    document.querySelector("#navigation").replaceChildren();
+    document.querySelector("#mobile-navigation").replaceChildren();
+  }
+
   renderModuleHome(root, sections) {
     const { definition } = this.current;
-    if (definition.key === "dastpor") { root.innerHTML = financeHome(definition); return; }
     const route = esc(definition.route);
     const tiles = definition.pages.map(name => {
       const label = pageTitles[name] ? platformText(pageTitles[name]) : name === "languageLessons" ? platformText("Grammar") : t(sections[name]?.[0] || name);
@@ -381,6 +404,7 @@ export class ProductPlatform {
   }
 
   handle(event) {
+    if (this.current?.definition.key === "dastpor") this.dastpor.handle(event);
     if (this.desk.handle(event)) return;
     const calendarControl = event.target.closest("[data-desk-month]");
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }

@@ -114,7 +114,7 @@ export function openApplications(dialog,applications,selected,icon,change,option
 }
 export function workspaceDock(applications,current,icon,session={}) {
  const mark=key=>railIcon(key,icon);
- const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
+ const modules=["sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
  const link=(definition,key,label)=>`<a href="${esc(widgetWorkspaceHref(definition))}" data-workspace-product="${esc(definition.key)}" ${definition.key !== deskKey ? `title="${esc(bilingual("Widget workspace: ", "میز کار ویجت‌های ") + productName(definition))}"` : ""} ${definition.key===current ? 'aria-current="page"' : ""}>${mark(key)}<span>${esc(label)}</span></a>`;
  return `<nav class="workspace-dock" aria-label="${bilingual("Workspace navigation","منوی میز کار")}">
   <div class="workspace-dock-links">

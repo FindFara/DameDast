@@ -220,7 +220,6 @@ const noteLayout = new ResizeObserver(entries => {
 
 let benchmarkData = null,
   benchmarkLoading = false,
-  lastBenchmarkRead = 0,
   benchmarkError = "",
   benchmarkCap = 40,
   benchmarkFundMin = 20;
@@ -411,6 +410,11 @@ const platform = new ProductPlatform({
   },
   amountsVisible: () => dashboardAmountsVisible,
   session: () => session, scope: () => space === "demo" ? "demo" : accountSpace(session), network, icon, render, sync, error: showError,
+  financeEntry(kind, preset, id) {
+    if (id) openEditor("transaction", id);
+    else if (["income", "expense"].includes(kind)) openEditor("transaction", null, kind, preset);
+    else openEditor(kind);
+  },
   action: name => {
     if (name === "privacy") { dashboardAmountsVisible = !dashboardAmountsVisible; render(); return; }
     if (name === "finance-quick") {
@@ -480,6 +484,7 @@ $("#view").addEventListener("submit", event => {
 Object.assign(sections, {
   workspace: ["Workspace", sections.overview[1]],
   moduleHome: ["Home", sections.overview[1]],
+  financeSettings: ["Settings", sections.settings[1]],
   routines: ["RoozBeRooz", sections.habits[1]],
   savings: ["Savings goals", sections.goals[1]],
   flashcards: ["Flashcards", sections.languageVocabulary[1]],
@@ -649,10 +654,15 @@ function render() {
   notePage.capture();
   language.capture();
   deskTools.capture();
-  const rawPage = location.hash.slice(1);
+  let rawPage = location.hash.slice(1);
   const application = platform.route(isNoteRoute(rawPage) ? "notes" : rawPage);
   if (!application) { platform.renderUnavailable($("#view")); return; }
-  const route=resolveLearningRoute(rawPage);
+  const isFinance = application.definition.key === "dastpor";
+  if (rawPage === "suggestions") {
+    rawPage = "home";
+    history.replaceState(null, "", location.pathname + location.search + "#home");
+  }
+  const route=resolveLearningRoute(isFinance && rawPage === "settings" ? "financeSettings" : rawPage);
   const requested = ["bookmarks","workbench","settings","developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workspace" : route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
@@ -661,8 +671,9 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = application.enabled && application.definition.key !== "damedast" && (rawPage === "home" || application.definition.key === "dastpor" && !rawPage) ? "moduleHome"
-    : application && (!application.enabled || !rawPage || rawPage === "overview" && application.definition.key === "dastpor") ? "workspace"
+  page = application.enabled && ((isFinance && ["", "home", "workspace", "overview"].includes(rawPage)) ||
+    (application.definition.key !== "damedast" && rawPage === "home")) ? "moduleHome"
+    : application && (!application.enabled || !rawPage) ? "workspace"
     : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) && hash !== "moduleHome" ? hash : application ? "workspace" : "overview";
   if (application?.definition.key === "dastpor" && page === "goals") page = "savings";
   trackPageView(page, session.csrf);
@@ -691,7 +702,9 @@ function render() {
     }
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
-  if (page === "moduleHome") platform.renderModuleHome($("#view"), sections);
+  if (isFinance && page === "moduleHome") platform.dastpor.render($("#view"), c, application.definition.pages);
+  else if (isFinance && page === "financeSettings") platform.dastpor.renderSettings($("#view"));
+  else if (page === "moduleHome") platform.renderModuleHome($("#view"), sections);
   else if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
   else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
   else if (application && page === "routines") platform.routines.page($("#view"));
@@ -715,12 +728,6 @@ function render() {
     Date.now() - lastMarketRead > 60000
   )
     void loadMarket();
-  if (
-    page === "suggestions" &&
-    !benchmarkLoading &&
-    Date.now() - lastBenchmarkRead > 60000
-  )
-    void loadBenchmarks();
 }
 function openEditor(kind, id = null, type = null, preset = null) {
   if(kind === "allocationPlan") { openEditor("budget"); return; }
@@ -3214,9 +3221,7 @@ function updatePlanTotal() {
 async function loadBenchmarks() {
   if (benchmarkLoading) return;
   benchmarkLoading = true;
-  lastBenchmarkRead = Date.now();
   benchmarkError = "";
-  if (ready && page === "suggestions") render();
   try {
     const r = await network("/api/benchmarks");
     if (!r.ok) throw Error();
@@ -3230,8 +3235,7 @@ async function loadBenchmarks() {
     benchmarkError = "Price history is unavailable. You can import CSV.";
   } finally {
     benchmarkLoading = false;
-    if (ready && page === "suggestions") render();
-  }
+    }
 }
 async function importBenchmarkPrices() {
   if (!$("#benchmark-adjusted").checked)
