@@ -15,3 +15,7 @@ src/DameDast.Web/appsettings.*.local.json
 *.DotSettings.user
 *.pubxml.user
 /.idea/**/riderPublish.xml
+
+/examples/sqlite-demo/.build-*/
+/examples/sqlite-demo/*.db-wal
+/examples/sqlite-demo/*.db-shm

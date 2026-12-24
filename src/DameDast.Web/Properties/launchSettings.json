@@ -17,6 +17,20 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "Storage__Provider": "PostgreSql"
       }
+    },
+    "LocalSqliteSample": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "launchUrl": "dastpor#profile",
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Storage__Provider": "Sqlite",
+        "Storage__DataDirectory": "data/sqlite-sample",
+        "Storage__SqliteSeedFile": "../../examples/sqlite-demo/damedast-demo.db",
+        "ConnectionStrings__LocalSqlite": "Data Source=data/sqlite-sample/damedast-local.db",
+        "Features__DemoData": "false"
+      }
     }
   }
 }

@@ -31,6 +31,16 @@ To run only the server-free integration tests:
 dotnet test tests/DameDast.Tests --filter FullyQualifiedName~SqliteStorageTests
 ```
 
+## Run the committed SQLite sample
+
+The repository includes `examples/sqlite-demo/damedast-demo.db`, containing a synthetic local account and sample records in the real SQLite module tables.
+
+```sh
+dotnet run --project src/DameDast.Web --launch-profile LocalSqliteSample
+```
+
+Open <http://localhost:5000/dastpor#profile>, sign in as `demo` / `DameDastDemo2026!`, and use the normal module routes. The profile copies the fixture once to `data/sqlite-sample/damedast-local.db` under the web project and preserves subsequent edits. Its `Storage:SqliteSeedFile` option is restricted to Development and SQLite. Browser-only demo mode is disabled in this profile so you exercise the database account. See [the fixture guide](../examples/sqlite-demo/README.md) for regeneration and reset instructions.
+
 ## Develop locally with PostgreSQL
 
 Install Docker with the Compose plugin. Start PostgreSQL from the repository root:

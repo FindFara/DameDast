@@ -16,6 +16,16 @@
 - Organize notes, tasks, routines, and language practice with a Persian calendar.
 - Install the app as a PWA, start in guest mode, or configure Google sign-in to sync across devices.
 
+## Run with a prepopulated SQLite database
+
+With the .NET 10 SDK installed:
+
+```sh
+dotnet run --project src/DameDast.Web --launch-profile LocalSqliteSample
+```
+
+Open <http://localhost:5000/dastpor#profile> and sign in with `demo` / `DameDastDemo2026!`. The [sample database](examples/sqlite-demo/damedast-demo.db) is included in this repository; the profile creates a separate working copy. See the [sample guide](examples/sqlite-demo/README.md).
+
 ## Run with Docker
 
 Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD`. Then run:

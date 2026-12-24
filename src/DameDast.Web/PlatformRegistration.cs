@@ -10,9 +10,9 @@ using DameDast.WorkspaceEngine;
 
 namespace DameDast.Web;
 
-internal static class PlatformRegistration
+public static class PlatformRegistration
 {
-    internal static IServiceCollection AddPlatform(this IServiceCollection services)
+    public static IServiceCollection AddPlatform(this IServiceCollection services)
     {
         static string Connection(IServiceProvider provider)
         {
@@ -30,7 +30,7 @@ internal static class PlatformRegistration
             .AddModularRecordSync();
     }
 
-    internal static async Task MigratePlatformAsync(this IServiceProvider services, CancellationToken ct)
+    public static async Task MigratePlatformAsync(this IServiceProvider services, CancellationToken ct)
     {
         foreach (var database in services.GetServices<IModuleDatabase>())
             await database.MigrateAsync(ct);
