@@ -76,11 +76,11 @@ export function openApplications(dialog,applications,selected,icon,change,option
 export function workspaceDock(applications,current,icon,session={}) {
  const mark=key=>railIcon(key,icon);
  const modules=["dastpor","sarosamoon","sarzaboon"].map(key=>applications.find(app=>app.definition.key===key)).filter(Boolean);
- const link=(definition,key,label)=>`<a href="${esc(widgetWorkspaceHref(definition))}" data-workspace-product="${esc(definition.key)}" ${definition.key !== deskKey ? `title="${esc(bilingual("Widget workspace: ", "میز کار ویجت‌های ") + productName(definition))}"` : ""} ${definition.key===current ? 'aria-current="page"' : ""}>${moduleIcon(definition.key, mark, key)}<span>${esc(label)}</span></a>`;
+ const link=(definition,key,label)=>`<a href="${esc(widgetWorkspaceHref(definition))}" data-workspace-product="${esc(definition.key)}" aria-label="${esc(label)}" title="${esc(label)}" ${definition.key===current ? 'aria-current="page"' : ""}>${moduleIcon(definition.key, mark, key)}</a>`;
  return `<nav class="workspace-dock" aria-label="${bilingual("Workspace navigation","منوی میز کار")}">
   <div class="workspace-dock-links">
    ${link({key:deskKey,route:"/"},"home",bilingual("Workspace","میز کار"))}
-   ${modules.map(({definition})=>link(definition,definition.icon,bilingual("Widgets: ", "ویجت ") + productName(definition))).join("")}
+   ${modules.map(({definition})=>link(definition,definition.icon,productName(definition))).join("")}
   </div>
   <span class="workspace-dock-divider" aria-hidden="true"></span>
   <div class="workspace-dock-tools">

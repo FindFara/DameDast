@@ -1,8 +1,8 @@
 const artwork = Object.freeze({
-  damedast: "/icons/modules/damedast.png",
-  dastpor: "/icons/modules/dastpor.png",
-  sarosamoon: "/icons/modules/sarosamoon.jpg",
-  sarzaboon: "/icons/modules/sarzaboon.png",
+  damedast: "/icons/modules/damedast.webp",
+  dastpor: "/icons/modules/dastpor.webp",
+  sarosamoon: "/icons/modules/sarosamoon.webp",
+  sarzaboon: "/icons/modules/sarzaboon.webp",
 });
 
 /** Shared artwork for product identity; section and action icons stay independent. */
