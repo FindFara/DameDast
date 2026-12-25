@@ -1,0 +1,17 @@
+/* Clip the source tiles' outer corners without changing the approved artwork. */
+.module-artwork {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 25%;
+  clip-path: inset(0 round 25%);
+}
+.workspace-dock .module-artwork { width: 32px; height: 32px; }
+.workspace-menu .module-artwork { width: 28px; height: 28px; }
+.workspace-mini-modules .module-artwork { width: 42px; height: 42px; }
+.product-mark > .module-artwork { width: 100%; height: 100%; }
+.module-brand > i:has(> .module-artwork),
+.product-mark:has(> .module-artwork) { background: transparent; padding: 0; }
+.module-brand > i { flex: none; }

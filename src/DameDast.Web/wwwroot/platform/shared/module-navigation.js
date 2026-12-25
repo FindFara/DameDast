@@ -4,6 +4,8 @@ import { accountAvatarMarkup } from "../../profile-menu.js";
 import { bilingual as label } from "./text.js";
 import { moduleConfig, moduleSettingsSections, resolveModuleSettingsSection } from "./module-config.js";
 
+import { moduleIcon } from "./module-icons.js";
+
 export class ModuleNavigation {
   constructor(callbacks) { this.callbacks = callbacks; }
 
@@ -22,7 +24,7 @@ export class ModuleNavigation {
     const settingsMenu = `<div class="module-nav-group"><h2>${t("Settings")}</h2>${moduleSettingsSections(key).map(([id, glyph, title]) => `<a href="#settings/${id}" data-module-page="moduleSettings" data-module-settings-section="${id}">${icon(glyph)}<span>${t(title)}</span></a>`).join("")}</div>`;
     const footer = `<div data-module-menu-context="main">${profile}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div>`;
     return `<aside class="module-sidebar" aria-label="${esc(label(...config.title)) + " · " + t("Menu")}">
-      <a class="module-brand" href="${config.homeHref}"><i>${icon(config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a>
+      <a class="module-brand" href="${config.homeHref}"><i>${moduleIcon(key, icon, config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a>
       <nav class="module-side-navigation" aria-label="${label("Module sections", "بخش‌های ماژول")}">
         <div data-module-menu-context="main">${mainMenu}</div>
         <div data-module-menu-context="settings" hidden>${settingsMenu}</div>
@@ -35,7 +37,7 @@ export class ModuleNavigation {
       ${groups.flatMap(([, , links]) => links).filter(([route]) => config.mobile.includes(route)).map(([route, glyph, en, fa]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(en, fa))).join("")}
       ${quickMenu ? `<button type="button" data-module-toggle="quick" aria-haspopup="dialog" aria-controls="module-quick" aria-expanded="false">${icon("plus")}<span>${label("New entry", "ثبت تراکنش")}</span></button>` : ""}
     </nav>
-    <dialog id="module-menu" class="module-dialog module-mobile-menu" aria-label="${label("Menu", "منو")}"><header><a class="module-brand" href="${config.homeHref}"><i>${icon(config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a><form method="dialog"><button class="icon-button" aria-label="${t("Close")}">${icon("close")}</button></form></header><nav class="module-side-navigation"><div data-module-menu-context="main">${mainMenu}</div><div data-module-menu-context="settings" hidden>${settingsMenu}</div>${utilities}</nav><div class="module-sidebar-footer module-mobile-menu-footer">${footer}</div></dialog>
+    <dialog id="module-menu" class="module-dialog module-mobile-menu" aria-label="${label("Menu", "منو")}"><header><a class="module-brand" href="${config.homeHref}"><i>${moduleIcon(key, icon, config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a><form method="dialog"><button class="icon-button" aria-label="${t("Close")}">${icon("close")}</button></form></header><nav class="module-side-navigation"><div data-module-menu-context="main">${mainMenu}</div><div data-module-menu-context="settings" hidden>${settingsMenu}</div>${utilities}</nav><div class="module-sidebar-footer module-mobile-menu-footer">${footer}</div></dialog>
     ${quickMenu}`;
   }
 
@@ -82,3 +84,4 @@ export class ModuleNavigation {
     if (control.closest(".module-dialog") && !control.closest("form")) control.closest("dialog").close();
   }
 }
+

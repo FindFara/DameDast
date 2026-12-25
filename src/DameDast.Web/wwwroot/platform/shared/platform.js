@@ -17,6 +17,8 @@ import { bilingual, platformText, productDescription, productName } from "./text
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
 
+import { moduleIcon } from "./module-icons.js";
+
 const prefix = "/api/platform";
 const catalogKey = "damedast:application-catalog";
 const renderers = { damedast: deskWidgets, dastpor: financeWidgets, sarosamoon: productivityWidgets, sarzaboon: languageWidgets };
@@ -228,7 +230,7 @@ export class ProductPlatform {
     this.shell.innerHTML = showingWorkspace
       ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session())}</aside>`
       : `<div class="product-topbar"><div class="product-brand">
-        <a class="product-mark" href="${isModule ? moduleHomeHref(definition) : definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
+        <a class="product-mark" href="${isModule ? moduleHomeHref(definition) : definition.route}" aria-label="${esc(productName(definition))}">${moduleIcon(definition.key, this.callbacks.icon, definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
       ${this.current.enabled && !showingModuleHome ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
@@ -480,4 +482,5 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
 
