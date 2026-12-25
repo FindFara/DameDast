@@ -665,12 +665,13 @@ function render() {
   const application = platform.route(isNoteRoute(rawPage) ? "notes" : rawPage);
   if (!application) { platform.renderUnavailable($("#view")); return; }
   const isFinance = application.definition.key === "dastpor";
+  const hasOverview = ["dastpor", "sarosamoon"].includes(application.definition.key);
   if (rawPage === "suggestions") {
     rawPage = "home";
     history.replaceState(null, "", location.pathname + location.search + "#home");
   }
   const isModule = hasModuleNavigation(application.definition.key);
-  if (isModule && !isFinance && rawPage === "home") {
+  if (isModule && !hasOverview && rawPage === "home") {
     rawPage = "workspace";
     history.replaceState(null, "", location.pathname + location.search + "#workspace");
   }
@@ -685,7 +686,7 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = application.enabled && ((isFinance && ["", "home", "overview"].includes(rawPage)) ||
+  page = application.enabled && ((hasOverview && ["", "home", "overview"].includes(rawPage)) ||
     (application.definition.key !== "damedast" && rawPage === "home")) ? "moduleHome"
     : application && (!application.enabled || !rawPage) ? "workspace"
     : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) && hash !== "moduleHome" ? hash : application ? "workspace" : "overview";
@@ -717,6 +718,7 @@ function render() {
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
   if (isFinance && page === "moduleHome") platform.dastpor.render($("#view"), c, application.definition.pages);
+  else if (application.definition.key === "sarosamoon" && page === "moduleHome") platform.sarosamoon.render($("#view"), { ...c, routineWidgets: key => platform.routines.widget(key) }, application.definition.pages);
   else if (isModule && page === "moduleSettings") $("#view").innerHTML = moduleSettingsPage({ ...c, moduleSettingsSection }, icon);
   else if (isModule && page === "moduleProfile") {
     $("#view").innerHTML = moduleProfilePage(c);
@@ -3697,3 +3699,4 @@ document.addEventListener('submit', event => {
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);
 document.addEventListener('keydown',event=>{const picker=document.getElementById('asset-import-picker');if(event.key==='Escape'&&picker?.open){picker.open=false;picker.querySelector('summary').focus();}});
+

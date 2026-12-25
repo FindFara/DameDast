@@ -14,13 +14,13 @@ const configs = {
     mobile: ["moduleHome", "transactions", "accounts"], notifications: ["installments", "goals", "checks"],
   },
   sarosamoon: {
-    home: "workspace", homeHref: "#workspace", icon: "tasks", title: ["SarOSamoon", "سر و سامان"], caption: ["Plan and track your day", "برنامه‌ریزی و پیگیری روزمره"],
+    home: "moduleHome", homeHref: "#home", icon: "tasks", title: ["SarOSamoon", "سر و سامان"], caption: ["Plan and track your day", "برنامه‌ریزی و پیگیری روزمره"],
     groups: [
-      ["", "", [["workspace", "overview", "Overview", "نمای کلی"]]],
+      ["", "", [["moduleHome", "overview", "Overview", "نمای کلی"]]],
       ["Daily planning", "برنامه‌ریزی روزانه", [["tasks", "tasks", "Tasks", "کارها"], ["calendar", "calendar", "Calendar", "تقویم"], ["routines", "habits", "RoozBeRooz", "روزبه‌روز"], ["reminders", "bell", "Reminders", "یادآوری‌ها"]]],
       ["Notes and projects", "یادداشت و پروژه‌ها", [["notes", "notes", "Notes", "یادداشت‌ها"], ["projects", "projects", "Projects", "پروژه‌ها"], ["goals", "goals", "Goals", "هدف‌ها"], ["habits", "habits", "Habits", "عادت‌ها"]]],
     ],
-    mobile: ["workspace", "tasks", "notes"], notifications: ["reminders", "tasks"],
+    mobile: ["moduleHome", "tasks", "notes"], notifications: ["reminders", "tasks"],
     extraSettings: [["week", "calendar", "This week"], ["notes", "notes", "Notes settings"], ["calendar", "calendar", "Calendar"]],
   },
   sarzaboon: {
@@ -38,3 +38,4 @@ export const hasModuleNavigation = key => Object.hasOwn(configs, key);
 export const moduleConfig = key => configs[key];
 export const moduleSettingsSections = key => [...baseSettings.slice(0, 3), ...(configs[key]?.extraSettings || []), ...baseSettings.slice(3)];
 export const resolveModuleSettingsSection = (key, value) => moduleSettingsSections(key).some(([id]) => id === value) ? value : "account";
+

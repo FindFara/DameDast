@@ -74,9 +74,9 @@ test('productivity and learning menus keep account and settings inline with modu
   for (const product of ['sarosamoon','sarzaboon']) {
     const navigation=new ModuleNavigation({icon,session:()=>context.session});
     const {document}=parseHTML(navigation.markup(product));
-    navigation.updateNavigation(document,'workspace');
+    navigation.updateNavigation(document,product==='sarosamoon'?'moduleHome':'workspace');
     const side=document.querySelector('.module-sidebar');
-    assert.equal(side.querySelector('[aria-current="page"]').getAttribute('href'),'#workspace');
+    assert.equal(side.querySelector('[aria-current="page"]').getAttribute('href'),product==='sarosamoon'?'#home':'#workspace');
     assert.equal(side.querySelectorAll('a[href="/"]').length,1);
     assert.equal(side.querySelector('a[href="#organizer"]'),null);
     const drawer=document.querySelector('#module-menu');
@@ -101,3 +101,4 @@ test('productivity and learning menus keep account and settings inline with modu
     }
   }
 });
+

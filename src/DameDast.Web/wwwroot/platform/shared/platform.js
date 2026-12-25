@@ -6,6 +6,7 @@ import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/w
 import { financeWidgets } from "../dastpor/widgets.js";
 import { ModuleNavigation } from "./module-navigation.js";
 import { hasModuleNavigation } from "./module-config.js";
+import { SarosamoonDashboard } from "../sarosamoon/dashboard.js";
 import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
@@ -87,6 +88,7 @@ export class ProductPlatform {
     this.dialog = document.querySelector("#platform-dialog");
     this.desk = new DeskController(this);
     this.dastpor = new DastporDashboard(callbacks);
+    this.sarosamoon = new SarosamoonDashboard();
     this.moduleNavigation = new ModuleNavigation(callbacks);
     const syncViewport = () => {
       const viewport = window.visualViewport;
@@ -196,6 +198,7 @@ export class ProductPlatform {
     if (!this.current) return;
     const { definition } = this.current;
     if (definition.key !== "dastpor" || page !== "moduleHome") this.dastpor.deactivate();
+    if (definition.key !== "sarosamoon" || page !== "moduleHome") this.sarosamoon.deactivate();
     const isModule = definition.key !== "damedast";
     if (hasModuleNavigation(definition.key) && this.current.enabled && (definition.key !== "dastpor" || page !== "workspace")) {
       this.renderModuleHeader(page);
@@ -477,3 +480,4 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
