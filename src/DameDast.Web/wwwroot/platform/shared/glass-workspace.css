@@ -614,6 +614,7 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-days {
   font-size:10px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time {
+  font-size:11px;
   width:min(100%,22px);
   height:min(100%,22px);
   justify-self:center;

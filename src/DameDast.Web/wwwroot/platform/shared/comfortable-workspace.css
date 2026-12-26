@@ -6,7 +6,7 @@ html body[data-product="damedast"][data-platform-page="workspace"][data-workspac
 html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"] .product-workspace { container-type:inline-size; height:auto; min-height:100%; }
 html body[data-product="damedast"][data-workspace-density="comfortable"] .product-widget>header h2 { font-size:14px; }
 html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-calendar-heading strong { font-size:14px; }
-html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-calendar-days>time { font-size:12px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-calendar-days>time { font-size:13px; }
 html body[data-product="damedast"][data-workspace-density="comfortable"] :is(.desk-calendar-weekdays,.desk-calendar-secondary) { font-size:11px; }
 html body[data-product="damedast"][data-workspace-density="comfortable"] .workspace-bookmark span { font-size:12px; }
 html body[data-product="damedast"][data-workspace-density="comfortable"] .workspace-bookmark :is(i,img,svg) { min-width:30px; min-height:30px; }
