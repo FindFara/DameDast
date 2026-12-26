@@ -5,6 +5,8 @@ export const productName = definition => bilingual(definition.displayName, defin
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
+  "Analog clock": "ساعت عقربه‌ای", "Simple digital clock": "ساعت دیجیتال ساده",
+  "Tall digital clock": "ساعت دیجیتال باریک", "Flip clock": "ساعت ورق‌زن",
   "Stopwatch": "استاپ‌واچ", "Timer": "تایمر",
   "Gregorian calendar": "تقویم میلادی",
   "Time and weather": "ساعت و آب‌وهوا", "Persian calendar": "تقویم شمسی", "Everyday tools": "ابزارهای روزمره",
@@ -16,3 +18,4 @@ const translations = {
   "Study calendar": "تقویم مطالعه", "Investments": "سرمایه‌گذاری", "RoozBeRooz": "روزبه‌روز"
 };
 export const platformText = label => getLanguage() === "fa" && Object.hasOwn(translations, label) ? translations[label] : t(label);
+

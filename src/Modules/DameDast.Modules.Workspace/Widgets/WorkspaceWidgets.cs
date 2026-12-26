@@ -27,6 +27,14 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("timer", "Timer", "Timer", "clock", width: 2, height: 2) with
             { MinimumSize = new(2, 2) },
         Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
+        Define("analog-clock", "Analog clock", "Analog clock", "clock", width: 3, height: 3) with
+            { MinimumSize = new(2, 2), MaximumSize = new(6, 6) },
+        Define("digital-clock", "Simple digital clock", "Simple digital clock", "clock", width: 3, height: 2) with
+            { MinimumSize = new(2, 1), MaximumSize = new(8, 4) },
+        Define("tall-clock", "Tall digital clock", "Tall digital clock", "clock", width: 3, height: 2) with
+            { MinimumSize = new(3, 1), MaximumSize = new(8, 4) },
+        Define("flip-clock", "Flip clock", "Flip clock", "clock", width: 4, height: 2) with
+            { MinimumSize = new(3, 2), MaximumSize = new(10, 5) },
         Define("gregorian-calendar", "Gregorian calendar", "Gregorian calendar", "calendar", width: 3, height: 3),
         Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 3),
         Define("quick-links", "Quick links", "Quick links", "bookmarks", width: 6),
@@ -38,3 +46,4 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(3, 2), MaximumSize = new(3, 10) }
     ];
 }
+

@@ -110,7 +110,9 @@ export class ProductPlatform {
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
-    setInterval(() => {refreshDeskClocks(document);this.desk.weather.refresh(document);}, 10000);
+    setInterval(() => { if (!document.hidden) refreshDeskClocks(document); }, 1000);
+    setInterval(() => { this.desk.weather.refresh(document); }, 10000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshDeskClocks(document); });
   }
 
   get scope() { return this.callbacks.scope(); }
@@ -487,6 +489,7 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
 
 
 

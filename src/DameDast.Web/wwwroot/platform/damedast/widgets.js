@@ -1,8 +1,9 @@
 import { weatherMarkup } from "./weather.js";
+import { workspaceClockMarkup, refreshWorkspaceClocks } from "./clocks.js";
 import { bookmarkMark } from "./shortcuts.js";
 import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
-import { locale, localizedNumber, t, getLanguage } from "../../i18n.js";
+import { locale, numberLocale, localizedNumber, t, getLanguage } from "../../i18n.js";
 import { monthBounds, monthLabel, monthOf, shiftMonth, validMonth } from "../../calendar.js";
 import { shiftDay, weekday } from "../../planner.js";
 import { dayHoliday } from "../../holidays.js";
@@ -26,6 +27,7 @@ function clockWidget(c) {
   </div>`;
 }
 export function refreshDeskClocks(root, now = new Date()) {
+  refreshWorkspaceClocks(root, now, numberLocale());
   const clocks = root.querySelectorAll("[data-desk-clock]");
   if (!clocks.length) return;
   const digital = new Intl.DateTimeFormat(locale(), { timeStyle: "short", timeZone }).format(now);
@@ -193,6 +195,10 @@ export function deskWidgets(key, c) {
     case "stopwatch": return workoutTimerPage({embedded:true,mode:"stopwatch"});
     case "timer": return workoutTimerPage({embedded:true,mode:"timer"});
     case "clock": return clockWidget(c);
+    case "analog-clock":
+    case "digital-clock":
+    case "tall-clock":
+    case "flip-clock": return workspaceClockMarkup(key, new Date(), numberLocale());
     case "calendar":
     case "gregorian-calendar": {
       const gregorian=key==="gregorian-calendar",system=gregorian ? "gregory" : "persian";
@@ -212,3 +218,4 @@ export function deskWidgets(key, c) {
     default: return "";
   }
 }
+
