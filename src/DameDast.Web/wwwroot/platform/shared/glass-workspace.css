@@ -146,6 +146,7 @@ html body #platform-dialog.bookmark-dialog { width: min(490px,calc(100vw - 32px)
 .desk-calendar-days>time { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
 .desk-calendar-days .is-holiday { color: var(--glass-danger); background: color-mix(in srgb,var(--glass-danger) 9%,transparent); }
 .desk-calendar-days [aria-current] { background: var(--accent-soft); color: var(--ink); }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time[aria-current] { background: var(--action); color: var(--on-accent); font-weight: 700; }
 .desk-calendar-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; font-size: 12px; }
 .desk-calendar-footer .calendar-today { min-width: 72px; border-radius: 99px; }
 .desk-calendar-links { display: flex; justify-content: space-around; flex-basis: 100%; border-top: 1px solid var(--platform-border); padding-top: 8px; }
