@@ -1,0 +1,5 @@
+import { clockShell } from "./shared/clock.js";
+export function render({parts,text,now}) { return clockShell("analog-clock",now,text,`<svg class="workspace-analog-face" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle class="workspace-analog-rim" cx="100" cy="100" r="96"/><circle class="workspace-analog-dial" cx="100" cy="100" r="87"/><line class="workspace-analog-hour" data-clock-hand="hours" x1="100" y1="104" x2="100" y2="48" transform="rotate(${parts.hoursAngle} 100 100)"/><line class="workspace-analog-minute" data-clock-hand="minutes" x1="100" y1="108" x2="100" y2="25" transform="rotate(${parts.minutesAngle} 100 100)"/><line class="workspace-analog-second" data-clock-hand="seconds" x1="100" y1="112" x2="100" y2="13" transform="rotate(${parts.secondsAngle} 100 100)"/><circle class="workspace-analog-pin" cx="100" cy="100" r="2.5"/></svg>`); }
+export function refresh(clock,parts) {
+ for(const hand of ["hours","minutes","seconds"])clock.querySelector(`[data-clock-hand="${hand}"]`)?.setAttribute("transform",`rotate(${parts[hand+"Angle"]} 100 100)`);
+}

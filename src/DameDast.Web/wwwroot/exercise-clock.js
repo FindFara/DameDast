@@ -1,3 +1,4 @@
+import { preciseStopwatchText } from "./platform/damedast/components/shared/chronometer.js";
 import { stopwatchElapsed, countdownRemaining, clockText } from "./exercise.js";
 import { getLanguage, localizedNumber } from "./i18n.js";
 const displayClock = ms => clockText(ms).replace(/\d/g, digit => localizedNumber(Number(digit)));
@@ -20,7 +21,7 @@ export class ExerciseClock {
       }
     });
     document.addEventListener("visibilitychange", () => this.update());
-    this.interval=setInterval(()=>this.update(),250);
+    this.interval=setInterval(()=>{if(this.state?.watch.running || this.state?.timer.running)this.update();},50);
   }
   attach(space) {
     const key=`damedast-exercise-clock:${encodeURIComponent(space)}`;
@@ -87,7 +88,13 @@ export class ExerciseClock {
       if(!root.isConnected)continue;
       const text=(selector,value)=>{const el=root.querySelector(selector);if(el)el.textContent=value;};
       const disabled=(selector,value)=>{const el=root.querySelector(selector);if(el)el.disabled=value;};
-      text("[data-stopwatch]",displayClock(stopwatchElapsed(watch)));
+      const watchOutput=root.querySelector("[data-stopwatch]"),precise=watchOutput?.dataset?.clockPrecision==="centiseconds",elapsed=stopwatchElapsed(watch);
+      text("[data-stopwatch]",precise ? preciseStopwatchText(elapsed).replace(/\d/g,digit=>localizedNumber(Number(digit))) : displayClock(elapsed));
+      if(precise)watchOutput.dataset.clockLong=String(elapsed>=3600000);
+      if(root.matches?.("[data-clock-compact-controls]"))for(const [prefix,running] of [["watch",watch.running],["timer",timer.running]]){
+        const start=root.querySelector(`[data-clock-action="${prefix}-start"]`),pause=root.querySelector(`[data-clock-action="${prefix}-pause"]`);
+        if(start)start.hidden=running;if(pause)pause.hidden=!running;
+      }
       text("[data-countdown]",displayClock(remaining));
       text("[data-clock-status]",timer.finished ? getLanguage()==="fa" ? "زمان تمام شد" : "Time is up" : "");
       disabled('[data-clock-action="watch-start"]',watch.running);
@@ -97,7 +104,8 @@ export class ExerciseClock {
       disabled('[data-clock-action="timer-pause"]',!timer.running);
       for(const input of root.querySelectorAll("[data-clock-minutes],[data-clock-seconds]"))input.disabled=timer.running;
       const list=root.querySelector("[data-clock-laps]");
-      if(list && list.innerHTML!==laps)list.innerHTML=laps;
+      const displayedLaps=precise ? watch.laps.map((ms,i)=>`<li><span>${localizedNumber(i+1)}</span><bdi dir="ltr">${preciseStopwatchText(ms).replace(/\d/g,digit=>localizedNumber(Number(digit)))}</bdi></li>`).join("") : laps;
+      if(list && list.innerHTML!==displayedLaps)list.innerHTML=displayedLaps;
     }
   }
 }

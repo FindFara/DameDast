@@ -1,0 +1,5 @@
+/* Shared by the tool picker, workspace tiles and Google service links. */
+svg.google-service-mark, svg.google-service-mark :is(path,rect,circle,text) {
+ stroke:none;stroke-width:0;
+}
+svg.google-service-mark {fill:none;}

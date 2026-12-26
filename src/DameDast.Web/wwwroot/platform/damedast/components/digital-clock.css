@@ -1,0 +1,5 @@
+.workspace-clock-simple-reading {
+  color: #000; font-family: Arial, sans-serif; font-weight: 700;
+  font-size: min(32cqw, 75cqh); line-height: 1; white-space: nowrap;
+}
+html[data-palette="dark-glass"] .workspace-clock-simple-reading { color: #fff; }

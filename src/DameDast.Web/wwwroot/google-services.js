@@ -30,8 +30,8 @@ export const googleServices = Object.freeze([
 ].map(Object.freeze));
 
 export function googleServiceIcon(id) {
-  if(id==="gemini")return '<img src="/icons/shortcuts/gemini.svg" width="32" height="32" alt="" aria-hidden="true">';
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${marks[id] || marks.google}</svg>`;
+  if(id==="gemini")return '<img class="google-service-mark" src="/icons/shortcuts/gemini.svg" width="32" height="32" alt="" aria-hidden="true">';
+  return `<svg class="google-service-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${marks[id] || marks.google}</svg>`;
 }
 
 export function googleServicesMarkup() {

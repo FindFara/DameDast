@@ -53,3 +53,10 @@ test("both day-card variants are registered alongside the existing month calenda
   const provider = readFileSync(new URL("../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs", import.meta.url), "utf8");
   for (const key of calendarWidgetTypes) assert.ok(provider.includes(`Define("${key.slice("damedast.".length)}",`));
 });
+
+test("Persian day-card sizing keeps the day number clear of the month name", () => {
+  const css = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/damedast/components/calendar-day-persian.css", import.meta.url), "utf8");
+  assert.match(css, /font-size:\s*min\(58cqw, 60cqh\)/);
+  assert.match(css, /gap:\s*5cqh/);
+});
+

@@ -1,0 +1,5 @@
+html[data-palette="dark-glass"] .workspace-dot-face { color: #fff; }
+.workspace-dot-face { width: 100%; height: 100%; display: block; color: #000; fill: currentColor; stroke: none; stroke-width: 0; }
+
+.workspace-dot-face circle { fill: currentColor; stroke: none; stroke-width: 0; }
+.workspace-dot-inactive { opacity: .14; }

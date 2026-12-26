@@ -81,7 +81,8 @@ test("digital styles share typography while the seconds clock keeps its seconds"
   assert.ok(seconds.includes('class="workspace-clock-simple-reading workspace-clock-seconds-reading"'));
   assert.ok(seconds.includes("07:30:30"));
   assert.ok(!seconds.includes("<svg"));
-  const css = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/damedast/clocks.css", import.meta.url), "utf8");
+  const styles = url => readFileSync(url, "utf8").replace(/@import url\("([^"]+)"\);/g, (_, file) => styles(new URL(file, url)));
+  const css = styles(new URL("../src/DameDast.Web/wwwroot/platform/damedast/clocks.css", import.meta.url));
   assert.ok(css.includes("color: #000; font-family: Arial, sans-serif; font-weight: 700;"));
   assert.ok(css.includes('.workspace-dot-face { color: #fff; }'));
 });
@@ -131,5 +132,17 @@ test("reduced motion updates the flip digits without animation", () => {
     else globalThis.matchMedia = previous;
   }
 });
+
+test("dot-matrix points stay separated and retain the dim inactive grid", () => {
+  const markup = workspaceClockMarkup("dot-clock", instant);
+  const inactive = markup.match(/<g class="workspace-dot-inactive">([\s\S]*?)<\/g>/)[1];
+  assert.equal((inactive.match(/<circle /g) || []).length, 189);
+  const active = markup.match(/<g class="workspace-dot-active"[^>]*>([\s\S]*?)<\/g>/)[1];
+  for (const radius of active.matchAll(/r="([.\d]+)"/g)) assert.ok(Number(radius[1]) <= .30);
+  const css = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/damedast/components/dot-clock.css", import.meta.url), "utf8");
+  assert.match(css, /\.workspace-dot-face circle\s*\{[^}]*stroke:\s*none;[^}]*stroke-width:\s*0;/);
+  assert.match(css, /\.workspace-dot-inactive\s*\{\s*opacity:\s*\.14;/);
+});
+
 
 

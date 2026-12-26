@@ -1,5 +1,5 @@
 import { DeskWeather, defaultWeatherCity, normalizeWeatherCity } from "./weather.js";
-import { googleServiceIcon } from "../../google-services.js";
+import { toolMark } from "./components/tools.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
 import { marketChoices, defaultMarketSymbols, validMarketSymbols, marketMark } from "../../desk-markets.js";
@@ -204,7 +204,7 @@ export class DeskController {
       const owner=this.scope,items=shortcutGroups.tools,
         selected=Array.isArray(state.toolIds) ? state.toolIds : items.map(item=>item.id);
       const dialog=this.platform.grid.dialog(bilingual("Choose everyday tools","انتخاب ابزارهای روزمره"),
-        `<form class="tools-picker-form"><div class="tools-picker-options">${items.map(item=>`<label class="tools-picker-tile"><input type="checkbox" name="tools" value="${esc(item.id)}" ${selected.includes(item.id) ? "checked" : ""}><i>${item.mark || googleServiceIcon(item.id)}</i><span>${esc(item.fa ? bilingual(item.name,item.fa) : t(item.name))}</span></label>`).join("")}</div><button type="submit" class="platform-button platform-action">${t("Save")}</button></form>`);
+        `<form class="tools-picker-form"><div class="tools-picker-options">${items.map(item=>`<label class="tools-picker-tile"><input type="checkbox" name="tools" value="${esc(item.id)}" ${selected.includes(item.id) ? "checked" : ""}><i>${toolMark(item)}</i><span>${esc(item.fa ? bilingual(item.name,item.fa) : t(item.name))}</span></label>`).join("")}</div><button type="submit" class="platform-button platform-action">${t("Save")}</button></form>`);
       dialog.classList.add("widget-manager-dialog","tools-picker-dialog");
       dialog.addEventListener("close",()=>dialog.classList.remove("widget-manager-dialog","tools-picker-dialog"),{once:true});
       dialog.querySelector(".tools-picker-form").onsubmit=event=>{

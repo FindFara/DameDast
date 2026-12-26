@@ -1,0 +1,22 @@
+.workspace-flip-dial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 5cqw; }
+.workspace-flip-unit {
+  flex: 0 1 43%; height: min(90cqh, 43cqw); min-width: 0;
+  display: grid; place-items: center; position: relative; perspective: 700px;
+  background: #f9faf7; color: #565957; border-radius: 15%;
+  font-size: min(24cqw, 62cqh); font-weight: 700; line-height: 1;
+  box-shadow: 0 3px 8px rgb(0 0 0 / .12);
+}
+.workspace-flip-unit::after {
+  content: ""; position: absolute; z-index: 3; inset: 50% 0 auto; height: 1px;
+  background: rgb(0 0 0 / .22); box-shadow: 0 1px rgb(255 255 255 / .7); pointer-events: none;
+}
+.workspace-flip-hinge { position: absolute; top: calc(50% - 4px); z-index: 4; width: 4px; height: 8px; background: #8d9291; }
+.workspace-flip-hinge-start { left: -2px; }
+.workspace-flip-hinge-end { right: -2px; }
+.workspace-flip-leaf {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+  background: inherit; color: inherit; clip-path: inset(0 0 50%); backface-visibility: hidden;
+  transform-origin: 50% 50%; z-index: 2;
+}
+.workspace-flip-leaf[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .workspace-flip-leaf { display: none; } }

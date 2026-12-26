@@ -1,0 +1,3 @@
+.desk-day-calendar[data-day-calendar="persian"] .day-calendar-month { font-size: min(15cqw, 20cqh); }
+.desk-day-calendar[data-day-calendar="persian"] .day-calendar-number { font-size: min(58cqw, 60cqh); }
+.desk-day-calendar[data-day-calendar="persian"] > time { gap: 5cqh; }

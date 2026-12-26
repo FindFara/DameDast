@@ -1,0 +1,2 @@
+.workspace-clock-seconds-reading { font-size: min(22cqw, 75cqh); }
+.workspace-clock[data-workspace-clock="tall-clock"] { background: transparent; }
