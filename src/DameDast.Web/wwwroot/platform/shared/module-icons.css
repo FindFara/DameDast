@@ -18,3 +18,22 @@
 .module-brand > i:has(> .module-artwork),
 .product-mark:has(> .module-artwork) { background: transparent; padding: 0; }
 .module-brand > i { flex: none; }
+
+
+/* Keep the artwork close together, with no surrounding hover tile. */
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-links {
+  flex: 0 1 auto; gap: 2px; justify-content: center;
+}
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-links > a {
+  flex: 0 0 auto; padding: 4px; min-width: 0;
+}
+html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-links > a:hover {
+  background: transparent;
+}
+@media (min-width: 900px) {
+  html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock-shell {
+    width: min(600px, calc(100vw - 24px));
+  }
+}
+.companion-setting-identity { display: flex; align-items: center; gap: 12px; }
+.companion-setting-identity > .module-artwork { width: 36px; height: 36px; }

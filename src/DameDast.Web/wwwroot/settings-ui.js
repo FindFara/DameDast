@@ -11,6 +11,8 @@ import { t, getLanguage, getTheme, getDigitStyle, numberLocale } from "./i18n.js
 import { escapeHtml as esc } from "./finance.js";
 import { preferences, calendarVisibilityOptions, weeklyAgendaVisibilityOptions } from "./preferences.js";
 import { holidayData } from "./holidays.js";
+import { companionSettings } from "./platform/shared/companion-settings.js";
+
 export function info(label, text) {
   return contextHelp(t(text), {label:t("About")+" "+t(label)});
 }
@@ -34,17 +36,18 @@ export function settingsPage(c, { icon, actionButton, pageHeading }) {
   const p = preferences(),
     button = (action, label) => actionButton(action, label, "", "secondary");
   const workspaces = restoredWorkspaces();
-  const groupIcons={workspace:'projects',appearance:'sun',dashboard:'overview',week:'calendar',notifications:'bell',notes:'notes',calendar:'calendar',account:'accounts',backups:'download',devices:'connected',demo:'wallet'};
-  const groups=[['appearance','Appearance'],...(!c.product ? [['dashboard','Dashboard layout']] : []),['week','This week'],['notifications','Notification settings'],['notes','Notes settings'],['calendar','Calendar'],['account','Account'],['backups','Backups'],['devices','Data and devices'],...(workspaces.length?[['workspace','Backup data copies']]:[]),...(c.session.demoEnabled?[['demo','Sample data']]:[])];
+  const groupIcons={companions:'workbench',workspace:'projects',appearance:'sun',dashboard:'overview',week:'calendar',notifications:'bell',notes:'notes',calendar:'calendar',account:'accounts',backups:'download',devices:'connected',demo:'wallet'};
+  const groups=[['appearance','Appearance'],['companions','Companions'],...(!c.product ? [['dashboard','Dashboard layout']] : []),['week','This week'],['notifications','Notification settings'],['notes','Notes settings'],['calendar','Calendar'],['account','Account'],['backups','Backups'],['devices','Data and devices'],...(workspaces.length?[['workspace','Backup data copies']]:[]),...(c.session.demoEnabled?[['demo','Sample data']]:[])];
   const selected=c.settingsActiveGroup||Object.keys(c.settingsGroupsOpen||{}).find(id=>c.settingsGroupsOpen[id])||'appearance';
   const active=groups.some(([id])=>id===selected)?selected:'appearance';
   const navButton=([id,label])=>`<button type="button" data-settings-section="${id}" aria-controls="settings-panel-${id}" aria-current="${active===id?'page':'false'}">${icon(groupIcons[id]||'settings')}<span>${t(label)}</span></button>`;
   const groupLabel=(en,fa)=>getLanguage()==="fa"?fa:en;
-  const navGroups=[["Account","حساب کاربری",["account"]],["Preferences","تنظیمات",["appearance","dashboard","week","notifications","notes","calendar"]],["Data","داده‌ها",["backups","devices","workspace","demo"]]];
+  const navGroups=[["Account","حساب کاربری",["account"]],["Preferences","تنظیمات",["appearance","companions","dashboard","week","notifications","notes","calendar"]],["Data","داده‌ها",["backups","devices","workspace","demo"]]];
   const submenu=`<nav class="settings-submenu" aria-label="${t('Settings')}">${navGroups.map(([en,fa,ids])=>{const items=ids.map(id=>groups.find(group=>group[0]===id)).filter(Boolean);return items.length?`<div class="settings-nav-group"><span class="settings-nav-caption">${groupLabel(en,fa)}</span>${items.map(navButton).join("")}</div>`:"";}).join("")}</nav>`;
   const startGroup = (id, label, style = "") => `<section class="panel setting-group ${style}" data-setting-group="${id}" id="settings-panel-${id}" aria-labelledby="settings-title-${id}" ${active===id?'':'hidden'}><h2 class="settings-section-heading" id="settings-title-${id}"><span class="asset-row-symbol">${icon(groupIcons[id]||'settings')}</span>${t(label)}</h2><div class="setting-group-content">`;
   const endGroup = `</div></section>`;
   return `<div class="settings-page collection-page collection-settings">${pageHeading(c, "Settings")}<div class="settings-shell">${submenu}<div class="settings-layout settings-v2">${workspaces.length ? `${startGroup("workspace", "Backup data copies", "settings-workspace")}${row("Data source", "Choose the current account data or a local copy restored from backup.", `<select id="workspace-setting" aria-label="${t("Data source")}">${c.session.authenticated ? `<option value="google" ${c.space.startsWith("google:") ? "selected" : ""}>${t("Google account")}</option>` : ""}${!c.session.authenticated ? `<option value="guest" ${c.space === "guest" ? "selected" : ""}>${t("Local")}</option>` : ""}${workspaces.map((w) => `<option value="${w.scope}" ${c.space === w.scope ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`)}${endGroup}` : ""}
+ ${startGroup("companions", "Companions")}${companionSettings(c)}${endGroup}
  ${startGroup("appearance", "Appearance")}${appearanceSettings(c)}
  ${endGroup}${c.product ? "" : `${startGroup("dashboard", "Dashboard layout")}${dashboardSettings(c.dashboardLayoutDraft || p.dashboardLayout, !!c.dashboardLayoutDraft, icon)}${endGroup}`}${startGroup("week", "This week")}
  ${weekSettings(c)}
@@ -128,3 +131,4 @@ export function calendarSettings(c) {
  <p class="holiday-coverage small-note">${t("Local holiday calendar")} · ${t("Available through")} ${holidayData.years.at(-1).toLocaleString(numberLocale(),{useGrouping:false})}</p>
 `;
 }
+

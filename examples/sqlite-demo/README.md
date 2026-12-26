@@ -28,3 +28,16 @@ npm run sample:sqlite -- /absolute/path/to/new-sample.db
 ```
 
 The generator refuses to replace an existing file. It uses the repository's `makeDemo()` and `demoPortfolio()` sample builders and the application's current database models, password hasher and module stores. It creates a new database without importing existing accounts, server keys, sessions or local data. Replace the committed sample only after checking the new file.
+
+## If startup reports "The local SQLite test schema changed"
+
+Update the code first. Schema fingerprints now normalize Windows and Linux line endings and accept existing fingerprints from either system, without removing records or ignoring real model changes.
+
+If the sample was built with a genuinely older model, stop the app and run this from the repository root in PowerShell:
+
+```powershell
+.\scripts\run-fresh-sqlite-sample.ps1
+```
+
+This needs Node.js 24 and the .NET 10 SDK. It generates a new fixture with the current model, then launches `LocalSqliteSample` with an isolated working copy. It prints that copy's path and keeps all previous databases. The login remains `demo` / `DameDastDemo2026!`. Each invocation creates a separate sample; use the printed paths as configuration overrides to reopen that particular copy later.
+

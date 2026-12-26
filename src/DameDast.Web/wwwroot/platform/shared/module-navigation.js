@@ -25,14 +25,14 @@ export class ModuleNavigation {
     const footer = `<div data-module-menu-context="main">${profile}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div>`;
     return `<aside class="module-sidebar" aria-label="${esc(label(...config.title)) + " · " + t("Menu")}">
       <a class="module-brand" href="${config.homeHref}"><i>${moduleIcon(key, icon, config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a>
-      <nav class="module-side-navigation" aria-label="${label("Module sections", "بخش‌های ماژول")}">
+      <nav class="module-side-navigation" aria-label="${label("Companion sections", "بخش‌های هم‌دست")}">
         <div data-module-menu-context="main">${mainMenu}</div>
         <div data-module-menu-context="settings" hidden>${settingsMenu}</div>
         ${utilities}
       </nav>
       <div class="module-sidebar-footer">${footer}</div>
     </aside>
-    <nav class="module-mobile-nav" aria-label="${label("Module navigation", "منوی ماژول")}">
+    <nav class="module-mobile-nav" aria-label="${label("Companion navigation", "منوی هم‌دست")}">
       <button type="button" data-module-toggle="menu" aria-haspopup="dialog" aria-controls="module-menu" aria-expanded="false"><span>${label("Menu", "منو")}</span></button>
       ${groups.flatMap(([, , links]) => links).filter(([route]) => config.mobile.includes(route)).map(([route, glyph, en, fa]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(en, fa))).join("")}
       ${quickMenu ? `<button type="button" data-module-toggle="quick" aria-haspopup="dialog" aria-controls="module-quick" aria-expanded="false">${icon("plus")}<span>${label("New entry", "ثبت تراکنش")}</span></button>` : ""}
@@ -60,7 +60,7 @@ export class ModuleNavigation {
     }
     if (nav) {
       nav.dataset.context = context;
-      nav.setAttribute("aria-label", context === "settings" ? t("Settings") : label("Module sections", "بخش‌های ماژول"));
+      nav.setAttribute("aria-label", context === "settings" ? t("Settings") : label("Companion sections", "بخش‌های هم‌دست"));
       if (previous !== context) nav.scrollTop = this.menuScroll[scrollKey(context)] || 0;
     }
   }
@@ -84,4 +84,5 @@ export class ModuleNavigation {
     if (control.closest(".module-dialog") && !control.closest("form")) control.closest("dialog").close();
   }
 }
+
 

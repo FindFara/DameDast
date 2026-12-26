@@ -5,6 +5,8 @@ import { t } from "../../i18n.js";
 import { bilingual as label } from "./text.js";
 import { moduleConfig, moduleSettingsSections } from "./module-config.js";
 
+import { companionSettings } from "./companion-settings.js";
+
 const panel = (id, title, content) => `<section class="panel setting-group" id="module-settings-${id}" aria-labelledby="module-settings-title-${id}"><h2 class="settings-section-heading" id="module-settings-title-${id}">${title}</h2><div class="setting-group-content">${content}</div></section>`;
 const row = (title, control) => `<div class="setting-row"><div class="setting-label">${title}</div><div class="setting-control">${control}</div></div>`;
 
@@ -14,6 +16,7 @@ export function moduleSettingsPage(c, icon) {
   const sections = {
     account: () => accountSettings(c, { guestName: label("Guest account", "حساب مهمان") }),
     appearance: () => appearanceSettings(c),
+    companions: () => companionSettings(c),
     week: () => weekSettings(c),
     notes: () => notesSettings(c),
     calendar: () => calendarSettings(c),
@@ -35,3 +38,4 @@ export function moduleProfilePage(c) {
     ${panel("account", t("Account"), accountSettings(c, { guestName: label("Guest account", "حساب مهمان") }))}
   </section>`;
 }
+

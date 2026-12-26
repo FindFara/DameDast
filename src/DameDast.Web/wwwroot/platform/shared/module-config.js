@@ -1,6 +1,6 @@
 const baseSettings = [
   ["account", "user", "User account"], ["appearance", "sun", "Appearance"],
-  ["notifications", "bell", "Notification settings"], ["backups", "download", "Backups"],
+  ["notifications", "bell", "Notification settings"], ["companions", "workbench", "Companions"], ["backups", "download", "Backups"],
   ["devices", "connected", "Data and devices"],
 ];
 const configs = {
@@ -38,4 +38,5 @@ export const hasModuleNavigation = key => Object.hasOwn(configs, key);
 export const moduleConfig = key => configs[key];
 export const moduleSettingsSections = key => [...baseSettings.slice(0, 3), ...(configs[key]?.extraSettings || []), ...baseSettings.slice(3)];
 export const resolveModuleSettingsSection = (key, value) => moduleSettingsSections(key).some(([id]) => id === value) ? value : "account";
+
 

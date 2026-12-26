@@ -287,6 +287,8 @@ const context = () => ({
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
   settingsActiveGroup,
+  companionApplications: platform.apps(),
+  selectedCompanions: platform.selectedWorkspaces(),
   themeDraft,
   dashboardLayoutDraft,
   notesView,
@@ -2983,6 +2985,10 @@ document.addEventListener("change", (event) => {
     typeFilter = event.target.value;
     render();
   }
+  if (event.target.matches("[data-companion-key]")) {
+    void platform.updateWorkspaceMenu(event.target.dataset.companionKey, event.target.checked).then(ok => { if (!ok) render(); });
+    return;
+  }
   if(event.target.matches("[data-note-preference]")){
     saveNoteSettings(space,{[event.target.dataset.notePreference]:event.target.type === "checkbox" ? event.target.checked : event.target.value});
     notePage.reloadSettings();render();
@@ -3699,4 +3705,5 @@ document.addEventListener('submit', event => {
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);
 document.addEventListener('keydown',event=>{const picker=document.getElementById('asset-import-picker');if(event.key==='Escape'&&picker?.open){picker.open=false;picker.querySelector('summary').focus();}});
+
 

@@ -112,7 +112,10 @@ public static class DatabaseStorage
                 CREATE TABLE IF NOT EXISTS "__DameDastLocalSchemas" ("Name" TEXT PRIMARY KEY, "Fingerprint" TEXT NOT NULL);
                 """, ct);
             var script = db.Database.GenerateCreateScript();
-            var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
+            // Fixtures can move between Windows and Linux. SQL formatting must not
+            // make the same model look like an incompatible schema.
+            var canonicalScript = script.ReplaceLineEndings("\n");
+            var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalScript)));
             await using var read = db.Database.GetDbConnection().CreateCommand();
             read.Transaction = transaction.GetDbTransaction();
             read.CommandText = """SELECT "Fingerprint" FROM "__DameDastLocalSchemas" WHERE "Name" = $name""";
@@ -124,7 +127,17 @@ public static class DatabaseStorage
             if (existing is string previous)
             {
                 if (previous != fingerprint)
-                    throw new InvalidOperationException("The local SQLite test schema changed. Keep a backup and select a new ConnectionStrings:LocalSqlite file; PostgreSQL migrations are unaffected.");
+                {
+                    // Accept the old Windows fingerprint only when the complete
+                    // current script differs solely by its line endings.
+                    var windowsFingerprint = Convert.ToHexString(SHA256.HashData(
+                        Encoding.UTF8.GetBytes(canonicalScript.ReplaceLineEndings("\r\n"))));
+                    if (previous != windowsFingerprint)
+                        throw new InvalidOperationException($"The local SQLite test schema changed for {db.GetType().Name}. Keep a backup and select a new ConnectionStrings:LocalSqlite file. For LocalSqliteSample, rebuild the sample with the current code; PostgreSQL migrations are unaffected.");
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE "__DameDastLocalSchemas" SET "Fingerprint" = {fingerprint} WHERE "Name" = {db.GetType().FullName!}
+                        """, ct);
+                }
             }
             else
             {
@@ -139,3 +152,4 @@ public static class DatabaseStorage
         finally { await db.Database.CloseConnectionAsync(); }
     }
 }
+

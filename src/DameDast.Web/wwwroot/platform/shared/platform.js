@@ -116,12 +116,12 @@ export class ProductPlatform {
   get scope() { return this.callbacks.scope(); }
   get authenticated() { return this.callbacks.session().authenticated && this.scope === `google:${this.callbacks.session().userId}`; }
   get accessKey() { return `damedast:application-access:${this.scope}`; }
-  get workspaceMenuKey() { return `damedast:workspace-menu:${this.scope}`; }
+  get workspaceMenuKey() { return `damedast:companion-menu:${this.scope}`; }
   selectedWorkspaces() {
     const saved = read(this.workspaceMenuKey, null);
     if (Array.isArray(saved)) return saved;
     const previous = this.apps().filter(({ definition, enabled }) => enabled &&
-      definition.key !== "damedast" && read(this.localKey(definition.key), null)).map(({ definition }) => definition.key);
+      definition.key !== "damedast").map(({ definition }) => definition.key);
     write(this.workspaceMenuKey, previous);
     return previous;
   }
@@ -228,7 +228,7 @@ export class ProductPlatform {
     const accountMenu=document.getElementById("workspace-account-menu");
     if(accountMenu?.matches(":popover-open"))accountMenu.hidePopover();
     this.shell.innerHTML = showingWorkspace
-      ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session())}</aside>`
+      ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session(), this.selectedWorkspaces())}</aside>`
       : `<div class="product-topbar"><div class="product-brand">
         <a class="product-mark" href="${isModule ? moduleHomeHref(definition) : definition.route}" aria-label="${esc(productName(definition))}">${moduleIcon(definition.key, this.callbacks.icon, definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
@@ -269,7 +269,7 @@ export class ProductPlatform {
       const label = pageTitles[name] ? platformText(pageTitles[name]) : name === "languageLessons" ? platformText("Grammar") : t(sections[name]?.[0] || name);
       return `<a class="dastpor-home-tile module-home-tile" href="${route}#${esc(name)}">${this.callbacks.icon(name)}<span>${esc(label)}</span></a>`;
     }).join("");
-    root.innerHTML = `<section class="dastpor-home" aria-label="${esc(productName(definition))}"><nav class="dastpor-home-grid" aria-label="${bilingual("Module sections", "بخش‌های ماژول")}">${tiles}</nav><div class="dastpor-home-actions"><a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a><a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a></div></section>`;
+    root.innerHTML = `<section class="dastpor-home" aria-label="${esc(productName(definition))}"><nav class="dastpor-home-grid" aria-label="${bilingual("Companion sections", "بخش‌های هم‌دست")}">${tiles}</nav><div class="dastpor-home-actions"><a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a><a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a></div></section>`;
   }
 
   renderWorkspace(root, context) {
@@ -482,5 +482,6 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
 
 

@@ -64,6 +64,7 @@ export function applyPreferences() {
     : "DameDast";
 }
 const fa = {
+  "Companions": "هم‌دست‌ها",
   "User account": "حساب کاربری",
   "Blue Glass Light": "شیشهٔ آبی روشن",
   "Blue Glass Dark": "شیشهٔ آبی تیره",
@@ -1658,3 +1659,4 @@ Object.assign(fa, {
  "Passwords do not match.": "رمزهای عبور یکسان نیستند.",
  "Register": "ثبت"
 });
+
