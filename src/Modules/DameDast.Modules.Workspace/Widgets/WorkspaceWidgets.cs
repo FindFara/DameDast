@@ -37,6 +37,10 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(3, 2), MaximumSize = new(10, 5) },
         Define("dot-clock", "Dot matrix clock", "Dot matrix clock", "clock", width: 4, height: 2) with
             { MinimumSize = new(3, 1), MaximumSize = new(10, 5) },
+        Define("day-calendar", "Persian day calendar", "Persian day calendar", "calendar", width: 2, height: 2) with
+            { MinimumSize = new(2, 2), MaximumSize = new(6, 6) },
+        Define("gregorian-day-calendar", "Gregorian day calendar", "Gregorian day calendar", "calendar", width: 2, height: 2) with
+            { MinimumSize = new(2, 2), MaximumSize = new(6, 6) },
         Define("gregorian-calendar", "Gregorian calendar", "Gregorian calendar", "calendar", width: 3, height: 3),
         Define("calendar", "Calendar", "Persian calendar", "calendar", width: 3, height: 3),
         Define("quick-links", "Quick links", "Quick links", "bookmarks", width: 6),
@@ -48,5 +52,6 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(3, 2), MaximumSize = new(3, 10) }
     ];
 }
+
 
 

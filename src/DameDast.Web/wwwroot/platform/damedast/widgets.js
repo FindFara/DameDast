@@ -1,3 +1,4 @@
+import { dayCalendarMarkup, refreshDayCalendars } from "./day-calendar.js";
 import { weatherMarkup } from "./weather.js";
 import { workspaceClockMarkup, refreshWorkspaceClocks } from "./clocks.js";
 import { bookmarkMark } from "./shortcuts.js";
@@ -28,6 +29,7 @@ function clockWidget(c) {
 }
 export function refreshDeskClocks(root, now = new Date()) {
   refreshWorkspaceClocks(root, now, numberLocale());
+  refreshDayCalendars(root, now, numberLocale());
   const clocks = root.querySelectorAll("[data-desk-clock]");
   if (!clocks.length) return;
   const digital = new Intl.DateTimeFormat(locale(), { timeStyle: "short", timeZone }).format(now);
@@ -200,6 +202,8 @@ export function deskWidgets(key, c) {
     case "tall-clock":
     case "flip-clock":
     case "dot-clock": return workspaceClockMarkup(key, new Date(), numberLocale());
+    case "day-calendar":
+    case "gregorian-day-calendar": return dayCalendarMarkup("damedast." + key, new Date(), numberLocale());
     case "calendar":
     case "gregorian-calendar": {
       const gregorian=key==="gregorian-calendar",system=gregorian ? "gregory" : "persian";
@@ -219,5 +223,6 @@ export function deskWidgets(key, c) {
     default: return "";
   }
 }
+
 
 

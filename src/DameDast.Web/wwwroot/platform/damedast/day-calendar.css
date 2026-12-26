@@ -1,0 +1,14 @@
+.desk-day-calendar {
+  width: 100%; height: 100%; min-width: 0; min-height: 0;
+  display: grid; place-items: center; container-type: size; overflow: hidden;
+  background: transparent; color: #000; text-align: center;
+}
+.desk-day-calendar > time { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; width: 100%; height: 100%; }
+.day-calendar-month { color: #29b2e0; font-size: min(23cqw, 23cqh); font-weight: 650; line-height: 1.1; white-space: nowrap; }
+.desk-day-calendar[data-day-calendar="persian"] .day-calendar-month { font-size: min(15cqw, 20cqh); }
+.day-calendar-number { font-size: min(64cqw, 67cqh); font-weight: 600; line-height: .9; font-variant-numeric: tabular-nums; }
+html[data-palette="dark-glass"] .desk-day-calendar { color: #fff; }
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget.is-day-calendar,
+html body[data-product][data-platform-page="workspace"] .widget-preview-card.is-day-calendar {
+  background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none;
+}
