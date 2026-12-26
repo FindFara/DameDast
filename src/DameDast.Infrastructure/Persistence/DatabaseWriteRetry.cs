@@ -20,5 +20,7 @@ internal static class DatabaseWriteRetry
 
     private static bool CanRetry(Exception exception) => exception is DbUpdateConcurrencyException ||
         PostgreSqlConcurrency.CanRetry(exception) ||
+        DameDast.PlatformPersistence.DatabaseStorage.IsSqliteBusy(exception) ||
+        DameDast.PlatformPersistence.DatabaseStorage.IsSqliteUnique(exception) ||
         exception is DbUpdateException update && PostgreSqlConcurrency.CanRetry(update.InnerException);
 }

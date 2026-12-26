@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using DameDast.Application.Features.Administration;
 using DameDast.Application.Interfaces.Administration;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ public class PageViewRepository<TContext>(IDbContextFactory<TContext> factory) :
     public async Task IncrementAsync(string page, DateOnly date, long count, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.ExecuteStoreSqlAsync($"""
             INSERT INTO "PageViews" ("Page", "Date", "Views") VALUES ({page}, {date}, {count})
             ON CONFLICT ("Page", "Date") DO UPDATE SET "Views" = "PageViews"."Views" + EXCLUDED."Views"
             """, ct);

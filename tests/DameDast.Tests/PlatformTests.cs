@@ -16,6 +16,89 @@ namespace DameDast.Tests;
 public sealed class PlatformTests
 {
     [Fact]
+    public void FinanceChartVariantsAreValidatedByTheRegistry()
+    {
+        var registry = new WidgetRegistry([new Modules.DastPor.DastPorWidgets()]);
+        var item = new WidgetPlacement(Guid.NewGuid(), "dastpor.year-income", 0, 0, 6, 4,
+            JsonSerializer.SerializeToElement(new { chartType = "area" }));
+        registry.Validate("dastpor", [item]);
+        registry.Validate("dastpor", [item with { Configuration = JsonSerializer.SerializeToElement(new { chartType = "pie" }) }]);
+        foreach (var value in new object[] { "script", 1, true })
+            Assert.Throws<LayoutValidationException>(() => registry.Validate("dastpor",
+                [item with { Configuration = JsonSerializer.SerializeToElement(new { chartType = value }) }]));
+    }
+
+    [Fact]
+    public void WideBoardPreservesUnplacedLegacyItemsAndAcceptsAdditionalColumns()
+    {
+        var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
+        foreach (var height in new[] { 2, 4, 6 })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 3, height, null)]);
+        foreach (var key in new[] { "damedast.stopwatch", "damedast.timer" })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 2, 2, null)]);
+        var oldTools = new WidgetPlacement(Guid.NewGuid(), "damedast.tools", 0, 0, 3, 6, null);
+        var normalizedTools = registry.Fit("damedast", [oldTools]).Single();
+        Assert.Equal(6, normalizedTools.Height);
+        foreach (var size in new[] { (3,3), (3,6), (2,4), (2,6) })
+            registry.Validate("damedast", [new WidgetPlacement(Guid.NewGuid(), "damedast.tools", 0, 0, size.Item1, size.Item2, null)]);
+        var oldPrice = new WidgetPlacement(Guid.NewGuid(), "damedast.prices", 0, 0, 2, 4, null);
+        Assert.Equal(3, registry.Fit("damedast",[oldPrice]).Single().Width);
+        Assert.Equal(oldTools.Id, normalizedTools.Id);
+        registry.Validate("damedast", [normalizedTools]);
+        var tiles = Enumerable.Range(0,WidgetRegistry.MaximumWidgets).Select(i => new WidgetPlacement(Guid.NewGuid(),"damedast.bookmark",i%WidgetRegistry.Columns,i/WidgetRegistry.Columns,1,1,null)).ToArray();
+        registry.Validate("damedast",tiles);
+        registry.Validate("damedast", [tiles[0] with {PositionX=23}]);
+        Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionX=WidgetRegistry.Columns}]));
+        Assert.Throws<LayoutValidationException>(()=>registry.Validate("damedast",[tiles[0] with {PositionY=10}]));
+        var old = tiles[0] with {PositionX=100,PositionY=100};
+        var fitted = registry.Fit("damedast",tiles.Append(old with {Id=Guid.NewGuid()}).ToArray());
+        Assert.Equal(WidgetRegistry.MaximumWidgets+1,fitted.Count);
+        Assert.Equal(-1,fitted[^1].PositionX);
+        Assert.Equal(old.Configuration,fitted[^1].Configuration);
+    }
+
+    [Fact]
+    public async Task RetiredDeskWidgetsDisappearFromExistingWorkspacesAndCannotBeAddedBack()
+    {
+        await using var app = new FinanceTests.TestApp();
+        using var client = await Client(app, "retired-widgets");
+        var initial = await ReadWorkspace(client, "damedast");
+        var retired = new Modules.Workspace.WorkspaceWidgets().RetiredWidgets;
+        Assert.Equal(5, retired.Count);
+        Assert.DoesNotContain(initial.Widgets, item => retired.Contains(item.WidgetKey));
+
+        var registry = new WidgetRegistry([new Modules.Workspace.WorkspaceWidgets()]);
+        Assert.DoesNotContain(registry.GetWidgets("damedast"), item => retired.Contains(item.Key));
+        var old = retired.Select(key => new WidgetPlacement(Guid.NewGuid(), key, 0, 0, 4, 4, null)).ToArray();
+        // Simulate records persisted before retirement, including an unplaced instance.
+        await using (var db = new NpgsqlConnection(app.Database.ConnectionString))
+        {
+            await db.OpenAsync();
+            foreach (var item in old)
+            {
+                await using var command = new NpgsqlCommand("""
+                    INSERT INTO workspace."WidgetInstances"
+                        ("WorkspaceId","Id","WidgetKey","PositionX","PositionY","Width","Height","CreatedAt","UpdatedAt")
+                    VALUES (@workspace,@id,@key,-1,-1,4,4,now(),now())
+                    """, db);
+                command.Parameters.AddWithValue("workspace", initial.Id);
+                command.Parameters.AddWithValue("id", item.Id);
+                command.Parameters.AddWithValue("key", item.WidgetKey);
+                await command.ExecuteNonQueryAsync();
+            }
+        }
+
+        var current = await ReadWorkspace(client, "damedast");
+        Assert.Equal(initial.Widgets.Select(item => item.Id), current.Widgets.Select(item => item.Id));
+        foreach (var item in old)
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+                new SaveLayout(current.Revision, [item]))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(current.Revision, current.Widgets))).StatusCode);
+        Assert.Equal(current.Widgets.Select(item => item.Id), (await ReadWorkspace(client, "damedast")).Widgets.Select(item => item.Id));
+    }
+
+    [Fact]
     public void EngineRejectsForeignWidgetsOverlapsAndInvalidSettings()
     {
         var registry = new WidgetRegistry([
@@ -74,6 +157,31 @@ public sealed class PlatformTests
         Assert.Equal(read.Id, (await ReadWorkspace(alice, "dastpor")).Id);
         Assert.Equal(HttpStatusCode.OK, (await alice.PostAsJsonAsync("/api/platform/dastpor/workspace/reset", new { revision = read.Revision })).StatusCode);
         Assert.Contains((await alice.GetFromJsonAsync<Snapshot>("/api/finance"))!.Records, x => x.Id == wallet.Id);
+    }
+
+    [Fact]
+    public async Task WidgetSizeIsChosenOnCreationAndCannotBeChangedLater()
+    {
+        await using var app = new FinanceTests.TestApp();
+        using var client = await Client(app, "size-choice");
+        var initial = await ReadWorkspace(client, "damedast");
+        // Use an otherwise empty layout so collision validation cannot mask the size rule.
+        var item = new WidgetPlacement(Guid.NewGuid(), "damedast.bookmark", 0, 0, 2, 1,
+            JsonSerializer.SerializeToElement(new { title = "Bookmark", url = "https://example.com/" }));
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace", new SaveLayout(initial.Revision, [item]))).StatusCode);
+        var created = await ReadWorkspace(client, "damedast");
+        Assert.Equal(2, created.Widgets.Single().Width);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(created.Revision, [item with { Width = 3 }]))).StatusCode);
+        var unchanged = await ReadWorkspace(client, "damedast");
+        Assert.Equal(created.Revision, unchanged.Revision);
+        Assert.Equal(2, unchanged.Widgets.Single().Width);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace",
+            new SaveLayout(unchanged.Revision, [item with { PositionX = 23, PositionY = 3 }]))).StatusCode);
+        var moved = await ReadWorkspace(client, "damedast");
+        Assert.Equal(23, moved.Widgets.Single().PositionX);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/platform/damedast/workspace", new SaveLayout(moved.Revision, []))).StatusCode);
+        Assert.Empty((await ReadWorkspace(client, "damedast")).Widgets);
     }
 
     [Fact]

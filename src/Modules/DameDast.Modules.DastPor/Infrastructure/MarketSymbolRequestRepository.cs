@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using DameDast.Contracts;
 using DameDast.Modules.DastPor;
 using DameDast.Application.Features.Market;
@@ -14,7 +15,7 @@ public sealed class MarketSymbolRequestRepository(IDbContextFactory<DastPorDbCon
         var normalized = input.Symbol.Replace('ي', 'ی').Replace('ك', 'ک').ToUpperInvariant();
         var id = Guid.NewGuid();
         var createdAt = time.GetUtcNow();
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.ExecuteStoreSqlAsync($"""
             INSERT INTO "MarketSymbolRequests" ("Id", "UserId", "Symbol", "NormalizedSymbol", "Category", "Details", "CreatedAt")
             VALUES ({id}, {userId}, {input.Symbol}, {normalized}, {input.Category}, {input.Details ?? ""}, {createdAt})
             ON CONFLICT ("UserId", "NormalizedSymbol") DO NOTHING

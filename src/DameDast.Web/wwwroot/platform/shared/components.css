@@ -1,0 +1,22 @@
+/* Reusable glass primitives for app, public, admin and extension surfaces. */
+:where(body) { background-color: var(--bg); background-image: var(--background-image); background-attachment: fixed; color: var(--ink); }
+:where(.glass-panel, .panel, .platform-card, .product-widget, .widget-preview-card, .application-options, .settings-submenu, .settings-card, .feature-card, .widget) {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--glass-border);
+  border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur));
+}
+:where(dialog, [popover]) { background: var(--surface-raised); color: var(--ink); border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow-raised); backdrop-filter: blur(var(--blur)); }
+:where(dialog)::backdrop { background: var(--overlay); backdrop-filter: blur(5px); }
+:where(input, select, textarea) { background: var(--surface-nested); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-sm); accent-color: var(--accent); }
+:where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:where(button, a) { transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast); }
+:where(button):disabled, :where([aria-disabled="true"]) { opacity: var(--disabled-opacity); cursor: default; }
+:where(.primary, .platform-action) { background: var(--action); color: var(--on-accent); border-color: transparent; }
+:where(.secondary, .platform-button, .icon-button) { background: var(--surface-nested); color: var(--ink); border-color: var(--border); }
+:where(.secondary, .platform-button, .icon-button):hover { background: var(--hover); }
+:where(.positive) { color: var(--positive); }
+:where(.negative, .form-error, [role="alert"]) { color: var(--negative); }
+:where(th) { color: var(--muted); }
+:where(th, td) { border-color: var(--border); }
+:where(progress) { accent-color: var(--accent); }
+:where(.nav-group, .nav-link-row) { --nav-color: var(--accent-ink); }

@@ -8,6 +8,7 @@ public sealed class SarZaboonWidgets() : ProductWidgets(ModuleRegistration.Key)
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
+        Define("translator", "Translator", "Translator", "language", width: 3, height: 3),
         Define("daily-words", "Daily words", "Vocabulary recorded for today", "languageVocabulary", width: 8),
         Define("flashcards", "Flashcards", "Flashcards", "languageVocabulary"),
         Define("review", "Vocabulary review", "Vocabulary review", "languageVocabulary"),

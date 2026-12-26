@@ -13,7 +13,7 @@ public static class ModuleRegistration
     {
         services.AddSingleton(new ApplicationDefinition(Key, "DameDast", "دم‌دست",
             "Personal desk", "میز کار شخصی", "workbench", "/", "slate", 0,
-            ["workbench", "bookmarks"]));
+            []));
         services.RegisterWorkspace<WorkspaceDbContext, WorkspaceWidgets>(connection, Schema, Key);
         services.RegisterRecords<WorkspaceDbContext>(Key, ["bookmark", "workbench", "workoutProgram", "weightEntry", "weightGoal"]);
         return services;

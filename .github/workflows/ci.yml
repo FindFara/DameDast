@@ -98,6 +98,82 @@ jobs:
           done
           cat app.log
           exit 1
-      - run: npm run test:glass
-      - run: npm run test:platform
-      - run: node tests/e2e/mobile-workspace.mjs
+      - name: Run workspace browser suites
+        run: |
+          status=0
+          node tests/e2e/fixed-workspace.mjs || status=1
+          node tests/e2e/blue-glass.mjs || status=1
+          exit "$status"
+
+  dependency-audit:
+    name: Dependency audit and package signatures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NUGET_SIGNATURE_VERIFICATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '>=24.15.0 <25'
+          cache: npm
+      - name: Install npm packages without lifecycle scripts
+        run: npm ci --ignore-scripts --registry=https://registry.npmjs.org/
+      - name: Review npm advisories and publisher signatures
+        id: npm-audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json --registry=https://registry.npmjs.org/ > npm-audit.json
+          advisory_status=$?
+          npm audit signatures --json --registry=https://registry.npmjs.org/ > npm-signatures.json
+          signature_status=$?
+          cat npm-audit.json
+          cat npm-signatures.json
+          echo "advisory_status=$advisory_status" >> "$GITHUB_OUTPUT"
+          echo "signature_status=$signature_status" >> "$GITHUB_OUTPUT"
+      - name: Restore NuGet dependencies for review
+        run: dotnet restore DameDast.slnx --configfile NuGet.Config
+      - name: Review NuGet advisories and package signatures
+        id: nuget-audit
+        shell: bash
+        run: |
+          set +e
+          dotnet package list --project DameDast.slnx --no-restore --include-transitive --vulnerable --format json > nuget-audit.json
+          advisory_status=$?
+          dotnet nuget verify --all "$HOME"/.nuget/packages/*/*/*.nupkg > nuget-signatures.txt 2>&1
+          signature_status=$?
+          cat nuget-audit.json
+          cat nuget-signatures.txt
+          echo "advisory_status=$advisory_status" >> "$GITHUB_OUTPUT"
+          echo "signature_status=$signature_status" >> "$GITHUB_OUTPUT"
+      - name: Evaluate review results
+        env:
+          NPM_ADVISORY_STATUS: ${{ steps.npm-audit.outputs.advisory_status }}
+          NPM_SIGNATURE_STATUS: ${{ steps.npm-audit.outputs.signature_status }}
+          NUGET_ADVISORY_STATUS: ${{ steps.nuget-audit.outputs.advisory_status }}
+          NUGET_SIGNATURE_STATUS: ${{ steps.nuget-audit.outputs.signature_status }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          npm=json.loads(pathlib.Path("npm-audit.json").read_text())
+          nuget=json.loads(pathlib.Path("nuget-audit.json").read_text())
+          findings=[]
+          for project in nuget.get("projects",[]):
+              for framework in project.get("frameworks",[]):
+                  for group in ("topLevelPackages","transitivePackages"):
+                      for package in framework.get(group,[]):
+                          if package.get("vulnerabilities"):
+                              findings.append({"project":project["path"],"package":package})
+          npm_vulnerabilities=npm.get("metadata",{}).get("vulnerabilities",{})
+          failures={key:os.environ.get(key,"") for key in ("NPM_ADVISORY_STATUS","NPM_SIGNATURE_STATUS","NUGET_ADVISORY_STATUS","NUGET_SIGNATURE_STATUS") if os.environ.get(key)!="0"}
+          result={"npm_vulnerabilities":npm_vulnerabilities,"nuget_findings":findings,"nuget_errors":nuget.get("problems",[]),"failed_checks":failures}
+          print("DEPENDENCY_REVIEW_RESULT="+json.dumps(result))
+          pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("## Dependency review\n\n"+json.dumps(result,indent=2))
+          sys.exit(1 if failures or findings or nuget.get("problems") or npm_vulnerabilities.get("total",0) else 0)
+          PY

@@ -1,9 +1,11 @@
+import { bookmarkPresets, bookmarkIcon, bookmarkChoices } from "../src/DameDast.Web/wwwroot/platform/damedast/shortcuts.js";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { JSDOM } from "jsdom";
 import { bookmarkUrl, bookmarkDialogMarkup, bookmarkData } from "../src/DameDast.Web/wwwroot/platform/damedast/bookmarks.js";
-import { translatorMarkup, deskWidgets } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
+import { translatorMarkup, deskWidgets, serviceGroupMarkup } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
 import { DeskController } from "../src/DameDast.Web/wwwroot/platform/damedast/controller.js";
 import { validateProductivity } from "../src/DameDast.Web/wwwroot/productivity.js";
 import { taskPanelMarkup } from "../src/DameDast.Web/wwwroot/platform/sarosamoon/task-panel.js";
@@ -87,4 +89,24 @@ test("bookmark creation satisfies existing validation and editing preserves clip
   assert.equal(edited.source,"clip");
   assert.deepEqual(edited.tags,["read"]);
   assert.equal(bookmarkUrl("https://name:password@example.com/"),null);
+});
+
+test("bookmark presets use bundled icons, match exact service hosts, and retain safe saved choices",async()=>{
+ assert.equal(bookmarkPresets.length,8);
+ for(const item of bookmarkPresets){
+  assert.equal(bookmarkIcon(item.url),item.icon);
+  assert.ok((await readFile(new URL("../src/DameDast.Web/wwwroot"+item.icon,import.meta.url))).length>100);
+  assert.match(deskWidgets("bookmark",{widgetConfiguration:{url:item.url,title:item.name}}),/<img /);
+ }
+ assert.equal(bookmarkIcon("https://chatgpt.com.evil.example/"),null);
+ assert.equal(bookmarkIcon("javascript:alert(1)"),null);
+ const choices=bookmarkChoices([{data:{title:"Saved",url:"https://example.com/"}},{data:{title:"Unsafe",url:"javascript:alert(1)"}}]);
+ assert.equal(choices.length,9);assert.equal(choices.at(-1).title,"Saved");
+});
+test("everyday tools have fixed URLs, include Gemini and respect the selected tool IDs",()=>{
+ const {document}=parseHTML(serviceGroupMarkup("tools",{gmail:"https://evil.example/"},["gmail","gemini"]));
+ assert.equal(document.querySelectorAll("a").length,2);
+ assert.ok(document.querySelector('a[href="https://mail.google.com/"]'));
+ assert.ok(document.querySelector('a[href="https://gemini.google.com/"]'));
+ assert.equal(document.querySelector('[data-desk-action="configure-shortcuts"]'),null);
 });

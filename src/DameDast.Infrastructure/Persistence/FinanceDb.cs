@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DameDast.Infrastructure;
@@ -29,5 +30,6 @@ public sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext(o
         model.ApplyConfigurationsFromAssembly(typeof(MarketSample).Assembly);
         model.ApplyConfigurationsFromAssembly(typeof(WhiteboardRow).Assembly);
         model.Entity<MarketSymbolRequest>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        DatabaseStorage.ApplySqliteModel(model, this);
     }
 }

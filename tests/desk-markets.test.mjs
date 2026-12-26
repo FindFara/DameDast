@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises";
+import { instruments } from "../src/DameDast.Web/wwwroot/market-catalog.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectedMarketSymbols, validMarketSymbols, deskMarketQuote } from '../src/DameDast.Web/wwwroot/desk-markets.js';
+import { selectedMarketSymbols, validMarketSymbols, deskMarketQuote, marketIconUrl, marketMark } from '../src/DameDast.Web/wwwroot/desk-markets.js';
 import { validateToolOptions } from '../src/DameDast.Web/wwwroot/desk-tools.js';
 import { marketsWidget } from '../src/DameDast.Web/wwwroot/workbench-ui.js';
 import { toolMarkup, optionsFromForm } from '../src/DameDast.Web/wwwroot/desk-tool-ui.js';
@@ -29,4 +31,16 @@ test('market rows render real values, percentage and unavailable states without 
  assert.match(html,/data-symbol="USD"/);assert.match(html,/50,000/);assert.match(html,/data-symbol="ETH"/);assert.doesNotMatch(html,/0\.00%/);
  const clock=toolMarkup({now},{type:'clock',options:{timeZone:'local'}});
  assert.match(clock,/desk-clock-time/);assert.doesNotMatch(clock,/Device time/);
+});
+
+test("each market instrument resolves to safe, bundled and precached artwork",async()=>{
+ const sw=await readFile(new URL("../src/DameDast.Web/wwwroot/sw.js",import.meta.url),"utf8");
+ for(const symbol of [...instruments.map(item=>item.symbol),'"><script>alert(1)</script>',"__proto__","toString"]) {
+  const url=marketIconUrl(symbol);
+  assert.match(url,/^\/icons\/markets\/[a-z-]+\.svg$/);
+  const svg=await readFile(new URL("../src/DameDast.Web/wwwroot"+url,import.meta.url),"utf8");
+  assert.match(svg,/<svg /);assert.doesNotMatch(svg,/<script|onload=|https?:\/\/(?!www\.w3\.org)/);
+  assert.ok(sw.includes('"'+url+'"'),url+" must remain available offline");
+  const mark=marketMark(symbol);assert.ok(mark.includes('src="'+url+'"'));assert.doesNotMatch(mark,/<script/);
+ }
 });

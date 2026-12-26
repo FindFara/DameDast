@@ -10,6 +10,7 @@ builder.Services
     .AddPlatform()
     .AddPresentation(builder.Configuration);
 var app = builder.Build();
+DameDast.Web.Configuration.SqliteSampleDatabase.Prepare(app.Configuration, app.Environment);
 app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())
 {

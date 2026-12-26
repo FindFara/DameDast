@@ -1,5 +1,64 @@
-const CACHE = "damedast-shell-v205";
+const CACHE = "damedast-shell-v253";
+// Large finance artwork is cached only when requested, not during shell installation.
+const FINANCE_ICONS = new Set(["accounts-hd.svg", "transactions.svg", "Agsat.svg", "Hadaf.svg", "Bodje.svg", "Sarmaye-gozari.svg", "Bazar.svg", "analytics-hd.svg"].map(file => `/DastPor/icons/${file}`));
 const SHELL = [
+  "/platform/shared/companion-settings.js",
+  "/platform/shared/module-icons.js",
+  "/platform/shared/module-icons.css",
+  "/icons/modules/damedast.webp",
+  "/icons/modules/dastpor.webp",
+  "/icons/modules/sarosamoon.webp",
+  "/icons/modules/sarzaboon.webp",
+  "/platform/shared/module-settings.js",
+  "/platform/shared/module-config.js",
+  "/platform/shared/module-navigation.js",
+  "/platform/shared/module-navigation.css",
+  "/platform/shared/comfortable-workspace.css",
+  "/platform/dastpor/card-artwork.css",
+  "/platform/shared/tokens.css",
+  "/platform/shared/components.css",
+  "/platform/dastpor/overview-data.js",
+  "/platform/dastpor/overview-charts.js",
+  "/platform/damedast/shortcuts.js",
+  "/icons/shortcuts/telegram.svg",
+  "/icons/shortcuts/instagram.svg",
+  "/icons/shortcuts/notion.svg",
+  "/icons/shortcuts/pinterest.svg",
+  "/icons/shortcuts/chatgpt.svg",
+  "/icons/shortcuts/claude.svg",
+  "/icons/shortcuts/gemini.svg",
+  "/icons/shortcuts/digikala.svg",
+  "/icons/shortcuts/snapp.png",
+  "/icons/markets/btc.svg",
+  "/icons/markets/eth.svg",
+  "/icons/markets/usdt.svg",
+  "/icons/markets/trx.svg",
+  "/icons/markets/sol.svg",
+  "/icons/markets/bnb.svg",
+  "/icons/markets/xrp.svg",
+  "/icons/markets/doge.svg",
+  "/icons/markets/ada.svg",
+  "/icons/markets/ltc.svg",
+  "/icons/markets/dot.svg",
+  "/icons/markets/ton.svg",
+  "/icons/markets/plume.svg",
+  "/icons/markets/gold.svg",
+  "/icons/markets/silver.svg",
+  "/icons/markets/copper.svg",
+  "/icons/markets/usd.svg",
+  "/icons/markets/eur.svg",
+  "/icons/markets/gbp.svg",
+  "/icons/markets/aed.svg",
+  "/icons/markets/try.svg",
+  "/icons/markets/chf.svg",
+  "/icons/markets/cny.svg",
+  "/icons/markets/fund.svg",
+  "/icons/markets/stock.svg",
+  "/icons/markets/currency.svg",
+  "/platform/dastpor/charts.js",
+  "/platform/shared/popover.js",
+  "/icons/demdast-mark.svg",
+  "/icons/demdast-mark.png",
   "/platform/shared/glass-workspace.css",
   "/platform/damedast/bookmarks.js",
   "/platform/damedast/controller.js",
@@ -7,7 +66,11 @@ const SHELL = [
   "/platform/sarosamoon/goals.js",
   "/platform/sarosamoon/routines.js",
   "/platform/damedast/widgets.js",
+  "/platform/damedast/weather.js",
   "/platform/dastpor/widgets.js",
+  "/platform/dastpor/icons.js",
+  "/platform/dastpor/dashboard.js",
+  "/platform/dastpor/dashboard.css",
   "/platform/sarosamoon/widgets.js",
   "/platform/sarzaboon/widgets.js",
   "/platform/shared/application-switcher.js",
@@ -21,9 +84,7 @@ const SHELL = [
   "/asset-purchase.js",
   "/asset-categories.js",
   "/context-help.js",
-  "/card-green.webp", "/card-red.webp", "/card-gray.webp",
   "/fonts/iransansx-variable.woff2",
-  "/investment-gold.webp", "/investment-portfo.webp", "/investment-funds.webp", "/investment-smart.webp",
   "/locked-assets.js",
   "/market-request.js",
   "/collection-ui.js", "/collections.css",
@@ -180,7 +241,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (!SHELL.includes(url.pathname)) return;
+  if (!SHELL.includes(url.pathname) && !FINANCE_ICONS.has(url.pathname)) return;
   event.respondWith((async () => {
     const cached = await caches.match(event.request, { ignoreSearch: true });
     if (cached) return cached;
@@ -247,3 +308,5 @@ self.addEventListener("notificationclick", (event) => {
       }),
   );
 });
+
+

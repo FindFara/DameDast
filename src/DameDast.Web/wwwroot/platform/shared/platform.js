@@ -4,13 +4,20 @@ import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
+import { ModuleNavigation } from "./module-navigation.js";
+import { hasModuleNavigation } from "./module-config.js";
+import { SarosamoonDashboard } from "../sarosamoon/dashboard.js";
+import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
-import { enableRailTooltips, openApplications, switcherMarkup, workspaceMenu } from "./application-switcher.js";
-import { accepts, firstPosition, instantiate } from "./layout.js";
+import { bindAccountAvatars } from "../../profile-menu.js";
+import { openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover, moduleHomeHref } from "./application-switcher.js";
+import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { action } from "./widgets.js";
+
+import { moduleIcon } from "./module-icons.js";
 
 const prefix = "/api/platform";
 const catalogKey = "damedast:application-catalog";
@@ -26,7 +33,7 @@ const pageTitles = {
 };
 const legacyPages = {
   overview: "dastpor", goals: "dastpor", connected: "dastpor", monthlyPlan: "dastpor",
-  monthlyExpenses: "dastpor", locked: "dastpor", receivables: "dastpor",
+  monthlyExpenses: "dastpor", suggestions: "dastpor", locked: "dastpor", receivables: "dastpor",
   weeklyPlan: "sarzaboon", developmentStudy: "sarzaboon", developmentExercise: "damedast",
   workoutPrograms: "damedast", workoutTimer: "damedast", weightPlan: "damedast"
 };
@@ -40,7 +47,7 @@ const write = (key, value) => {
 
 // Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
 function importGuestLayout(app, records) {
-  const keys = { clock: "damedast.clock", plainCalendar: "damedast.calendar", search: "damedast.search",
+  const keys = { stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar",
     summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
     assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
     notes: "sarosamoon.notes", tasks: "sarosamoon.tasks", reminders: "sarosamoon.reminders" };
@@ -58,8 +65,8 @@ function importGuestLayout(app, records) {
     const candidate = { id: widget.id, widgetKey: definition.key, width, height, configuration,
       positionX: clamp(widget.x, 0, 12 - width), positionY: clamp(widget.y, 0, 256 - height) };
     const placement = accepts(items, candidate, definition) ? candidate : firstPosition(items, definition, widget.id);
-    if (placement) items.push({ ...placement, configuration });
-    if (items.length >= 64) break;
+    items.push({ ...(placement || {...candidate,positionX:-1,positionY:-1}), configuration });
+    if (items.length >= maximumWidgets) break;
   }
   return items.length ? items : instantiate(app.defaults);
 }
@@ -67,7 +74,7 @@ function importGuestLayout(app, records) {
 export class ProductPlatform {
   constructor(callbacks) {
     this.callbacks = callbacks;
-    this.catalog = read(catalogKey, []);
+    this.catalog = activeCatalog(read(catalogKey, []));
     this.workspaces = new Map();
     this.waiting = new Set();
     this.failed = new Set();
@@ -75,12 +82,16 @@ export class ProductPlatform {
     this.routines = new Routines(this);
     this.revealed = false;
     this.grid = new WorkspaceGrid({
-      icon: callbacks.icon, error: callbacks.error, render: callbacks.render,
+      bookmarks: () => this.desk?.current?.records?.filter(record=>record.kind==="bookmark" && !record.deleted) || [],
+      icon: callbacks.icon, error: callbacks.error, render: callbacks.render, scope: callbacks.scope,
       save: items => this.replace(items), reset: () => this.replace(null)
     });
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
     this.desk = new DeskController(this);
+    this.dastpor = new DastporDashboard(callbacks);
+    this.sarosamoon = new SarosamoonDashboard();
+    this.moduleNavigation = new ModuleNavigation(callbacks);
     const syncViewport = () => {
       const viewport = window.visualViewport;
       document.documentElement.style.setProperty("--workspace-viewport-height", Math.round(viewport?.height || window.innerHeight) + "px");
@@ -90,25 +101,27 @@ export class ProductPlatform {
     window.visualViewport?.addEventListener("resize", syncViewport, { passive: true });
     window.visualViewport?.addEventListener("scroll", syncViewport, { passive: true });
     window.addEventListener("resize", syncViewport, { passive: true });
-    enableRailTooltips(this.shell);
+    this.shell.addEventListener("pointerdown",event=>{
+      this.profileWasOpen=!!event.target.closest('[data-platform="profile"]') && !!document.querySelector("#workspace-account-menu:popover-open");
+    });
     this.shell.addEventListener("click", event => this.handle(event));
     document.querySelector("#navigation").addEventListener("click", event => this.handle(event));
     document.querySelector("#mobile-navigation").addEventListener("click", event => this.handle(event));
     this.shell.addEventListener("click", event => {
       if (event.target.closest("[data-platform]")) this.shell.querySelector(".application-switcher")?.removeAttribute("open");
     });
-    setInterval(() => refreshDeskClocks(document), 10000);
+    setInterval(() => {refreshDeskClocks(document);this.desk.weather.refresh(document);}, 10000);
   }
 
   get scope() { return this.callbacks.scope(); }
   get authenticated() { return this.callbacks.session().authenticated && this.scope === `google:${this.callbacks.session().userId}`; }
   get accessKey() { return `damedast:application-access:${this.scope}`; }
-  get workspaceMenuKey() { return `damedast:workspace-menu:${this.scope}`; }
+  get workspaceMenuKey() { return `damedast:companion-menu:${this.scope}`; }
   selectedWorkspaces() {
     const saved = read(this.workspaceMenuKey, null);
     if (Array.isArray(saved)) return saved;
     const previous = this.apps().filter(({ definition, enabled }) => enabled &&
-      definition.key !== "damedast" && read(this.localKey(definition.key), null)).map(({ definition }) => definition.key);
+      definition.key !== "damedast").map(({ definition }) => definition.key);
     write(this.workspaceMenuKey, previous);
     return previous;
   }
@@ -121,7 +134,7 @@ export class ProductPlatform {
       const accountScope = this.scope;
       const response = await this.request("/applications");
       if (this.scope !== accountScope) return;
-      this.catalog = response.map(({ definition, widgets, defaults }) => ({ definition, widgets, defaults }));
+      this.catalog = activeCatalog(response.map(({ definition, widgets, defaults }) => ({ definition, widgets, defaults })));
       write(catalogKey, this.catalog);
       if (this.authenticated) write(this.accessKey, response.filter(app => !app.enabled).map(app => app.definition.key));
     } catch { /* The locally cached registry works offline. */ }
@@ -129,17 +142,30 @@ export class ProductPlatform {
 
   apps() {
     const disabled = read(this.accessKey, []);
-    return this.catalog.map(app => ({ ...app, enabled: !disabled.includes(app.definition.key) }));
+    return this.catalog.map(app => {
+      const { definition } = app;
+      const visibleDefinition = definition.key === "dastpor" && definition.pages.includes("suggestions")
+        ? { ...definition, pages: definition.pages.filter(page => page !== "suggestions") }
+        : definition;
+      return { ...app, definition: visibleDefinition, enabled: !disabled.includes(definition.key) };
+    });
   }
 
   route(hash) {
     if (!this.catalog.length) return null;
+    if (["bookmarks","workbench"].includes(hash)) { history.replaceState(null,"","/"); hash = "workspace"; }
     const pathname = location.pathname.replace(/\/$/, "") || "/";
     const direct = this.apps().find(app => app.definition.route === pathname);
     if (!direct) return null;
+    if (hash === "settings" && direct.definition.key === "damedast") {
+      this.openSettingsOnRender = true;
+      history.replaceState(null,"",location.pathname+location.search);
+      hash = "workspace";
+    }
     let app = direct;
-    if (hash && !["workspace", "settings"].includes(hash) && !direct.definition.pages.includes(hash) &&
-      !(direct.definition.key === "dastpor" && ["overview", "savings"].includes(hash))) {
+    const modulePage = hasModuleNavigation(direct.definition.key) &&
+      (["overview", "savings", "profile", "financeProfile", "financeSettings", "moduleProfile", "moduleSettings"].includes(hash) || hash.startsWith("settings/"));
+    if (hash && !["workspace", "settings", "home"].includes(hash) && !direct.definition.pages.includes(hash) && !modulePage) {
       const owner = hash.startsWith("note/") || hash.startsWith("note-") ? "sarosamoon" : legacyPages[hash];
       app = this.apps().find(candidate => owner ? candidate.definition.key === owner : candidate.definition.pages.includes(hash)) || direct;
     }
@@ -173,36 +199,77 @@ export class ProductPlatform {
   renderHeader(page, sections) {
     if (!this.current) return;
     const { definition } = this.current;
-    const navigation = ["workspace", ...definition.pages];
-    const pageName = name => name === "workspace" ? bilingual("Home", "خانه") :
+    if (definition.key !== "dastpor" || page !== "moduleHome") this.dastpor.deactivate();
+    if (definition.key !== "sarosamoon" || page !== "moduleHome") this.sarosamoon.deactivate();
+    const isModule = definition.key !== "damedast";
+    if (hasModuleNavigation(definition.key) && this.current.enabled && (definition.key !== "dastpor" || page !== "workspace")) {
+      this.renderModuleHeader(page);
+      return;
+    }
+    delete document.body.dataset.moduleNavigation;
+    const showingModuleHome = page === "moduleHome";
+    const navigation = [...(isModule ? ["moduleHome"] : []), "workspace", ...definition.pages.filter(name=>!["bookmarks","workbench","settings"].includes(name))];
+    const pageName = name => name === "moduleHome" || name === "workspace" && !isModule ? bilingual("Home", "خانه") :
+      name === "workspace" ? bilingual("Workspace", "میز کار") :
       pageTitles[name] ? (name === "workbench" ? bilingual("Tools", "ابزارها") : platformText(pageTitles[name])) :
       name === "languageLessons" ? platformText("Grammar") :
       name === "assets" ? platformText("Investments") : t(sections[name]?.[0] || name);
     const active = name => name === page ? 'aria-current="page"' : "";
     const navMarkup = pages => pages.map(name =>
-      `<a href="${definition.route}${name === "workspace" ? "" : `#${name}`}" ${active(name)}>${this.callbacks.icon(name === "workspace" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
+      `<a href="${name === "moduleHome" ? moduleHomeHref(definition) : definition.route + (name === "workspace" && !isModule ? "" : `#${name}`)}" ${active(name)}>${this.callbacks.icon(name === "workspace" || name === "moduleHome" ? "overview" : name)}<span>${esc(pageName(name))}</span></a>`).join("");
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
     document.body.dataset.product = definition.key;
     document.body.dataset.platformPage = page;
-    document.querySelector(".brand").href = definition.route;
+    document.body.dataset.workspaceEditing = String(showingWorkspace && this.grid.editing === true);
+    document.querySelector(".brand").href = isModule ? moduleHomeHref(definition) : definition.route;
     this.shell.hidden = false;
+    const accountMenu=document.getElementById("workspace-account-menu");
+    if(accountMenu?.matches(":popover-open"))accountMenu.hidePopover();
     this.shell.innerHTML = showingWorkspace
-      ? `<aside class="workspace-dashboard-nav" aria-label="${bilingual("Workspace navigation", "منوی میز کار")}">${workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon, true)}</aside>`
+      ? `<aside class="workspace-dock-shell">${workspaceDock(apps, definition.key, this.callbacks.icon, this.callbacks.session(), this.selectedWorkspaces())}</aside>`
       : `<div class="product-topbar"><div class="product-brand">
-        <a class="product-mark" href="${definition.route}" aria-label="${esc(productName(definition))}">${this.callbacks.icon(definition.icon)}</a>
+        <a class="product-mark" href="${isModule ? moduleHomeHref(definition) : definition.route}" aria-label="${esc(productName(definition))}">${moduleIcon(definition.key, this.callbacks.icon, definition.icon)}</a>
         <div><h1>${esc(productName(definition))}</h1><p>${esc(productDescription(definition))}</p></div>
       </div><div class="workspace-top-actions">${switcherMarkup(menuMarkup, this.callbacks.icon)}</div></div>
-      ${this.current.enabled ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+      ${this.current.enabled && !showingModuleHome ? `<nav class="product-tabs" aria-label="${t("Menu")}">${navMarkup(navigation)}</nav>` : ""}`;
+    bindAccountAvatars(this.shell);
     const menu = document.querySelector("#navigation");
     const mobile = document.querySelector("#mobile-navigation");
-    menu.innerHTML = showingWorkspace ? menuMarkup : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
-    mobile.innerHTML = showingWorkspace ? `<a href="/"><span aria-hidden="true">${this.callbacks.icon("home")}</span><span>${bilingual("Home", "خانه")}</span></a>
-      <button type="button" data-platform="add-widget">${this.callbacks.icon("plus")}<span>${bilingual("Add widget", "افزودن ویجت")}</span></button>
-      <button type="button" data-platform="edit-layout" aria-pressed="${this.grid.editing === true}">${this.callbacks.icon("edit")}<span>${this.grid.editing ? t("Done") : t("Edit")}</span></button>
-      <button type="button" data-platform="applications">${this.callbacks.icon("workbench")}<span>${bilingual("Modules", "ماژول‌ها")}</span></button>
-      <button type="button" data-platform="settings">${this.callbacks.icon("settings")}<span>${t("Settings")}</span></button>` : `${this.current.enabled ? navMarkup(navigation.slice(0, 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+    menu.innerHTML = showingWorkspace ? "" : `<div class="product-side-links">${this.current.enabled ? navMarkup(navigation) : ""}<a href="#settings">${this.callbacks.icon("settings")}${t("Settings")}</a><a href="/intro">${t("About DameDast")}</a></div>`;
+    mobile.innerHTML = showingWorkspace ? "" : `${this.current.enabled ? navMarkup(navigation.slice(0, isModule ? 5 : 4)) : ""}<a href="#settings" ${active("settings")}>${this.callbacks.icon("settings")}<span>${t("More")}</span></a>`;
+  }
+
+  renderModuleHeader(page) {
+    const key = this.current.definition.key;
+    document.body.dataset.product = key;
+    document.body.dataset.moduleNavigation = key;
+    document.body.dataset.platformPage = page;
+    document.body.dataset.workspaceEditing = String(page === "workspace" && this.grid.editing === true);
+    document.querySelector(".brand").href = this.current.definition.route;
+    const accountMenu = document.getElementById("workspace-account-menu");
+    if (accountMenu?.matches(":popover-open")) accountMenu.hidePopover();
+    this.shell.hidden = false;
+    const markup = this.moduleNavigation.markup(key, null, key === "dastpor" ? this.dastpor.quickMenu() : "");
+    if (!this.shell.querySelector(".module-sidebar") || this.moduleNavigationMarkup !== markup) {
+      this.shell.innerHTML = markup;
+      this.moduleNavigationMarkup = markup;
+      bindAccountAvatars(this.shell);
+    }
+    this.moduleNavigation.updateNavigation(this.shell, page, location.hash.split("/")[1] || "account");
+    document.querySelector("#navigation").replaceChildren();
+    document.querySelector("#mobile-navigation").replaceChildren();
+  }
+
+  renderModuleHome(root, sections) {
+    const { definition } = this.current;
+    const route = esc(definition.route);
+    const tiles = definition.pages.map(name => {
+      const label = pageTitles[name] ? platformText(pageTitles[name]) : name === "languageLessons" ? platformText("Grammar") : t(sections[name]?.[0] || name);
+      return `<a class="dastpor-home-tile module-home-tile" href="${route}#${esc(name)}">${this.callbacks.icon(name)}<span>${esc(label)}</span></a>`;
+    }).join("");
+    root.innerHTML = `<section class="dastpor-home" aria-label="${esc(productName(definition))}"><nav class="dastpor-home-grid" aria-label="${bilingual("Companion sections", "بخش‌های هم‌دست")}">${tiles}</nav><div class="dastpor-home-actions"><a class="platform-button" href="${route}#workspace">${bilingual("Widget workspace", "میز کار ویجت‌ها")}</a><a class="platform-button" href="/">${bilingual("Back to DemDast", "بازگشت به دم‌دست")}</a></div></section>`;
   }
 
   renderWorkspace(root, context) {
@@ -220,11 +287,17 @@ export class ProductPlatform {
       return;
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
-    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
-    root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), this.desk.context(c, item)), controls);
+    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : hasModuleNavigation(key) ? `<button type="button" class="platform-button" data-platform="add-widget">${this.callbacks.icon("plus")}${bilingual("Add widget", "افزودن ویجت")}</button><button type="button" class="platform-button" data-platform="edit-layout">${this.callbacks.icon("edit")}${bilingual("Edit layout", "ویرایش چیدمان")}</button>` : "";
+    this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
+    this.grid.measure(root);
+    root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);
     if (key === "damedast") refreshDeskClocks(root);
+    if (this.openSettingsOnRender) {
+      this.openSettingsOnRender = false;
+      queueMicrotask(()=>this.callbacks.openSettings());
+    }
   }
 
   refreshMarket(root, context) {
@@ -245,6 +318,28 @@ export class ProductPlatform {
       : `<section class="platform-card"><h2>${platformText("Learning progress")}</h2>${languageWidgets("learning-progress", c)}${languageWidgets("study-calendar", c)}</section>`;
   }
 
+  async migrateTranslators(layout,owner) {
+    if(!layout.widgets.some(item=>item.widgetKey==="damedast.translator"))return layout;
+    const language=this.apps().find(app=>app.definition.key==="sarzaboon" && app.enabled),
+      definition=language?.widgets.find(item=>item.key==="sarzaboon.translator");
+    if(!definition)return layout;
+    const targetKey=this.localKey("sarzaboon");
+    let target=this.authenticated ? await this.request("/sarzaboon/workspace") :
+      this.workspaces.get(targetKey) || read(targetKey,null) || {id:crypto.randomUUID(),revision:0,widgets:instantiate(language.defaults)};
+    if(owner!==this.scope)return layout;
+    const transfer=transferTranslators(layout.widgets,target.widgets,definition);
+    if(!transfer.moved.length)return layout;
+    if(JSON.stringify(transfer.target)!==JSON.stringify(target.widgets)){
+      target=this.authenticated ? await this.request("/sarzaboon/workspace","PUT",{revision:target.revision,widgets:transfer.target}) :
+        {...target,revision:target.revision+1,widgets:transfer.target};
+    }
+    if(owner!==this.scope)return layout;
+    this.workspaces.set(targetKey,target);write(targetKey,target);
+    // Copy first; removing from the source can be retried safely after a conflict.
+    return this.authenticated ? await this.request("/damedast/workspace","PUT",{revision:layout.revision,widgets:transfer.source}) :
+      {...layout,revision:layout.revision+1,widgets:transfer.source};
+  }
+
   async loadWorkspace(app, localKey, records) {
     if (this.waiting.has(localKey)) return;
     this.waiting.add(localKey);
@@ -252,15 +347,28 @@ export class ProductPlatform {
     await Promise.resolve();
     try {
       const cached = read(localKey, null);
-      const layout = this.authenticated ? await this.request(`/${app.definition.key}/workspace`) : cached || {
+      let layout = this.authenticated ? await this.request(`/${app.definition.key}/workspace`) : cached || {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
+      if(app.definition.key==="damedast"){
+        try { layout=await this.migrateTranslators(layout,scope); } catch { /* Keep the source if a transfer cannot complete. */ }
+        if(scope!==this.scope)return;
+      }
+      const source=app.definition.key==="damedast" && app.widgets.some(type=>type.key==="damedast.bookmark")
+        ? individualBookmarks(layout.widgets,records) : layout.widgets;
+      const fitted=fitLayout(source,app.widgets,maximumColumns);
+      if(JSON.stringify(fitted)!==JSON.stringify(layout.widgets) && !read(localKey+":before-fixed-grid",null)) write(localKey+":before-fixed-grid",layout);
+      layout={...layout,widgets:fitted};
       this.workspaces.set(localKey, layout);
       write(localKey, layout);
     } catch {
       const cached = read(localKey, null);
-      if (cached) this.workspaces.set(localKey, cached);
+      if (cached) {
+        const layout={...cached,widgets:fitLayout(cached.widgets,app.widgets,maximumColumns)};
+        this.workspaces.set(localKey,layout);
+        write(localKey,layout);
+      }
       else this.failed.add(localKey);
     } finally {
       this.waiting.delete(localKey);
@@ -281,6 +389,7 @@ export class ProductPlatform {
         ? await this.request(items === null ? `${path}/reset` : path, items === null ? "POST" : "PUT",
           items === null ? { revision: current.revision } : { revision: current.revision, widgets: items })
         : { ...current, revision: current.revision + 1, widgets: items || instantiate(app.defaults) };
+      layout.widgets=fitLayout(layout.widgets,app.widgets,maximumColumns);
       this.workspaces.set(key, layout);
       write(key, layout);
       this.callbacks.render();
@@ -313,12 +422,31 @@ export class ProductPlatform {
   }
 
   handle(event) {
+    if (document.body.dataset.moduleNavigation) this.moduleNavigation.handle(event);
+    if (this.current?.definition.key === "dastpor") this.dastpor.handle(event);
     if (this.desk.handle(event)) return;
     const calendarControl = event.target.closest("[data-desk-month]");
     if (calendarControl) { shiftDeskCalendar(calendarControl); return; }
     const platform = event.target.closest("[data-platform]")?.dataset.platform;
-    if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added));
-    if (platform === "settings") this.callbacks.openSettings();
+    if (platform === "open-modules") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key });
+    if (platform === "applications") openApplications(this.dialog, this.apps(), this.selectedWorkspaces(), this.callbacks.icon, (key, added) => this.updateWorkspaceMenu(key, added), { anchor: event.target.closest("[data-platform]"), current: this.current?.definition.key, settings: () => this.callbacks.openSettings("account"), sync: () => this.callbacks.sync(), error: this.callbacks.error });
+    if (platform === "profile") {
+      const anchor=event.target.closest("[data-platform]");
+      if(event.detail && this.profileWasOpen){this.profileWasOpen=false;document.querySelector("#workspace-account-menu:popover-open")?.hidePopover();return;}
+      this.profileWasOpen=false;
+      openAccountPopover(anchor,this.callbacks.session(),this.callbacks.icon,{
+        amountsVisible:this.callbacks.amountsVisible(),
+        select:action=>{
+          if(action==="privacy")this.callbacks.action("privacy");
+          else if(action==="sync")void this.callbacks.sync().catch(this.callbacks.error);
+          else if(action==="widgets"){
+            const layout=this.current && this.workspaces.get(this.localKey(this.current.definition.key));
+            if(layout && this.current.enabled)this.grid.addDialog(layout,this.current.widgets);
+          }else this.callbacks.openSettings(action==="account"?"account":"appearance");
+        }
+      });
+    }
+    if (platform === "settings") this.callbacks.openSettings(event.target.closest("[data-settings-group]")?.dataset.settingsGroup);
     if (platform === "sync") void this.callbacks.sync().catch(this.callbacks.error);
     if (platform === "edit-layout") { this.grid.editing = !this.grid.editing; this.callbacks.render(); }
     if (platform === "add-widget") {
@@ -354,3 +482,6 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
+
+

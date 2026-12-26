@@ -1,28 +1,22 @@
 export const navigationGroups = [
-  { id: "learning", label: "Learning", color: "#b78a43", items: ["learning"] },
-  { id: "language", label: "Language", color: "#a47bc4", items: ["languageEssays", "languageLessons", "languageVocabulary"] },
+  { id: "learning", label: "Learning", items: ["learning"] },
+  { id: "language", label: "Language", items: ["languageEssays", "languageLessons", "languageVocabulary"] },
   {
     id: "money",
     label: "Money",
-    color: "#367c61",
     items: ["transactions", "accounts", "budgets", "installments"],
   },
   {
     id: "planning",
     label: "Plan & remember",
-    color: "#658dc4",
     items: ["notes", "projects", "habits", "bookmarks", "calendar", "tasks", "reminders", "goals"],
   },
   {
     id: "investing",
     label: "Investing",
-    color: "#a47bc4",
-    items: ["assets", "market", "suggestions"],
+    items: ["assets", "market"],
   },
 ];
-export function navigationColor(page) {
-  return navigationGroups.find(group => group.items.includes(page))?.color;
-}
 export const plannerPages = [
   "organizer",
   "notes",

@@ -13,6 +13,7 @@ public sealed class DastPorDbContext(DbContextOptions<DastPorDbContext> options)
     {
         base.OnModelCreating(model);
         model.ApplyConfigurationsFromAssembly(typeof(DastPorDbContext).Assembly);
+        DatabaseStorage.ApplySqliteModel(model, this, Schema);
     }
 
     protected override string Schema => ModuleRegistration.Schema;

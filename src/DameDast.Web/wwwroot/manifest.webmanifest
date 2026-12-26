@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f7f6",
-  "theme_color": "#205a45",
+  "background_color": "#E8F4FF",
+  "theme_color": "#367BDC",
   "description": "حساب‌ها، اقساط و قیمت‌های روز",
   "icons": [
     {

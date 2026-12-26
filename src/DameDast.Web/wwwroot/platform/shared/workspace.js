@@ -1,169 +1,241 @@
+import { bookmarkChoices, bookmarkMark } from "../damedast/shortcuts.js";
+import { chartTypes, chartThumb, chartLabel, hasChart } from "../dastpor/charts.js";
 import { escapeHtml as esc } from "../../finance.js";
-import { t } from "../../i18n.js";
-import { accepts, columns, firstPosition } from "./layout.js";
+import { t, localizedNumber } from "../../i18n.js";
+import { columns, maxRows, maximumWidgets, columnsForViewport, setColumns, fitLayout, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
 import { bilingual, platformText } from "./text.js";
 
 export class WorkspaceGrid {
-  constructor({ save, reset, render, icon, error }) {
-    Object.assign(this, { save, reset, render, icon, error });
-  }
-
-  markup(layout, definitions, contents, controls = "") {
-    if (!layout) return `<section class="workspace-skeleton" aria-busy="true" aria-label="${bilingual("Loading workspace", "در حال بارگیری میز کار")}"><i></i><i></i><i></i></section>`;
-    const edit = this.editing === true;
-    const widgets = [...layout.widgets].sort((a, b) => a.positionY - b.positionY || a.positionX - b.positionX);
-    return `<section class="product-workspace">${edit || controls ? `<div class="workspace-toolbar">
-      ${controls}
-      <button class="platform-button" data-grid="edit" aria-pressed="${edit}">${edit ? t("Done") : bilingual("Edit layout", "ویرایش چیدمان")}</button>
-      ${edit ? `<button class="platform-button platform-action" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button>
-        <button class="platform-button" data-grid="reset">${bilingual("Reset layout", "بازنشانی چیدمان")}</button>` : ""}
-      </div>` : ""}
-      ${!widgets.length ? `<section class="platform-card platform-empty"><p>${bilingual("Your workspace is empty.", "میز کار شما خالی است.")}</p><button class="platform-button" data-grid="add">${bilingual("Add widget", "افزودن ویجت")}</button></section>` : ""}
-      <div class="product-grid ${edit ? "is-editing" : ""}">${widgets.map(item => {
-        const definition = definitions.find(type => type.key === item.widgetKey);
-        if (!definition) return "";
-        const title = esc(item.configuration?.title || platformText(definition.displayName));
-        const frameless = ["damedast.search", "damedast.calendar", "damedast.clock", "damedast.quick-links", "damedast.bookmarks", "sarosamoon.tasks", "sarosamoon.notes"].includes(item.widgetKey);
-        return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" data-instance="${item.id}" data-widget-type="${esc(definition.key)}" style="--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX + 1}/span ${item.width};grid-row:${item.positionY + 1}/span ${item.height}">
-          ${!frameless || edit ? `<header>${this.icon(definition.icon)} <h2>${title}</h2>
-          ${edit ? `<button class="platform-icon" data-grid="move" aria-label="${bilingual("Move widget", "جابه‌جایی ویجت")}">⠿</button>
-            <button class="platform-icon" data-grid="settings" aria-label="${t("Settings")}">⋯</button>` : ""}</header>` : ""}
-          <div class="product-widget-content">${contents(item.widgetKey, item)}</div>
-          ${edit ? `<button class="platform-icon widget-resize" data-grid="resize" aria-label="${bilingual("Resize widget", "تغییر اندازه ویجت")}">⤡</button>` : ""}
-        </article>`;
-      }).join("")}</div></section>`;
-  }
-
-  attach(root, layout, definitions) {
-    if (!layout) return;
-    root.querySelector(".product-workspace").onclick = event => {
-      const button = event.target.closest("[data-grid]");
-      if (!button) return;
-      const item = layout.widgets.find(widget => widget.id === button.closest("[data-instance]")?.dataset.instance);
-      const definition = item && definitions.find(type => type.key === item.widgetKey);
-      if (button.dataset.grid === "edit") { this.editing = !this.editing; this.render(); }
-      if (button.dataset.grid === "add") this.addDialog(layout, definitions);
-      if (button.dataset.grid === "reset") this.resetDialog();
-      if (button.dataset.grid === "settings" || (event.detail === 0 && ["resize", "move"].includes(button.dataset.grid)))
-        this.settingsDialog(layout, item, definition);
-    };
-    root.querySelectorAll('[data-grid="move"],[data-grid="resize"]').forEach(button => {
-      button.onpointerdown = event => this.pointer(event, layout, definitions);
-    });
-  }
-
-  dialog(title, body) {
-    const dialog = document.querySelector("#platform-dialog");
-    dialog.onclick = null;
-    dialog.innerHTML = `<header><h2>${title}</h2><form method="dialog"><button class="platform-button">${t("Close")}</button></form></header>${body}`;
-    dialog.showModal();
-    return dialog;
-  }
-
-  addDialog(layout, definitions) {
-    const dialog = this.dialog(bilingual("Add widget", "افزودن ویجت"), `<div class="widget-library">${definitions.map(definition =>
-      `<button type="button" class="platform-button" data-widget-key="${definition.key}">${this.icon(definition.icon)} <strong>${esc(platformText(definition.displayName))}</strong><small>${esc(platformText(definition.description))}</small></button>`).join("")}</div>`);
-    dialog.classList.add("widget-picker");
-    dialog.addEventListener("close", () => dialog.classList.remove("widget-picker"), { once: true });
-    dialog.onclick = event => {
-      const key = event.target.closest("[data-widget-key]")?.dataset.widgetKey;
-      if (!key) return;
-      const item = firstPosition(layout.widgets, definitions.find(definition => definition.key === key));
-      if (!item || layout.widgets.length >= 64) { this.error(new Error(bilingual("No room for another widget.", "فضایی برای افزودن ویجت باقی نمانده است."))); return; }
-      void this.commit(dialog, [...layout.widgets, item]);
-    };
-  }
-
-  settingsDialog(layout, item, definition) {
-    if (!item || !definition) return;
-    const field = (name, label, min, max) => `<label>${label}<input type="number" dir="ltr" name="${name}" min="${min}" max="${max}" value="${item[name]}" required></label>`;
-    const dialog = this.dialog(bilingual("Widget settings", "تنظیمات ویجت"), `<form class="workspace-settings">
-      <label>${t("Title")}<input name="title" maxlength="80" value="${esc(item.configuration?.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
-      <div class="workspace-settings-grid">
-        ${field("positionX", bilingual("Column (from 0)", "ستون (از صفر)"), 0, 11)}
-        ${field("positionY", bilingual("Row (from 0)", "ردیف (از صفر)"), 0, 255)}
-        ${field("width", bilingual("Width", "عرض"), definition.minimumSize.width, definition.maximumSize.width)}
-        ${field("height", bilingual("Height", "ارتفاع"), definition.minimumSize.height, definition.maximumSize.height)}
-      </div><div class="workspace-toolbar"><button class="platform-button platform-action">${t("Save")}</button>
-      <button type="button" class="platform-button" data-remove-widget>${t("Delete")}</button></div></form>`);
-    dialog.querySelector(".workspace-settings").onsubmit = event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      const title = fields.get("title").trim();
-      const candidate = { ...item, configuration: title ? { title } : null };
-      for (const key of ["positionX", "positionY", "width", "height"]) candidate[key] = Number(fields.get(key));
-      if (!accepts(layout.widgets, candidate, definition)) { this.overlapError(); return; }
-      void this.commit(dialog, layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
-    };
-    dialog.querySelector("[data-remove-widget]").onclick = () => this.commit(dialog, layout.widgets.filter(widget => widget.id !== item.id));
-  }
-
-  resetDialog() {
-    const dialog = this.dialog(bilingual("Reset layout", "بازنشانی چیدمان"), `<p>${bilingual("Restore the default widget layout?", "چیدمان پیش‌فرض ویجت‌ها بازیابی شود؟")}</p><button class="platform-button platform-action" data-confirm-reset>${bilingual("Reset layout", "بازنشانی چیدمان")}</button>`);
-    dialog.querySelector("[data-confirm-reset]").onclick = () => this.commit(dialog, null);
-  }
-
-  async commit(dialog, items) {
-    try {
-      if (items === null) await this.reset();
-      else await this.save(items);
-      dialog?.close();
-    } catch (error) { this.error(error); }
-  }
-
-  pointer(event, layout, definitions) {
-    if (!event.isPrimary || event.button !== 0) return;
-    const grip = event.currentTarget;
-    const card = grip.closest("[data-instance]");
-    const grid = card.parentElement;
-    const item = layout.widgets.find(widget => widget.id === card.dataset.instance);
-    const definition = definitions.find(type => type.key === item.widgetKey);
-    if (getComputedStyle(grid).display !== "grid" || matchMedia("(max-width: 1279px)").matches) {
-      this.settingsDialog(layout, item, definition);
-      return;
+ constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon,error,bookmarks,scope});}
+ measure(root) {
+  const style=getComputedStyle(root),gap=Math.min(8,Math.max(2,innerWidth*.005));
+  const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
+    height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
+  const comfortable = document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
+  document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
+  return setColumns(columnsForViewport(width,height,gap,comfortable ? 84 : 0));
+ }
+ markup(layout,definitions,contents,controls="") {
+  this.contents=contents;
+  if(!layout) return '<section class="workspace-skeleton" aria-busy="true"><i></i><i></i><i></i></section>';
+  layout={...layout,widgets:fitLayout(layout.widgets,definitions)};this.viewLayout=layout;
+  const editing=!!this.editing,unplaced=layout.widgets.filter(item=>item.positionX<0);
+  return `<section class="product-workspace">${!editing && unplaced.length ? `<button type="button" class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
+   <div class="product-grid ${editing ? "is-editing" : ""}" style="--workspace-columns:${columns}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
+    const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
+    const title=esc(item.configuration?.title || platformText(definition.displayName));
+    const frameless=["damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
+    return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
+     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
+     <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
+     ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">×</button>` : ""}</article>`;
+   }).join("")}</div>
+   ${editing ? `<nav class="workspace-editbar" aria-label="${bilingual("Make it yours!","یه جوری بچینش!")}">
+    <span class="workspace-edit-label"><i></i>${bilingual("Make it yours!","یه جوری بچینش!")}</span>
+    <button class="platform-button platform-action" data-grid="add">${this.icon("plus")}${bilingual("Add widget","افزودن ویجت")}</button>
+    <button class="platform-button" data-grid="reset">${this.icon("workbench")}${bilingual("Default layout","چیدمان پیش‌فرض")}</button>
+    ${unplaced.length ? `<button class="platform-button" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}
+    <button class="platform-button" data-grid="edit">✓ ${bilingual("Done","پایان")}</button>
+    <span class="sr-only" id="workspace-edit-instructions">${bilingual("Drag any part of a card or use arrow keys to move. Delete removes it.","هر قسمت کارت را بکش یا با کلیدهای جهت جابه‌جا کن. کلید Delete کارت را حذف می‌کند.")}</span>
+   </nav>` : ""}</section>`;
+ }
+ attach(root,layout,definitions) {
+  if(!layout)return;
+  layout=this.viewLayout || layout;
+  this.boardObserver?.disconnect();
+  const surface=root.querySelector(".product-workspace");
+  if(typeof ResizeObserver==="function"){
+   this.boardObserver=new ResizeObserver(()=>{
+    if(!surface.isConnected)return;
+    if(this.measure(root)){
+     cancelAnimationFrame(this.resizeFrame);
+     this.resizeFrame=requestAnimationFrame(()=>{if(surface.isConnected)this.render();});
     }
-    const gridStyle = getComputedStyle(grid);
-    const gap = Number.parseFloat(gridStyle.columnGap);
-    const tracks = gridStyle.gridTemplateColumns.split(/\s+/).map(Number.parseFloat);
-    const offsets = [0];
-    for (const width of tracks) offsets.push(offsets.at(-1) + width + gap);
-    const nearest = value => offsets.reduce((best, offset, index) => Math.abs(offset - value) < Math.abs(offsets[best] - value) ? index : best, 0);
-    const row = Number.parseFloat(gridStyle.gridAutoRows) + Number.parseFloat(gridStyle.rowGap);
-    const direction = gridStyle.direction === "rtl" ? -1 : 1;
-    const resize = grip.dataset.grid === "resize";
-    let candidate = item;
-    let valid = true;
-    let moved = false;
-    grip.setPointerCapture(event.pointerId);
-    grip.onpointermove = move => {
-      const origin = resize ? item.positionX + item.width : item.positionX;
-      const dx = nearest(offsets[origin] + (move.clientX - event.clientX) * direction) - origin;
-      const dy = Math.round((move.clientY - event.clientY) / row);
-      const next = resize ? { ...item, width: item.width + dx, height: item.height + dy }
-        : { ...item, positionX: item.positionX + dx, positionY: item.positionY + dy };
-      moved ||= dx !== 0 || dy !== 0;
-      valid = accepts(layout.widgets, next, definition);
-      card.classList.toggle("widget-obstructed", !valid);
-      if (!valid) return;
-      candidate = next;
-      card.style.gridColumn = `${next.positionX + 1}/span ${next.width}`;
-      card.style.gridRow = `${next.positionY + 1}/span ${next.height}`;
-    };
-    const cleanup = () => {
-      grip.onpointermove = null;
-      grip.onpointerup = null;
-      grip.onpointercancel = null;
-      card.classList.remove("widget-obstructed");
-    };
-    grip.onpointercancel = () => { cleanup(); this.render(); };
-    grip.onpointerup = async () => {
-      cleanup();
-      if (!moved) { this.settingsDialog(layout, item, definition); return; }
-      if (!valid) { this.render(); this.overlapError(); return; }
-      await this.commit(null, layout.widgets.map(widget => widget.id === item.id ? candidate : widget));
-      this.render();
-    };
+   });
+   this.boardObserver.observe(root);
   }
-
-  overlapError() { this.error(new Error(bilingual("Choose an open position or a smaller size.", "جای خالی یا اندازهٔ کوچک‌تری انتخاب کنید."))); }
+  root.querySelector(".product-workspace").onclick=event=>{
+   const button=event.target.closest("[data-grid]");if(!button || this.dragging) return;
+   event.preventDefault();event.stopPropagation();
+   const action=button.dataset.grid;
+   if(action==="edit"){this.editing=!this.editing;this.render();}
+   if(action==="add")this.addDialog(layout,definitions);
+   if(action==="reset")this.resetDialog();
+   if(action==="unplaced")this.unplacedDialog(layout,definitions);
+   if(action==="remove")void this.remove(layout,button.closest("[data-instance]")?.dataset.instance);
+  };
+  if(this.editing) root.querySelectorAll("[data-instance]").forEach(card=>{
+   card.onpointerdown=event=>{if(!event.target.closest('[data-grid="remove"]'))this.pointer(event,layout,definitions);};
+   card.onkeydown=event=>this.keyboard(event,layout,definitions);
+  });
+  if(this.editing && !this.wasEditing)root.querySelector('[data-grid="edit"]')?.focus({preventScroll:true});
+  if(!this.editing && this.wasEditing)[...document.querySelectorAll('[data-platform="edit-layout"]')].find(node=>node.getClientRects().length)?.focus({preventScroll:true});
+  this.wasEditing=!!this.editing;
+ }
+ dialog(title,body) {
+  const dialog=document.querySelector("#platform-dialog");dialog.onclick=null;
+  dialog.innerHTML=`<header><h2>${title}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>${body}`;
+  if(!dialog.open)dialog.showModal();return dialog;
+ }
+ addDialog(layout,definitions) {
+  layout={...layout,widgets:fitLayout(layout.widgets,definitions)};
+  const owner=this.scope(),available=definitions.filter(type=>!["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
+  const dialog=this.dialog(bilingual("Manage and add widgets","مدیریت و افزودن ویجت‌ها"),`<div class="widget-manager">
+   <aside class="widget-manager-catalog"><label class="widget-library-search">${this.icon("search")}<input type="search" data-widget-search placeholder="${bilingual("Find a widget","دنبال کدام ویجت می‌گردی؟")}" aria-label="${t("Search")}"></label>
+   <div class="widget-library">${available.map(type=>`<button type="button" class="widget-choice" data-widget-key="${esc(type.key)}" aria-pressed="false">${this.icon(type.icon)}<strong>${esc(platformText(type.displayName))}</strong><small>${localizedNumber(type.defaultSize.width)} × ${localizedNumber(type.defaultSize.height)}</small></button>`).join("")}</div><p data-no-widgets hidden>${bilingual("No matching widgets","ویجتی پیدا نشد.")}</p></aside><section class="widget-manager-detail"></section></div>`);
+  dialog.classList.add("widget-picker","widget-manager-dialog");
+  const drafts=new Map();let selected;
+  const remember=()=>{const form=dialog.querySelector(".widget-create-form");if(selected && form)drafts.get(selected.key).values=Object.fromEntries(new FormData(form));};
+  const choose=definition=>{
+   remember();selected=definition;
+   const sizes=suggestedSizes(definition);
+   if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{title:"",url:""}});
+   const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [],choices=bookmarkChoices(saved);
+   dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(definition.key==="damedast.gregorian-calendar" ? "damedast.calendar" : definition.key))));
+   panel.innerHTML=`<header class="widget-choice-heading">${this.icon(definition.icon)}<div><h3>${esc(platformText(definition.displayName))}</h3><p>${esc(platformText(definition.description))}</p></div></header>
+    ${["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key) ? `<fieldset class="widget-calendar-options"><legend>${bilingual("Calendar type","نوع تقویم")}</legend><button type="button" data-calendar-choice="persian" aria-pressed="${definition.key==="damedast.calendar"}">${bilingual("Persian","شمسی")}</button><button type="button" data-calendar-choice="gregory" aria-pressed="${definition.key==="damedast.gregorian-calendar"}">${bilingual("Gregorian","میلادی")}</button></fieldset>` : ""}
+    ${hasChart(definition.key) ? `<fieldset class="widget-chart-options"><legend>${bilingual("Choose chart","انتخاب نمودار")}</legend><div>${chartTypes.map(type=>`<button type="button" data-chart-choice="${type}" aria-pressed="${draft.chartType===type}">${chartThumb(type)}<span>${chartLabel(type)}</span></button>`).join("")}</div></fieldset>` : ""}
+    ${sizes.length>1 ? `<fieldset class="widget-size-options"><legend>${bilingual("Choose widget size","انتخاب اندازهٔ ویجت")}</legend><div>${sizes.map(size=>`<button type="button" data-widget-size="${size.width}x${size.height}" aria-pressed="${size.width===draft.size.width && size.height===draft.size.height}"><bdi dir="ltr">${localizedNumber(size.width)} × ${localizedNumber(size.height)}</bdi></button>`).join("")}</div></fieldset>` : ""}
+    <div class="widget-preview" inert aria-hidden="true"><span class="widget-preview-caption"></span><div class="widget-preview-stage"></div></div>
+    <form class="widget-create-form"><label>${t("Title")}<input name="title" maxlength="80" dir="auto" value="${esc(draft.values.title || "")}" placeholder="${esc(platformText(definition.displayName))}"></label>
+    ${definition.key==="damedast.bookmark" ? `<label>${bilingual("Website address","آدرس سایت")}<input name="url" type="url" maxlength="2000" dir="ltr" required placeholder="https://" value="${esc(draft.values.url || "")}"></label><div class="bookmark-preset-label">${bilingual("Suggested and saved bookmarks","بوکمارک‌های پیشنهادی و ذخیره‌شده")}</div><div class="bookmark-preset-grid">${choices.map((choice,index)=>`<button type="button" class="bookmark-preset" data-bookmark-choice="${index}" aria-pressed="${draft.values.url===choice.url}"><i>${bookmarkMark(choice.url,choice.title)}</i><span>${esc(choice.title)}</span></button>`).join("")}</div>` : ""}
+    <p class="widget-create-status" role="status"></p><button type="submit" class="platform-button platform-action">${bilingual("Add to workspace","افزودن به میز کار")}</button></form>`;
+   panel.querySelectorAll("[data-calendar-choice]").forEach(button=>button.onclick=()=>{
+    choose(definitions.find(type=>type.key===(button.dataset.calendarChoice==="gregory" ? "damedast.gregorian-calendar" : "damedast.calendar")));
+   });
+   const form=panel.querySelector("form");
+   const update=()=>{
+    remember();let url=null;
+    if(definition.key==="damedast.bookmark")try{const parsed=new URL(draft.values.url);if(["http:","https:"].includes(parsed.protocol) && !parsed.username && !parsed.password)url=parsed.href;}catch{}
+    const configuration={},title=String(draft.values.title || "").trim();
+    if(hasChart(definition.key))configuration.chartType=draft.chartType;
+    if(title)configuration.title=title;if(url){configuration.url=url;configuration.title ||= new URL(url).hostname;}
+    const placement=firstPosition(layout.widgets,{...definition,defaultSize:draft.size},draft.id);
+    const valid=!!placement && layout.widgets.length<maximumWidgets && (definition.key!=="damedast.bookmark" || !!url);
+    panel.querySelector(".widget-create-status").textContent=!placement || layout.widgets.length>=maximumWidgets ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
+    form.querySelector('[type="submit"]').disabled=!valid;
+    panel.querySelectorAll("[data-widget-size]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetSize===draft.size.width+"x"+draft.size.height)));
+    const item={...(placement || {positionX:0,positionY:0}),id:draft.id,widgetKey:definition.key,...draft.size,configuration};
+    const cw=80,ch=80,gx=8,gy=8;
+    const width=cw*item.width+gx*(item.width-1),height=ch*item.height+gy*(item.height-1);
+    const bounds=panel.querySelector(".widget-preview").getBoundingClientRect(),stage=panel.querySelector(".widget-preview-stage");
+    const scale=Math.min(1,Math.max(1,bounds.width-32)/width,Math.max(1,bounds.height-44)/height);
+    stage.style.width=width+"px";stage.style.height=height+"px";stage.style.setProperty("--widget-preview-scale",scale);
+    stage.innerHTML=`<article class="widget-preview-card" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,{...item,preview:true}) || ""}</div></article>`;
+    panel.querySelector(".widget-preview-caption").textContent=bilingual("Preview · ","پیش‌نمایش · ")+localizedNumber(item.width)+" × "+localizedNumber(item.height);
+    this.previewReady?.(stage);return valid ? item : null;
+   };
+   panel.querySelectorAll("[data-chart-choice]").forEach(button=>button.onclick=()=>{
+    draft.chartType=button.dataset.chartChoice;
+    panel.querySelectorAll("[data-chart-choice]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+    update();
+   });
+   form.oninput=update;
+   panel.querySelectorAll("[data-widget-size]").forEach(button=>button.onclick=()=>{draft.size=sizes.find(size=>button.dataset.widgetSize===size.width+"x"+size.height);update();});
+   panel.querySelectorAll("[data-bookmark-choice]").forEach(button=>button.onclick=()=>{
+    const choice=choices[Number(button.dataset.bookmarkChoice)];
+    form.elements.title.value=choice.title;form.elements.url.value=choice.url;
+    update();
+    panel.querySelectorAll("[data-bookmark-choice]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+   });
+   form.onsubmit=async event=>{
+    event.preventDefault();if(this.saving)return;
+    if(this.scope()!==owner){dialog.close();return;}
+    const item=update();if(!item)return;
+    this.saving=true;form.querySelector('[type="submit"]').disabled=true;
+    try{if(!await this.commit(dialog,[...layout.widgets,item]) && dialog.open)update();}finally{this.saving=false;}
+   };
+   update();
+   if(["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key))panel.querySelector("[data-calendar-choice][aria-pressed='true']")?.focus({preventScroll:true});
+  };
+  dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.onclick=()=>choose(available.find(type=>type.key===button.dataset.widgetKey)));
+  dialog.querySelector("[data-widget-search]").oninput=event=>{
+   const query=event.target.value.trim().toLocaleLowerCase();let count=0;
+   dialog.querySelectorAll("[data-widget-key]").forEach(button=>{button.hidden=!button.textContent.toLocaleLowerCase().includes(query);if(!button.hidden)count++;});
+   dialog.querySelector("[data-no-widgets]").hidden=!!count;
+  };
+  const resized=()=>{if(selected)choose(selected);};window.addEventListener("resize",resized);
+  dialog.addEventListener("close",()=>{dialog.classList.remove("widget-picker","widget-manager-dialog");window.removeEventListener("resize",resized);(document.querySelector('.workspace-editbar [data-grid="add"]') || [...document.querySelectorAll('[data-platform="add-widget"]')].find(node=>node.getClientRects().length))?.focus({preventScroll:true});},{once:true});
+  if(available[0])choose(available[0]);dialog.querySelector("[data-widget-search]").focus();
+ }
+ unplacedDialog(layout,definitions) {
+  const dialog=this.dialog(bilingual("Unplaced items","آیتم‌های خارج از چیدمان"),`<div class="widget-library">${layout.widgets.filter(item=>item.positionX<0).map(item=>`<button class="platform-button" data-restore-instance="${item.id}">${esc(item.configuration?.title || platformText(definitions.find(type=>type.key===item.widgetKey)?.displayName || item.widgetKey))}</button>`).join("")}</div>`);
+  dialog.onclick=event=>{
+   const id=event.target.closest("[data-restore-instance]")?.dataset.restoreInstance;if(!id)return;
+   const item=layout.widgets.find(item=>item.id===id),definition=definitions.find(type=>type.key===item.widgetKey);
+   const next=firstPosition(layout.widgets,{...definition,defaultSize:{width:item.width,height:item.height}},id);
+   if(!next){this.overlapError();return;}
+   void this.commit(dialog,layout.widgets.map(old=>old.id===id ? {...item,positionX:next.positionX,positionY:next.positionY} : old));
+  };
+ }
+ resetDialog() {
+  const dialog=this.dialog(bilingual("Default layout","چیدمان پیش‌فرض"),`<p>${bilingual("Restore the default widget layout?","چیدمان پیش‌فرض ویجت‌ها بازیابی شود؟")}</p><button class="platform-button platform-action" data-confirm-reset>${bilingual("Restore layout","بازیابی چیدمان")}</button>`);
+  dialog.classList.add("workspace-confirm-dialog");
+  dialog.addEventListener("close",()=>dialog.classList.remove("workspace-confirm-dialog"),{once:true});
+  dialog.querySelector("[data-confirm-reset]").onclick=()=>this.commit(dialog,null);
+ }
+ async commit(dialog,items){try{if(items===null)await this.reset();else await this.save(items);dialog?.close();return true;}catch(error){this.error(error);return false;}}
+ async remove(layout,id){if(!id || this.dragging)return;this.dragging=true;try{await this.commit(null,layout.widgets.filter(item=>item.id!==id));document.querySelector(".is-editing [data-instance]")?.focus({preventScroll:true});}finally{this.dragging=false;}}
+ applyGeometry(card,item){
+  for(const [name,value] of Object.entries({x:item.positionX,y:item.positionY,width:item.width,"compact-width":Math.min(6,item.width),height:item.height}))card.style.setProperty("--widget-"+name,value);
+  card.style.gridColumn=(item.positionX+1)+"/span "+item.width;card.style.gridRow=(item.positionY+1)+"/span "+item.height;
+ }
+ async keyboard(event,layout,definitions){
+  if(event.target!==event.currentTarget || this.dragging)return;
+  const card=event.currentTarget,id=card.dataset.instance;
+  if(["Delete","Backspace"].includes(event.key)){event.preventDefault();await this.remove(layout,id);return;}
+  if(event.key==="Escape"){event.preventDefault();this.editing=false;this.render();return;}
+  if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key))return;
+  event.preventDefault();event.stopPropagation();
+  const item=layout.widgets.find(item=>item.id===id),direction=getComputedStyle(card).direction==="rtl" ? -1 : 1;
+  const dx=(event.key==="ArrowRight" ? 1 : event.key==="ArrowLeft" ? -1 : 0)*direction,dy=event.key==="ArrowDown" ? 1 : event.key==="ArrowUp" ? -1 : 0;
+  const next=moveWithReflow(layout.widgets,id,item.positionX+dx,item.positionY+dy,definitions);
+  if(!next){this.overlapError();return;}
+  this.dragging=true;try{await this.commit(null,next);document.querySelector('[data-instance="'+id+'"]')?.focus({preventScroll:true});}finally{this.dragging=false;}
+ }
+ pointer(event,layout,definitions){
+  if(!event.isPrimary || event.button!==0 || this.dragging || !this.editing)return;
+  const card=event.currentTarget,grid=card.parentElement,item=layout.widgets.find(item=>item.id===card.dataset.instance),owner=this.scope(),style=getComputedStyle(grid);
+  const xStep=parseFloat(style.gridTemplateColumns)+parseFloat(style.columnGap),yStep=parseFloat(style.gridTemplateRows)+parseFloat(style.rowGap),direction=style.direction==="rtl" ? -1 : 1;
+  const original=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,node.getAttribute("style")]));
+  const viewport={width:innerWidth,height:innerHeight};let next=layout.widgets,moved=false,valid=true;
+  this.dragging=true;event.preventDefault();card.setPointerCapture(event.pointerId);
+  grid.classList.add("is-transforming");card.classList.add("widget-transforming");
+  const restore=()=>{for(const [node,css] of original){node.getAnimations?.().forEach(animation=>animation.cancel());node.setAttribute("style",css);}};
+  const cleanup=()=>{
+   card.onpointermove=card.onpointerup=card.onpointercancel=card.onlostpointercapture=null;
+   document.removeEventListener("keydown",escape);window.removeEventListener("resize",resized);
+   grid.classList.remove("is-transforming");card.classList.remove("widget-transforming","widget-obstructed");
+   if(card.hasPointerCapture(event.pointerId))card.releasePointerCapture(event.pointerId);
+  };
+  const cancel=()=>{cleanup();restore();this.dragging=false;};
+  const escape=key=>{if(key.key==="Escape"){key.preventDefault();key.stopPropagation();cancel();}};
+  const resized=()=>{if(innerWidth!==viewport.width || innerHeight!==viewport.height)cancel();};
+  document.addEventListener("keydown",escape);window.addEventListener("resize",resized);
+  card.onpointermove=move=>{
+   if(Math.hypot(move.clientX-event.clientX,move.clientY-event.clientY)<4 && !moved)return;moved=true;
+   const x=Math.max(0,Math.min(columns-item.width,item.positionX+Math.round((move.clientX-event.clientX)*direction/xStep)));
+   const y=Math.max(0,Math.min(maxRows-item.height,item.positionY+Math.round((move.clientY-event.clientY)/yStep)));
+   const candidate=moveWithReflow(layout.widgets,item.id,x,y,definitions);valid=!!candidate;card.classList.toggle("widget-obstructed",!valid);if(!candidate)return;
+   const previous=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,node.getBoundingClientRect()])),byId=new Map(candidate.map(item=>[item.id,item]));
+   for(const node of previous.keys())node.getAnimations?.().forEach(animation=>animation.cancel());
+   for(const node of previous.keys())this.applyGeometry(node,byId.get(node.dataset.instance));
+   if(!matchMedia("(prefers-reduced-motion:reduce)").matches)for(const [node,before] of previous){
+    if(node===card)continue;const after=node.getBoundingClientRect();
+    if(Math.abs(before.x-after.x)+Math.abs(before.y-after.y)>1)node.animate?.([{transform:"translate("+(before.x-after.x)+"px,"+(before.y-after.y)+"px)"},{transform:"translate(0,0)"}],{duration:140,easing:"ease-out"});
+   }
+   next=candidate;
+  };
+  card.onpointercancel=cancel;card.onlostpointercapture=cancel;
+  card.onpointerup=async()=>{
+   cleanup();if(!moved || this.scope()!==owner){restore();this.dragging=false;return;}
+   if(!valid){restore();this.dragging=false;this.overlapError();return;}
+   try{
+    if(next.some((item,index)=>item.positionX!==layout.widgets[index].positionX || item.positionY!==layout.widgets[index].positionY))
+     if(!await this.commit(null,next))restore();
+    document.querySelector('[data-instance="'+item.id+'"]')?.focus({preventScroll:true});
+   }finally{this.dragging=false;}
+  };
+ }
+ overlapError(){this.error(new Error(bilingual("Not enough room for this arrangement.","برای این چیدمان فضای کافی وجود ندارد.")));}
 }

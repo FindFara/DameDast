@@ -26,7 +26,7 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
             await db.SaveChangesAsync(ct);
             return ToLayout(row);
         }
-        catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException error) when (DatabaseStorage.IsSqliteUnique(error) || error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             // A concurrent first visit already committed the user's layout.
             db.ChangeTracker.Clear();
@@ -48,6 +48,10 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
         if (changed == 0) return null;
 
         var old = existing.Widgets.ToDictionary(x => x.Id);
+        var effective = ToLayout(existing).Widgets.ToDictionary(x => x.Id);
+        if (widgets.Any(x => effective.TryGetValue(x.Id, out var previous) &&
+            (previous.Width != x.Width || previous.Height != x.Height)))
+            throw new LayoutValidationException("Choose a widget size when adding it; existing widgets can only be moved or removed.");
         if (widgets.Any(x => old.TryGetValue(x.Id, out var row) && row.WidgetKey != x.WidgetKey))
             throw new LayoutValidationException("A widget instance cannot change its type.");
         await db.WidgetInstances.Where(x => x.WorkspaceId == existing.Id).ExecuteDeleteAsync(ct);
@@ -61,10 +65,10 @@ public sealed class WorkspaceStore<TContext>(IDbContextFactory<TContext> factory
     private static Task<WorkspaceRow?> Read(TContext db, string userId, CancellationToken ct) =>
         db.Workspaces.AsNoTracking().Include(x => x.Widgets).SingleOrDefaultAsync(x => x.UserId == userId, ct);
 
-    private static WorkspaceLayout ToLayout(WorkspaceRow row) => new(row.Id, row.Revision, row.Widgets
+    private WorkspaceLayout ToLayout(WorkspaceRow row) => new(row.Id, row.Revision, registry.Fit(ModuleKey, row.Widgets
         .OrderBy(x => x.PositionY).ThenBy(x => x.PositionX)
         .Select(x => new WidgetPlacement(x.Id, x.WidgetKey, x.PositionX, x.PositionY, x.Width, x.Height,
-            x.ConfigurationJson is null ? null : JsonSerializer.Deserialize<JsonElement>(x.ConfigurationJson))).ToArray());
+            x.ConfigurationJson is null ? null : JsonSerializer.Deserialize<JsonElement>(x.ConfigurationJson))).ToArray()));
 
     private static WidgetRow ToRow(Guid workspaceId, WidgetPlacement item, DateTimeOffset created, DateTimeOffset now) =>
         new() { Id = item.Id, WorkspaceId = workspaceId, WidgetKey = item.WidgetKey, PositionX = item.PositionX,

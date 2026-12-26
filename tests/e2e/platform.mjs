@@ -44,21 +44,20 @@ try {
   const grip = await first.locator('[data-grid="move"]').boundingBox();
   const step = await page.locator(".product-grid").evaluate(grid => {
     const css = getComputedStyle(grid);
-    return parseFloat(css.gridAutoRows) + parseFloat(css.rowGap);
+    return css.gridTemplateRows.split(/\s+/).slice(0,7).reduce((sum,value)=>sum+parseFloat(value),0)+parseFloat(css.rowGap)*7;
   });
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 7, { steps: 10 });
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step, { steps: 10 });
   await page.mouse.up();
   const moved = page.locator(`[data-instance="${id}"]`);
+  assert.ok((await moved.getAttribute("style")).includes("grid-row:8/span"));
   await moved.locator('[data-grid="settings"]').click();
-  assert.equal(await page.locator('#platform-dialog [name="positionY"]').inputValue(), '7');
-  await page.locator('#platform-dialog [name="positionY"]').fill("12");
-  await page.locator('#platform-dialog [name="positionX"]').fill("0");
-  await page.locator('#platform-dialog [name="width"]').fill("5");
+  assert.equal(await page.locator('#platform-dialog input[type="number"]').count(),0);
+  await page.locator('#platform-dialog [name="title"]').fill("My clock");
   await page.locator("#platform-dialog .platform-action").click();
-  await page.locator("#platform-dialog").waitFor({ state: "hidden" });
-  assert.match(await moved.getAttribute("style"), /span 5/);
+  await page.locator("#platform-dialog").waitFor({state:"hidden"});
+  assert.equal(await moved.getAttribute("aria-label"),"My clock");
   await page.locator('[data-grid="add"]').click();
   const libraryBefore = await page.locator(".widget-library [data-widget-key]").count();
   assert.ok(libraryBefore >= 5);
@@ -111,7 +110,8 @@ try {
   await page.locator(".product-widget").first().waitFor();
   assert.equal(await page.locator(".product-tabs").count(), 0);
   assert.equal(await page.locator("body").getAttribute("data-product"), "dastpor");
-  assert.equal(await rail.locator(".workspace-menu-utilities a").last().getAttribute("href"), "/#settings");
+  assert.equal(await rail.locator(".workspace-menu-utilities a").count(),0);
+  assert.equal(await rail.locator('.workspace-menu-utilities [data-platform="settings"]').count(),1);
   await page.getByRole("link", { name: "باز کردن محصول" }).click();
   await page.locator(".product-tabs").waitFor();
   assert.equal(await rail.count(), 0);
@@ -131,7 +131,7 @@ try {
 
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     await page.setViewportSize({ width, height });
-    for (const [theme, palette] of [["dark", "dark-green"], ["light", "white-green"]]) {
+    for (const [theme, palette] of [["dark", "dark-glass"], ["light", "light-glass"]]) {
       await page.evaluate(palette => localStorage.setItem("damdast-theme", palette), palette);
       for (const [path, key] of products) {
         await page.goto(root + path);

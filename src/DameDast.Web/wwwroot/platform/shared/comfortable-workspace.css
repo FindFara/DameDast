@@ -1,0 +1,21 @@
+/* Keep laptop widgets readable; the board scrolls without changing saved layouts. */
+html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"] #view {
+ overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+ scrollbar-color:var(--border) transparent; scrollbar-gutter:stable;
+}
+html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"] .product-workspace { container-type:inline-size; height:auto; min-height:100%; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .product-widget>header h2 { font-size:14px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-calendar-heading strong { font-size:14px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-calendar-days>time { font-size:12px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] :is(.desk-calendar-weekdays,.desk-calendar-secondary) { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .workspace-bookmark span { font-size:12px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .workspace-bookmark :is(i,img,svg) { min-width:30px; min-height:30px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-market-name b { font-size:13px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-market-name small { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-price-value strong { font-size:14px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-price-value [data-trend] { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .desk-service-grid span { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] :is(.weather-city-button,.weather-description,.weather-range,.weather-stale,.weather-source,[data-weather-error]) { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] [data-clock-mode] :is(.exercise-timer-inputs label,.exercise-timer-status) { font-size:11px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] [data-clock-mode] .exercise-clock-actions button { min-height:30px; font-size:12px; }
+html body[data-product="damedast"][data-workspace-density="comfortable"] .workspace-overflow { position:fixed; top:12px; left:24px; right:auto; font-size:12px; }

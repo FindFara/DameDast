@@ -1,3 +1,4 @@
+using DameDast.PlatformPersistence;
 using DameDast.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,7 @@ internal sealed class ApplicationAccess(IDbContextFactory<IdentityDbContext> fac
         }
         else
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.ExecuteStoreSqlAsync($"""
                 INSERT INTO identity."DisabledApplications" ("UserId", "Product") VALUES ({userId}, {product})
                 ON CONFLICT DO NOTHING
                 """, ct);

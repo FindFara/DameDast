@@ -16,14 +16,12 @@ import {settingsPage} from "./settings-ui.js";
 import {plannerPage} from "./planner-ui.js";
 import { workbenchPage } from "./workbench-ui.js";
 import { assetEditorFields } from "./assets-ui.js";
-import { navigationGroups } from "./navigation.js";
 import { instruments } from "./market-catalog.js";
 import {
   organizerPage,
   pinnedPanel,
   organizerEditorFields,
 } from "./organizer-ui.js";
-import { suggestionsPage } from "./suggestions-ui.js";
 import {
   monthLabel,
   monthControl,
@@ -94,10 +92,6 @@ export const sections = {
     "Reminders",
     '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-11 12a3 3 0 0 0 4 0"/>',
   ],
-  suggestions: [
-    "Investment insights",
-    '<path d="M3 20h18M5 16l4-6 4 3 6-9m-5 0h5v5"/>',
-  ],
   monthlyExpenses: [
     "Monthly expenses",
     '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h5"/>',
@@ -110,7 +104,7 @@ export const sections = {
   ],
   overview: [
     "Overview",
-    '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 10v10"/>',
   ],
   transactions: [
     "Transactions",
@@ -148,6 +142,9 @@ export const sections = {
   ],
 };
 const extraIcons = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   signIn: '<path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/>',
   signOut: '<path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/>',
   category: '<path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="7.5" r="1"/>',
@@ -264,7 +261,6 @@ export function renderPage(c) {
     projects: projectsPage,
     habits: habitsPage,
     bookmarks: bookmarksPage,
-    suggestions: suggestionsPage,
     notes: (c) => organizerPage(c, () => goals(c, true)),
     organizer: (c) => organizerPage(c, () => goals(c, true)),
     tasks: (c) => organizerPage(c, () => goals(c, true)),
@@ -285,7 +281,7 @@ export function renderPage(c) {
     calendar: plannerPage,
   };
   const content=views[c.page](c);
-  return ["overview","market","suggestions","transactions","accounts","budgets","installments","tasks"].includes(c.page)?`<div class="collection-page collection-${c.page}">${content}</div>`:content;
+  return ["overview","market","transactions","accounts","budgets","installments","tasks"].includes(c.page)?`<div class="collection-page collection-${c.page}">${content}</div>`:content;
 }
 const dataText = (c, value) => {
   if (c.space !== "demo") return esc(value);

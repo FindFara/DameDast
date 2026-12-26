@@ -1,3 +1,4 @@
+import { financeChart, hasChart } from "./charts.js";
 import { decimalText, assetEntries } from "../../assets.js";
 import { assetDashboardTotals } from "../../asset-dashboard.js";
 import { inMonth, monthOf } from "../../calendar.js";
@@ -20,6 +21,7 @@ const assetAmount = (value, c) => amount(decimalText(value, 2), c.amountsVisible
 const rows = records => [...records].sort((a, b) => b.data.date?.localeCompare(a.data.date));
 
 export function financeWidgets(key, c) {
+  if(hasChart("dastpor."+key) && (key.startsWith("year-") || key==="category-expenses" || c.widgetConfiguration?.chartType)) return financeChart(key,c);
   const kind = name => c.records.filter(record => record.kind === name);
   const transactions = kind("transaction");
   const accounts = kind("account");

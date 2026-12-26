@@ -102,7 +102,7 @@
   color: var(--ink);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 3px 12px #12322305;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 3%, transparent);
   overflow: hidden;
   position: relative;
   direction: ltr;
@@ -235,7 +235,7 @@ html[dir="rtl"] .desk-card-size {
 }
 .desk-moving {
   z-index: 5;
-  box-shadow: 0 15px 50px #0e2b2930;
+  box-shadow: 0 15px 50px color-mix(in srgb, var(--accent) 4%, transparent);
   outline: 2px solid var(--accent);
   opacity: 0.92;
 }
@@ -243,7 +243,7 @@ html[dir="rtl"] .desk-card-size {
   cursor: grabbing;
 }
 .desk-invalid {
-  outline-color: #cf6961;
+  outline-color: var(--border);
 }
 .desk-caption {
   font-size: 12px;
@@ -377,7 +377,7 @@ html[dir="rtl"] .desk-card-size {
   display: block;
   width: 100%;
   border: 0;
-  background: #faf9f4;
+  background: var(--surface-raised);
   padding: 0;
   cursor: pointer;
   border-radius: 9px;
@@ -459,7 +459,7 @@ html[dir="rtl"] .desk-card-size {
   overflow: auto;
 }
 #workbench-dialog::backdrop {
-  background: #0c1c2677;
+  background: var(--overlay);
   backdrop-filter: blur(4px);
 }
 .desk-dialog-fields {
@@ -692,16 +692,16 @@ html[dir="rtl"] .desk-card-size {
   border-radius: 9px;
 }
 .device-phone {
-  background: #83c9a929;
+  background: var(--accent-soft);
 }
 .device-tablet {
-  background: #e6c15a2e;
+  background: var(--accent-soft);
 }
 .device-phone input {
-  accent-color: #489c78;
+  accent-color: var(--muted);
 }
 .device-tablet input {
-  accent-color: #b48c20;
+  accent-color: var(--accent-ink);
 }
 .phone-dot,
 .tablet-dot {
@@ -709,22 +709,22 @@ html[dir="rtl"] .desk-card-size {
   height: 9px;
   display: inline-block;
   border-radius: 50%;
-  background: #65b58c;
+  background: var(--accent-soft);
 }
 .tablet-dot {
-  background: #dfb947;
+  background: var(--accent-soft);
 }
 .desk-device-legend {
   font-size: 11px;
   color: var(--muted);
 }
 .desk-grid .phone-cell {
-  border-color: #65b58c66;
-  background: #65b58c08;
+  border-color: var(--border);
+  background: var(--accent-soft);
 }
 .desk-grid .tablet-cell {
-  border-color: #dfb94766;
-  background: #dfb94708;
+  border-color: var(--border);
+  background: var(--accent-soft);
 }
 .workbench-page:not(.workbench-editing) .desk-scroll {
   border: 0;
@@ -857,10 +857,10 @@ html[dir="rtl"] .desk-card-size {
   background: var(--surface);
   color: var(--muted);
 }
-.desk-zone-labels .phone-zone { background: #65b58c26; color: var(--ink); }
-.desk-zone-labels .tablet-zone { background: #dfb94726; color: var(--ink); }
-.is-arranging .desk-grid .phone-cell { border-color: #65b58c99; background: #65b58c14; }
-.is-arranging .desk-grid .tablet-cell { border-color: #dfb94799; background: #dfb94714; }
+.desk-zone-labels .phone-zone { background: var(--accent-soft); color: var(--ink); }
+.desk-zone-labels .tablet-zone { background: var(--accent-soft); color: var(--ink); }
+.is-arranging .desk-grid .phone-cell { border-color: var(--border); background: var(--accent-soft); }
+.is-arranging .desk-grid .tablet-cell { border-color: var(--border); background: var(--accent-soft); }
 .desk-card-devices { color: var(--muted); white-space: nowrap; }
 .desk-editor-actions,
 #workbench-dialog .dialog-actions {

@@ -19,7 +19,7 @@ internal sealed class AccountPasswordRepository(IdentityDbContext db) : IAccount
                     .SetProperty(user => user.PasswordHash, passwordHash), ct);
             return updated == 1;
         }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        catch (Exception ex) when (DameDast.PlatformPersistence.DatabaseStorage.IsSqliteUnique(ex) || ex is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             return false;
         }

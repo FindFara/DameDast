@@ -1,4 +1,5 @@
 using DameDast.Modules.Identity;
+using DameDast.PlatformPersistence;
 using Microsoft.EntityFrameworkCore;
 using DameDast.Infrastructure.Persistence;
 using DameDast.Application.Interfaces.Whiteboards;
@@ -26,7 +27,12 @@ public static class DependencyInjection
         Directory.CreateDirectory(Path.Combine(configuration["Storage:DataDirectory"] ?? "data", "keys"));
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContextFactory<FinanceDb>(options =>
-            options.UseNpgsql(PostgreSqlConfiguration.ReadConnectionString(configuration)));
+        {
+            if (DatabaseStorage.IsSqlite(configuration))
+                options.UseSqlite(DatabaseStorage.SqliteConnectionString(configuration));
+            else
+                options.UseNpgsql(PostgreSqlConfiguration.ReadConnectionString(configuration));
+        });
         services.AddSingleton<PageViewWorker>();
         services.AddSingleton<DameDast.Application.Interfaces.Administration.IPageViewRecorder>(p => p.GetRequiredService<PageViewWorker>());
         services.AddHostedService(p => p.GetRequiredService<PageViewWorker>());
@@ -50,13 +56,23 @@ public static class DependencyInjection
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FinanceDb>();
-        await db.Database.MigrateAsync(cancellationToken);
+        await DatabaseStorage.InitializeAsync(db, cancellationToken);
     }
 
     public static async Task InitializeRuntimeServicesAsync(this IServiceProvider services, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        if (identity.Database.IsSqlite())
+        {
+            await identity.ExecuteStoreSqlAsync($"""
+                INSERT INTO "Roles" ("Name", "NormalizedName", "IsSystem") VALUES ({"Admin"}, {"ADMIN"}, {true}) ON CONFLICT DO NOTHING
+                """, cancellationToken);
+            await identity.ExecuteStoreSqlAsync($"""
+                INSERT INTO "Roles" ("Name", "NormalizedName", "IsSystem") VALUES ({"User"}, {"USER"}, {true}) ON CONFLICT DO NOTHING
+                """, cancellationToken);
+        }
         await scope.ServiceProvider.GetRequiredService<AdministrationRepository<IdentityDbContext>>()
             .BootstrapAsync(config.GetSection("Administration:BootstrapAdminIds").Get<string[]>() ?? [], cancellationToken);
         await services.GetRequiredService<IPushGateway>().InitializeAsync(cancellationToken);

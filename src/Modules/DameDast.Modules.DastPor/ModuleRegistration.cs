@@ -15,7 +15,7 @@ public static class ModuleRegistration
     {
         services.AddSingleton(new ApplicationDefinition(Key, "DastPor", "دست‌پر",
             "Personal finance and investments", "مدیریت مالی و سرمایه‌گذاری", "accounts", "/dastpor", "green", 1,
-            ["transactions", "accounts", "assets", "installments", "budgets", "reports", "savings", "market", "suggestions"]));
+            ["transactions", "accounts", "assets", "installments", "budgets", "reports", "savings", "market"]));
         services.RegisterWorkspace<DastPorDbContext, DastPorWidgets>(connection, Schema, Key);
         services.RegisterRecords<DastPorDbContext>(Key, [], fallback: true);
         services.AddSingleton<IMarketSampleRepository, MarketSampleRepository<DastPorDbContext>>();

@@ -57,7 +57,7 @@ export const widgetCatalog = [
   },
 ];
 export const shortcutPages = {
-  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", suggestions:"Suggestions", locked:"Locked assets", reports:"Reports", settings:"Settings"
+  overview:"Overview", notes:"Notes", tasks:"Tasks", calendar:"Calendar", projects:"Projects", habits:"Routines", bookmarks:"Saved links", accounts:"Accounts", transactions:"Transactions", budgets:"Budgets", goals:"Savings goals", reminders:"Reminders", assets:"Assets", market:"Market", installments:"Installments and fixed expenses", monthlyExpenses:"Monthly expenses", receivables:"Money lent", connected:"Connected", locked:"Locked assets", reports:"Reports", settings:"Settings"
 };
 export function legacyStandardSize(type) {
   if (type === "shortcut") return { width: 1, height: 1 };
@@ -70,27 +70,14 @@ export function standardSize(type) {
   const previous = legacyStandardSize(type);
   return { width: previous.width * 2, height: previous.height * 2 };
 }
-export const deskBackgrounds = [
-  { id: "gold", label: "Turquoise", image: "/investment-gold.webp" },
-  { id: "portfo", label: "Purple", image: "/investment-portfo.webp" },
-  { id: "funds", label: "Dark blue", image: "/investment-funds.webp" },
-  { id: "smart", label: "Blue", image: "/investment-smart.webp" },
-  { id: "gray", label: "Gray", image: "/card-gray.webp" },
-];
-export const validDeskArtwork = value => value == null || deskBackgrounds.some(item => item.id === value);
+// Persisted record validation only; retired artwork is never rendered or offered.
+export const validDeskArtwork = value => value == null || ["gold", "portfo", "funds", "smart", "gray"].includes(value);
 export function changeWorkbenchAppearance(layout, id, backgroundArtwork) {
   if (!validDeskArtwork(backgroundArtwork) || !layout.widgets.some(widget => widget.id === id))
     throw Error("Invalid workbench card.");
   return validateWorkbench({ ...layout, widgets: layout.widgets.map(widget => widget.id === id ? { ...widget, backgroundArtwork } : widget) });
 }
-export const deskColors = ["#4338ca", "#ffdf00", "#d93d3d", "#f4f3ef", "#202124"];
-export const deskColorNames = ["Indigo blue", "Canary yellow", "Red", "Matte white", "Matte black"];
-export const shortcutColors = {
-  overview:"#4f46e5", notes:"#d99b00", tasks:"#219f76", calendar:"#d95769", projects:"#8b5cf6", habits:"#367c61", bookmarks:"#b66c3d",
-  accounts:"#3575e5", transactions:"#0f9488", budgets:"#ea8b26", goals:"#cf4f83", reminders:"#9b59b6",
-  assets:"#5968d5", market:"#1f9ca3", installments:"#bf9b27", monthlyExpenses:"#cf7244",
-  receivables:"#41a37a", connected:"#7887bd", suggestions:"#d59331", locked:"#768398", reports:"#6f82c7", settings:"#697686",
-};
+export const shortcutColors = Object.fromEntries(Object.keys(shortcutPages).map(key => [key, "var(--accent)"]));
 const validId = (id) =>
   typeof id === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) &&

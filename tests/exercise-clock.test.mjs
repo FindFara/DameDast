@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { ExerciseClock } from "../src/DameDast.Web/wwwroot/exercise-clock.js";
+import { workoutTimerPage } from "../src/DameDast.Web/wwwroot/exercise-ui.js";
+import { setLanguage } from "../src/DameDast.Web/wwwroot/i18n.js";
+
+test("separate clocks run independently, persist together and exclude widget previews",context=>{
+ const dom=new JSDOM(workoutTimerPage({embedded:true,mode:"stopwatch"})+workoutTimerPage({embedded:true,mode:"timer"})+'<div class="widget-preview" inert>'+workoutTimerPage({embedded:true,mode:"timer"})+'</div>',{url:"https://example.test"});
+ const previous={document:globalThis.document,localStorage:globalThis.localStorage};
+ globalThis.document=dom.window.document;globalThis.localStorage=dom.window.localStorage;
+ context.after(()=>{for(const key of Object.keys(previous))if(previous[key]===undefined)delete globalThis[key];else globalThis[key]=previous[key];dom.window.close();});
+ let now=1000;
+ context.mock.method(Date,"now",()=>now);context.mock.method(globalThis,"setInterval",()=>1);
+ setLanguage("en");
+ const errors=[],clock=new ExerciseClock(error=>errors.push(error));
+ clock.attach("guest");assert.equal(clock.roots.length,2);
+ const watch=document.querySelector('[data-clock-mode="stopwatch"]'),timer=document.querySelector('[data-clock-mode="timer"]');
+ assert.equal(watch.querySelector("[data-countdown]"),null);assert.equal(timer.querySelector("[data-stopwatch]"),null);
+ const click=(root,action)=>root.querySelector('[data-clock-action="'+action+'"]').click();
+ click(watch,"watch-start");now=3000;clock.update();
+ assert.equal(watch.querySelector("[data-stopwatch]").textContent,"00:00:02");
+ timer.querySelector("[data-clock-minutes]").value="0";timer.querySelector("[data-clock-seconds]").value="5";
+ timer.querySelector("[data-clock-seconds]").dispatchEvent(new dom.window.Event("input",{bubbles:true}));
+ click(timer,"timer-start");now=4000;clock.update();
+ assert.equal(timer.querySelector("[data-countdown]").textContent,"00:00:04");
+ click(watch,"watch-pause");now=5000;clock.update();
+ assert.equal(watch.querySelector("[data-stopwatch]").textContent,"00:00:03");
+ assert.equal(timer.querySelector("[data-countdown]").textContent,"00:00:03");
+ click(watch,"watch-reset");assert.equal(clock.state.timer.running,true);
+ click(timer,"timer-pause");assert.equal(clock.state.timer.remaining,3000);
+ clock.key=null;clock.attach("guest");
+ assert.equal(clock.state.timer.remaining,3000);assert.equal(clock.state.watch.elapsed,0);
+ click(timer,"timer-start");now=9000;clock.update();
+ assert.equal(clock.state.timer.finished,true);assert.equal(timer.querySelector("[data-clock-status]").textContent,"Time is up");
+ clock.attach("different-account");assert.equal(clock.state.timer.duration,600000);assert.equal(clock.state.watch.elapsed,0);
+ assert.deepEqual(errors,[]);
+});
+test("legacy combined clock page still contains both controls",()=>{
+ const dom=new JSDOM(workoutTimerPage());
+ assert.equal(dom.window.document.querySelectorAll("[data-stopwatch]").length,1);
+ assert.equal(dom.window.document.querySelectorAll("[data-countdown]").length,1);
+ dom.window.close();
+});

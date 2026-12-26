@@ -1,8 +1,49 @@
 # Development and deployment
 
-## Develop locally
+## Test locally without a database server
 
-Install the .NET 10 SDK and Docker with the Compose plugin. Start PostgreSQL from the repository root:
+Install the .NET 10 SDK, then run from the repository root:
+
+```sh
+dotnet run --project src/DameDast.Web --launch-profile LocalSqlite
+```
+
+Open [localhost:5000](http://localhost:5000). The local profile uses a file at
+`src/DameDast.Web/data/damedast-local.db`, created automatically, and requires neither Docker nor PostgreSQL.
+With `dotnet run` from this project the first launch profile is also LocalSqlite.
+
+The existing guest mode still stores guest data in the browser. Authenticated accounts, sync records,
+module layouts, routines and settings use SQLite. Sign-in and authorization keep their existing behavior.
+
+Use `Storage:DataDirectory` to change the data directory or `ConnectionStrings:LocalSqlite`
+(`Data Source=/absolute/path/to/test.db`) to select another file. Stop the host before backing up
+the data directory. It is ignored by Git.
+
+SQLite is a local test option. All modules share one file, with separate table/index prefixes,
+atomic sync transactions and UTC timestamp conversion. Each context records a schema fingerprint.
+If a later model change makes an existing test file incompatible, startup stops with instructions
+to back it up and select a new file; it never deletes test data automatically.
+PostgreSQL retains its existing migrations.
+
+To run only the server-free integration tests:
+
+```sh
+dotnet test tests/DameDast.Tests --filter FullyQualifiedName~SqliteStorageTests
+```
+
+## Run the committed SQLite sample
+
+The repository includes `examples/sqlite-demo/damedast-demo.db`, containing a synthetic local account and sample records in the real SQLite module tables.
+
+```sh
+dotnet run --project src/DameDast.Web --launch-profile LocalSqliteSample
+```
+
+Open <http://localhost:5000/dastpor#profile>, sign in as `demo` / `DameDastDemo2026!`, and use the normal module routes. The profile copies the fixture once to `data/sqlite-sample/damedast-local.db` under the web project and preserves subsequent edits. Its `Storage:SqliteSeedFile` option is restricted to Development and SQLite. Browser-only demo mode is disabled in this profile so you exercise the database account. See [the fixture guide](../examples/sqlite-demo/README.md) for regeneration and reset instructions.
+
+## Develop locally with PostgreSQL
+
+Install Docker with the Compose plugin. Start PostgreSQL from the repository root:
 
 ```sh
 docker compose -f compose.postgres.yaml up -d --wait
@@ -21,10 +62,14 @@ $env:ConnectionStrings__Finance = 'Host=localhost;Port=5432;Database=damedast;Us
 Then run:
 
 ```sh
-dotnet run --project src/DameDast.Web -- --environment Development --urls http://localhost:5000
+dotnet run --project src/DameDast.Web --launch-profile PostgreSql
 ```
 
 Open [localhost:5000](http://localhost:5000). Guest mode works without Google OAuth. To enable sample records, set `Features__DemoData=true` before starting the app and open `/?demo=1`.
+
+Switching launch profiles selects a database; it does not copy data between SQLite and PostgreSQL.
+Keep the local test file if you later need to export its contents. Production and CI continue to use
+PostgreSQL when no launch profile is selected (`--no-launch-profile`).
 
 ## Run the checks
 

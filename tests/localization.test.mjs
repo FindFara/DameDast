@@ -66,7 +66,7 @@ test("dashboard exposes all four API instruments even without a quote response",
   setLanguage("en");
 });
 test("dark preference is independent of language and invalid choices are ignored", () => {
-  setTheme("dark");
+  setTheme("dark-glass");
   setLanguage("fa");
   assert.equal(effectiveTheme(), "dark");
   setLanguage("invalid");
@@ -75,7 +75,7 @@ test("dark preference is independent of language and invalid choices are ignored
   setLanguage("en");
   assert.equal(effectiveTheme(), "dark");
   assert.equal(t("Save"), "Save");
-  setTheme("light");
+  setTheme("light-glass");
 });
 test("price charts do not invent history for a demo workspace", () => {
   setLanguage("en");

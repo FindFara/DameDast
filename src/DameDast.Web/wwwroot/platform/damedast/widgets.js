@@ -1,3 +1,6 @@
+import { weatherMarkup } from "./weather.js";
+import { bookmarkMark } from "./shortcuts.js";
+import { workoutTimerPage } from "../../exercise-ui.js";
 import { escapeHtml as esc, today } from "../../finance.js";
 import { locale, localizedNumber, t, getLanguage } from "../../i18n.js";
 import { monthBounds, monthLabel, monthOf, shiftMonth, validMonth } from "../../calendar.js";
@@ -12,16 +15,13 @@ import { bookmarkUrl } from "./bookmarks.js";
 
 const timeZone = "Asia/Tehran";
 const weekdayStart = "2024-06-01";
-const glyph = (kind = "search") => kind === "search"
-  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>'
-  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17H5a4 4 0 1 1 1-8 6 6 0 0 1 11-2 5 5 0 0 1 1 10h-2"/><path d="m8 20 8-8M8 12l8 8"/></svg>';
 const btn = (label, action, symbol) => `<button type="button" class="platform-icon desk-icon-control" data-desk-action="${action}" aria-label="${esc(label)}" title="${esc(label)}">${symbol}</button>`;
 
 function clockWidget(c) {
   const events = dayHoliday(c.today, preferences()).events;
   return `<div class="desk-clock-widget" data-desk-clock>
     <div class="desk-clock-reading"><time class="widget-value" data-platform-clock dir="ltr"></time><span data-desk-clock-date></span><small data-desk-secondary-date></small></div>
-    <div class="desk-weather">${glyph("weather")}<small>${t("Weather unavailable")}</small></div>
+    ${weatherMarkup(c.weatherCity,c.widgetPreview)}
     ${events.length ? `<div class="desk-events"><ul>${events.map(event => `<li>${esc(event.title || event.name || "")}</li>`).join("")}</ul></div>` : ""}
   </div>`;
 }
@@ -38,33 +38,63 @@ export function refreshDeskClocks(root, now = new Date()) {
     if (label) label.textContent = secondary;
   }
 }
-function calendarMarkup(month, currentDay) {
-  const { start, end } = monthBounds(month);
-  const first = (weekday(start) + 1) % 7;
-  const prefs = preferences();
-  const days = [];
-  for (let day = start, number = 1; day < end; day = shiftDay(day, 1), number++) {
-    const holiday = dayHoliday(day, prefs);
-    days.push(`<time datetime="${day}" class="${holiday.weekend || holiday.events.length ? "is-holiday" : ""}" ${day === currentDay ? 'aria-current="date"' : ""}>${localizedNumber(number)}</time>`);
+const gregorianMonth = day => day.slice(0,7);
+const validGregorianMonth = value => /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value);
+function shiftGregorianMonth(month, step) {
+  const [year,number]=month.split("-").map(Number);
+  return new Date(Date.UTC(year,number-1+step,1)).toISOString().slice(0,7);
+}
+function gregorianBounds(month) {
+  const [year,number]=month.split("-").map(Number);
+  return {start:new Date(Date.UTC(year,number-1,1)).toISOString().slice(0,10),
+    end:new Date(Date.UTC(year,number,1)).toISOString().slice(0,10)};
+}
+function calendarMarkup(month, currentDay, system="persian") {
+  const gregorian=system==="gregory",rtl=getLanguage()==="fa";
+  const {start,end}=gregorian ? gregorianBounds(month) : monthBounds(month);
+  const firstDay=rtl || !gregorian ? 6 : 1;
+  const first=(weekday(start)-firstDay+7)%7;
+  const prefs=preferences(),days=[];
+  const daysInMonth=Math.round((Date.parse(end)-Date.parse(start))/86400000);
+  const count=Math.ceil((first+daysInMonth)/7)*7;
+  const persianDay=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{day:"numeric",timeZone:"UTC"});
+  for(let index=0;index<count;index++) {
+    const day=shiftDay(start,index-first),outside=day<start || day>=end;
+    const number=gregorian ? Number(day.slice(8)) : Number(persianDay.format(new Date(day+"T12:00Z")));
+    const holiday=dayHoliday(day,prefs);
+    const classes=[outside ? "is-outside-month" : "is-current-month",!outside && (holiday.weekend || holiday.events.length) ? "is-holiday" : ""].filter(Boolean).join(" ");
+    days.push('<time datetime="'+day+'" class="'+classes+'" '+(!outside && day===currentDay ? 'aria-current="date"' : "")+'>'+localizedNumber(number)+'</time>');
   }
-  const shortDay = new Intl.DateTimeFormat(locale(), { weekday: "narrow", timeZone: "UTC" });
-  const labels = Array.from({ length: 7 }, (_, index) => shortDay.format(new Date(shiftDay(weekdayStart, index) + "T12:00Z")));
-  const control = (step, mark, label) => `<button type="button" class="platform-icon" data-desk-month="${step}" aria-label="${label}">${mark}</button>`;
-  return `<div class="desk-calendar-heading">${control(-1, "‹", bilingual("Previous month", "ماه قبل"))}<strong>${monthLabel(month)}</strong>${control(1, "›", bilingual("Next month", "ماه بعد"))}</div>
-    <p class="desk-calendar-secondary">${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-gregory" : "en-US", {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))} · ${esc(new Intl.DateTimeFormat(getLanguage() === "fa" ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic", {month:"long",timeZone:"UTC"}).format(new Date(start + "T12:00Z")))}</p>
-    <div class="desk-calendar-days" aria-label="${monthLabel(month)}">${labels.map(label => `<span class="desk-weekday">${esc(label)}</span>`).join("")}
-    ${Array.from({ length: first }, () => '<span aria-hidden="true"></span>').join("")}${days.join("")}</div>
-    <footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">${t("Today")}</button>
-      <div class="desk-calendar-links"><a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">${t("Google Calendar")} ↗</a><button type="button" class="platform-button" data-desk-action="convert-date">${bilingual("Date conversion", "تبدیل تاریخ")}</button></div></footer>`;
+  const shortDay=new Intl.DateTimeFormat(locale(),{weekday:"narrow",timeZone:"UTC"});
+  const weekStart=firstDay===6 ? weekdayStart : "2024-06-03";
+  const labels=Array.from({length:7},(_,index)=>shortDay.format(new Date(shiftDay(weekStart,index)+"T12:00Z")));
+  const title=gregorian ? new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-gregory" : "en-US-u-ca-gregory",
+    {month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(start+"T12:00Z")) : monthLabel(month);
+  const otherMonth=gregorian ? monthLabel(monthOf(start)) : new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-gregory" : "en-US",
+    {month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
+  const islamic=new Intl.DateTimeFormat(rtl ? "fa-IR-u-ca-islamic" : "en-US-u-ca-islamic",
+    {month:"long",timeZone:"UTC"}).format(new Date(start+"T12:00Z"));
+  const control=(step,mark,label)=>'<button type="button" class="platform-icon" data-desk-month="'+step+'" aria-label="'+esc(label)+'"><span aria-hidden="true" dir="ltr">'+mark+'</span></button>';
+  const currentMonth=gregorian ? gregorianMonth(currentDay) : monthOf(currentDay);
+  const markup = '<div class="desk-calendar-heading">'+control(-1,rtl ? "›" : "‹",bilingual("Previous month","ماه قبل"))+'<strong>'+esc(title)+'</strong>'+control(1,rtl ? "‹" : "›",bilingual("Next month","ماه بعد"))+'</div>'+
+    '<p class="desk-calendar-secondary">'+esc(otherMonth)+' · '+esc(islamic)+'</p>'+
+    '<div class="desk-calendar-days" aria-label="'+esc(title)+'">'+labels.map(label=>'<span class="desk-weekday">'+esc(label)+'</span>').join("")+
+    days.join("")+'</div>'+
+    (month!==currentMonth ? '<footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">'+t("Today")+'</button></footer>' : "");
+  return gregorian ? markup.replace(/[۰-۹٠-٩]/g,digit => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10)) : markup;
 }
 export function shiftDeskCalendar(button) {
-  const calendar = button.closest("[data-desk-calendar]");
-  if (!calendar) return;
-  const month = button.dataset.deskMonth === "today" ? monthOf(today()) : shiftMonth(calendar.dataset.deskCalendar, Number(button.dataset.deskMonth));
-  if (!validMonth(month) || !validMonth(shiftMonth(month, 1))) return;
-  calendar.dataset.deskCalendar = month;
-  calendar.innerHTML = calendarMarkup(month, today());
-  calendar.querySelector(`[data-desk-month="${button.dataset.deskMonth}"]`)?.focus();
+  const calendar=button.closest("[data-desk-calendar]");
+  if(!calendar) return;
+  const gregorian=calendar.dataset.calendarSystem==="gregory",system=gregorian ? "gregory" : "persian";
+  const currentDay=today();
+  const month=button.dataset.deskMonth==="today" ? (gregorian ? gregorianMonth(currentDay) : monthOf(currentDay))
+    : (gregorian ? shiftGregorianMonth : shiftMonth)(calendar.dataset.deskCalendar,Number(button.dataset.deskMonth));
+  if(gregorian ? !validGregorianMonth(month) : !validMonth(month) || !validMonth(shiftMonth(month,1))) return;
+  calendar.dataset.deskCalendar=month;
+  calendar.innerHTML=calendarMarkup(month,currentDay,system);
+  const focus=button.dataset.deskMonth==="today" ? "-1" : button.dataset.deskMonth;
+  calendar.querySelector('[data-desk-month="'+focus+'"]')?.focus();
 }
 function bookmarkTile(record) {
   const href = bookmarkUrl(record.data.url);
@@ -82,10 +112,10 @@ function bookmarkTile(record) {
     </div></details></li>`;
 }
 const extraServices = [
-  { id: "keep", name: "Keep", url: "https://keep.google.com/", mark: "💡" },
-  { id: "slides", name: "Slides", url: "https://docs.google.com/presentation/", mark: "▣" },
-  { id: "forms", name: "Forms", url: "https://docs.google.com/forms/", mark: "☷" },
-  { id: "maps", name: "Maps", url: "https://maps.google.com/", mark: "📍" }
+  { id: "keep", name: "Keep", url: "https://keep.google.com/" },
+  { id: "slides", name: "Slides", url: "https://docs.google.com/presentation/" },
+  { id: "forms", name: "Forms", url: "https://docs.google.com/forms/" },
+  { id: "maps", name: "Maps", url: "https://maps.google.com/" }
 ];
 export const shortcutGroups = Object.freeze({
   tools: [...googleServices, ...extraServices],
@@ -100,13 +130,27 @@ export const shortcutGroups = Object.freeze({
     { name: "Maze", fa: "هزارتو", mark: "◉" }
   ]
 });
-export function serviceGroupMarkup(key, configured = {}) {
-  const items = shortcutGroups[key] || [];
-  return `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div><div class="desk-service-grid">${items.map(item => {
+// Choose the arrangement with the largest square cells for the selected footprint.
+export function toolGridShape(count,width=3,height=3) {
+ if(!count)return {columns:1,rows:1};
+ let best={columns:1,rows:count,score:0};
+ for(let columns=1;columns<=count;columns++){
+  const rows=Math.ceil(count/columns);
+  const score=Math.min(width/columns,Math.max(.5,height-.36)/rows);
+  if(score>best.score || (score===best.score && rows*columns<best.rows*best.columns))best={columns,rows,score};
+ }
+ return {columns:best.columns,rows:best.rows};
+}
+export function serviceGroupMarkup(key, configured = {}, selected = null, size={width:3,height:3}) {
+  let items = shortcutGroups[key] || [];
+  if(key==="tools" && Array.isArray(selected))items=items.filter(item=>selected.includes(item.id));
+  if(key==="tools")configured={};
+  const shape=key==="tools" ? toolGridShape(items.length,size.width,size.height) : {columns:3,rows:Math.max(1,Math.ceil(items.length/3))};
+  return `${key==="tools" ? "" : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid ${key==="tools" ? "desk-tools-icon-grid" : ""}" style="--tool-cols:${shape.columns};--tool-rows:${shape.rows}">${items.map(item => {
     const url = bookmarkUrl(configured[item.id || item.name] || item.url);
     const label = item.fa ? bilingual(item.name, item.fa) : t(item.name);
-    const content = `<i aria-hidden="true">${item.mark || googleServiceIcon(item.id)}</i><span>${esc(label)}</span>`;
-    return url ? `<a href="${esc(url)}" title="${esc(label)}" target="_blank" rel="noopener noreferrer">${content}</a>`
+    const content = `<i aria-hidden="true">${item.mark || googleServiceIcon(item.id)}</i>${key==="tools" ? "" : `<span>${esc(label)}</span>`}`;
+    return url ? `<a href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}" target="_blank" rel="noopener noreferrer">${content}</a>`
       : `<button type="button" disabled title="${bilingual("No service configured", "سرویس تنظیم نشده است")}">${content}</button>`;
   }).join("")}</div>`;
 }
@@ -124,22 +168,37 @@ export function translatorMarkup(draft = {}) {
     <output class="desk-status" data-copy-status role="status"></output></div>`;
 }
 function pricesMarkup(c) {
-  const selected = c.marketSymbols || defaultMarketSymbols;
-  return `<div class="desk-links-heading">${btn(bilingual("Choose prices", "انتخاب قیمت‌ها"), "choose-prices", "＋")}${btn(t("Edit"), "edit-prices", "✎")}</div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol => {
-    const item = instruments.find(item => item.symbol === symbol);
-    if (!item) return "";
-    const quote = deskMarketQuote(symbol, c.marketData, c.now);
-    const label = getLanguage() === "fa" ? item.nameFa : item.name;
-    return `<li>${marketMark(symbol)}<span>${esc(label)}</span><div class="desk-price-value" dir="ltr">
-      <strong>${quote ? localizedNumber(quote.price) + " " + t(quote.unit) : "—"}</strong>
-      ${quote?.change != null ? `<small data-trend="${quote.change < 0 ? "down" : "up"}">${quote.change < 0 ? "−" : "+"}${localizedNumber(Math.abs(quote.change), 2)}%</small>` : ""}
-      ${quote?.delayed ? `<small>${bilingual("Delayed", "با تأخیر")}</small>` : ""}</div>${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
-  }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable", "قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
+  const selected=c.marketSymbols || defaultMarketSymbols;
+  return `<div class="desk-links-heading desk-prices-tools"><strong>${esc(c.widgetConfiguration?.title || bilingual("Markets","ویجت ارز"))}</strong>${btn(bilingual("Choose prices","انتخاب ارزها"),"choose-prices","＋")}${btn(t("Edit"),"edit-prices","⋯")}</div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol=>{
+    const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
+    const quote=deskMarketQuote(symbol,c.marketData,c.now),label=item.nameFa;
+    const unit=quote?.unit || (item.unit.startsWith("USD") ? "USD" : "toman");
+    const detail=label+" · "+(unit==="USD" ? "دلار" : "تومان");
+    return `<li data-market-symbol="${esc(symbol)}"><div class="desk-market-identity"><span class="desk-market-mark">${marketMark(symbol)}</span>
+      <span class="desk-market-name"><b dir="ltr" lang="en" title="${esc(item.name)}">${esc(symbol)}</b><small dir="rtl" lang="fa" title="${esc(detail)}">${esc(detail)}</small></span></div>
+      <div class="desk-price-value"><strong dir="ltr">${quote ? localizedNumber(quote.price) : "—"}</strong>
+      ${quote?.change!=null ? `<small data-trend="${quote.change<0 ? "down" : "up"}" dir="ltr">${localizedNumber(Math.abs(quote.change),2)}% ${quote.change<0 ? "↓" : "↑"}</small>` : ""}
+      ${quote?.delayed ? `<small class="desk-market-delayed">${bilingual("Delayed","با تأخیر")}</small>` : ""}</div>
+      ${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
+  }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable","قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
 }
 export function deskWidgets(key, c) {
   switch (key) {
+    case "bookmark": {
+      const item=c.widgetConfiguration || {};
+      const href=bookmarkUrl(item.url);
+      const title=item.title || bilingual("Bookmark","بوکمارک");
+      return href ? `<a class="workspace-bookmark" href="${esc(href)}" title="${esc(title)}" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">${bookmarkMark(href,title)}</i><span>${esc(title)}</span></a>` : "";
+    }
+    case "stopwatch": return workoutTimerPage({embedded:true,mode:"stopwatch"});
+    case "timer": return workoutTimerPage({embedded:true,mode:"timer"});
     case "clock": return clockWidget(c);
-    case "calendar": { const month = monthOf(c.today); return `<div class="desk-calendar-widget" data-desk-calendar="${month}">${calendarMarkup(month, c.today)}</div>`; }
+    case "calendar":
+    case "gregorian-calendar": {
+      const gregorian=key==="gregorian-calendar",system=gregorian ? "gregory" : "persian";
+      const month=gregorian ? gregorianMonth(c.today) : monthOf(c.today);
+      return `<div class="desk-calendar-widget" data-desk-calendar="${month}" data-calendar-system="${system}">${calendarMarkup(month,c.today,system)}</div>`;
+    }
     case "quick-links":
     case "bookmarks": {
       const order = c.bookmarkOrder || [];
@@ -147,8 +206,7 @@ export function deskWidgets(key, c) {
       links.sort((a,b) => { const rank = id => order.includes(id) ? order.indexOf(id) : order.length; return rank(a.id) - rank(b.id); });
       return `<ul class="desk-link-tiles">${links.map(bookmarkTile).join("")}${Array.from({length:Math.max(1,12-links.length)}, () => `<li><button type="button" class="desk-add-link" data-desk-action="add-bookmark" data-quick="${key === "quick-links"}" aria-label="${bilingual("Add bookmark", "افزودن بوکمارک")}">＋</button></li>`).join("")}</ul>`;
     }
-    case "search": return `<form class="desk-search-widget" data-platform-web-search role="search"><input name="query" type="search" maxlength="300" autocomplete="off" aria-label="${t("Search with Google")}" placeholder="${bilingual("Search Google", "جست‌وجو در گوگل")}"><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Voice search unavailable", "جست‌وجوی صوتی در دسترس نیست")}">♩</button><button type="button" class="desk-search-extra" disabled aria-label="${bilingual("Image search unavailable", "جست‌وجوی تصویری در دسترس نیست")}">▧</button><button class="search-submit" aria-label="${t("Search with Google")}">${glyph()}</button></form>`;
-    case "tools": case "banking": case "games": return serviceGroupMarkup(key, c.shortcutDestinations);
+    case "tools": return serviceGroupMarkup(key, c.shortcutDestinations,c.toolIds,c.widgetSize);
     case "translator": return translatorMarkup(c.draft);
     case "prices": return pricesMarkup(c);
     default: return "";

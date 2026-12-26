@@ -1,0 +1,16 @@
+/* Financial summary cards share the opaque blue balance-card appearance. */
+#view :is(.collection-overview .stats-grid > .stat-card, .assets-dashboard .asset-metrics > .asset-metric, .collection-market .collection-metrics > .asset-metric, .collection-budgets .collection-metrics > article, .collection-transactions .collection-metrics > article, .collection-installments .stats-grid > article, .monthly-plan-summary > article, .account-summary-card, .collection-budgets .budget-summary-card) {
+  --ink: var(--on-accent);
+  --muted: var(--on-accent);
+  --faint: var(--on-accent);
+  --accent-ink: var(--on-accent);
+  --accent-soft: var(--on-accent-glow);
+  --border: var(--on-accent-border);
+  --negative: var(--financial-card-negative);
+  --positive: var(--financial-card-positive);
+  background: var(--accent-gradient);
+  border: 1px solid var(--on-accent-border);
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: none;
+  color: var(--on-accent);
+}

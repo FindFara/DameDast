@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
-import { ProfileMenu, googlePictureUrl } from "../src/DameDast.Web/wwwroot/profile-menu.js";
+import { accountPopoverMarkup, workspaceDock } from "../src/DameDast.Web/wwwroot/platform/shared/application-switcher.js";
+import { ProfileMenu, googlePictureUrl, accountAvatarMarkup } from "../src/DameDast.Web/wwwroot/profile-menu.js";
 
 function fixture(t) {
   const { document, window } = parseHTML('<html><body><div><button id="profile"><span class="avatar"><svg></svg></span><span id="profile-name"></span></button><div id="menu" hidden></div></div></body></html>');
@@ -50,4 +51,28 @@ test("only HTTPS Google image URLs are accepted", () => {
   assert.equal(googlePictureUrl(alice.pictureUrl), alice.pictureUrl);
   for (const url of [null, "javascript:alert(1)", "data:image/svg+xml,x", "http://lh3.googleusercontent.com/x", "https://lh3.googleusercontent.com.evil.test/x", "https://evil.test/x", "https://user:pass@lh3.googleusercontent.com/x", "https://lh3.googleusercontent.com:8443/x"])
     assert.equal(googlePictureUrl(url), null);
+});
+
+test("workspace avatar uses only the signed-in account and trusted picture hosts", () => {
+  const guest=accountAvatarMarkup({authenticated:false,name:"Private name",pictureUrl:"https://lh3.googleusercontent.com/private"});
+  assert.ok(!guest.includes("Private") && !guest.includes("googleusercontent"));
+  const user={authenticated:true,userId:"alice",name:"<Alice>",pictureUrl:"https://lh3.googleusercontent.com/photo"};
+  const html=accountAvatarMarkup(user);
+  assert.ok(html.includes("&lt;") && html.includes('referrerpolicy="no-referrer"'));
+  assert.ok(!accountAvatarMarkup({...user,pictureUrl:"https://googleusercontent.com.evil.example/avatar"}).includes("<img"));
+});
+
+test("account popover offers real account actions and no standalone appearance dock button",()=>{
+ const icon=()=>"<svg></svg>";
+ const guest=accountPopoverMarkup({authenticated:false,passwordLogin:true},icon);
+ assert.match(guest,/data-action="google"/);
+ assert.match(guest,/data-action="password-login"/);
+ assert.doesNotMatch(guest,/data-action="logout"/);
+ const signed=accountPopoverMarkup(alice,icon,false);
+ assert.match(signed,/data-action="logout"/);
+ assert.match(signed,/aria-checked="true"/);
+ assert.match(signed,/Alice &lt;script&gt;/);
+ const dock=workspaceDock([],"damedast",icon,alice);
+ assert.match(dock,/data-platform="profile"/);
+ assert.doesNotMatch(dock,/data-platform="settings"/);
 });

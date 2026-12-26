@@ -13,14 +13,14 @@
 .habit-card progress { display: block; width: 100%; height: 9px; accent-color: var(--habit-color); margin-block: 12px; }
 .habit-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 7px; margin-block: 22px; }
 .habit-day { padding: 8px 0; min-height: 36px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--ink); }
-.habit-day.logged { background: var(--habit-color); color: white; border-color: var(--habit-color); }
+.habit-day.logged { background: var(--habit-color); color: var(--ink); border-color: var(--habit-color); }
 .habit-day.today { outline: 2px solid var(--habit-color); outline-offset: 2px; }
 .habit-day:disabled { opacity: .3; cursor: default; }
 .habit-weekday { text-align: center; color: var(--muted); font-size: 12px; }
 .habit-card > small { color: var(--muted); }
-#notifications-button.has-unread { color: #df343f; background: #df343f12; }
+#notifications-button.has-unread { color: var(--accent-ink); background: var(--accent-soft); }
 #notifications-button.has-unread > svg { transform-origin: 50% 15%; animation: unread-bell 2.8s ease-in-out infinite; }
-#notifications-button .notification-count { background: #df343f; color: white; }
+#notifications-button .notification-count { background: var(--accent-soft); color: var(--ink); }
 @keyframes unread-bell { 0%,55%,100% { transform: rotate(0); } 60%,70% { transform: rotate(16deg); } 65%,75% { transform: rotate(-16deg); } 80% { transform: rotate(6deg); } 85% { transform: rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { #notifications-button.has-unread > svg { animation: none; } }
 @media (max-width: 800px) { .workspace-row { flex-wrap: wrap; } }
@@ -124,7 +124,7 @@ html[dir="ltr"] .dashboard-controls .solar-month { order: -1; }
 .habit-color-options label { position:relative; display:grid; place-items:center; width:44px; height:44px; cursor:pointer; }
 .habit-color-options input[type=radio] { position:absolute; width:1px; height:1px; min-width:0; min-height:0; padding:0; opacity:0; clip-path:inset(50%); }
 .habit-color-options input + span { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--routine-swatch); border:2px solid transparent; }
-.habit-color-options svg { width:20px; height:20px; padding:3px; border-radius:50%; background:#fff; color:#19291f; fill:none; stroke:currentColor; stroke-width:2.5; opacity:0; }
+.habit-color-options svg { width:20px; height:20px; padding:3px; border-radius:50%; background:var(--surface-raised); color:var(--ink); fill:none; stroke:currentColor; stroke-width:2.5; opacity:0; }
 .habit-color-options input:checked + span { outline:2px solid var(--routine-swatch); outline-offset:3px; border-color:var(--surface); }
 .habit-color-options input:checked + span svg { opacity:1; }
 .habit-color-options input:focus-visible + span { outline:3px solid var(--accent); outline-offset:4px; }

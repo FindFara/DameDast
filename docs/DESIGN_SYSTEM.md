@@ -1,15 +1,9 @@
-# Design system
+# Shared design system
 
-The stylesheet at `src/DameDast.Web/wwwroot/platform/shared/design-system.css` defines spacing, typography scale, card borders, surfaces, focus treatments and product accents. The existing typography and language preferences continue to control Persian and English, direction and digit style.
+All DameDast products use Blue Glass Light and Blue Glass Dark. Their layout, typography, spacing, surfaces and controls are shared; modules do not own independent color palettes.
 
-| Product | Accent |
-| --- | --- |
-| DameDast | Slate |
-| DastPor | Green |
-| SarOSamoon | Blue |
-| RoozBeRooz | Teal |
-| SarZaboon | Purple |
+See [Blue Glass tokens, theme persistence and accessibility](THEMES.md) for the complete contract. The authoritative files are `platform/shared/tokens.css` and `platform/shared/components.css` under `src/DameDast.Web/wwwroot`. Product and workspace layout files consume these variables. Persian and English preferences control typography, direction and digit style.
 
-Product navigation uses compact tabs and an application switcher on desktop. Mobile uses bottom navigation with the full navigation in the menu. Card content wraps, while the grid stacks on narrow displays. Native dialogs provide focus containment. Progress bars, loading placeholders, empty states and the existing feedback notifications use shared styles.
+Use outline icons for navigation and shared glass primitives for panels, forms, tables, notifications, popovers and dialogs. Semantic status colors and financial chart series come from shared tokens. The eight existing DastPor illustrations are reserved for the overview shortcut carousel.
 
-The redesign takes layout ideas from Rahemoon's public financial summaries, task composition and routine check-in screenshots. Anori informed the editable widget grid. Product icons, typography and visual styling come from DameDast's assets and shared stylesheet.
+Widget geometry, collisions, drag-and-drop, resizing and saved positions remain controlled by the existing workspace engine. Opening a module and adding its widgets remain separate actions. Native dialogs provide keyboard focus containment; hidden financial amounts are also removed from chart titles and accessible data tables.

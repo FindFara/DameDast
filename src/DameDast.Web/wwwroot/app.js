@@ -1,4 +1,6 @@
+import { hasModuleNavigation, resolveModuleSettingsSection } from "./platform/shared/module-config.js";
 import { editGoal, goalsPage } from "./platform/sarosamoon/goals.js";
+import { moduleProfilePage, moduleSettingsPage } from "./platform/shared/module-settings.js";
 import { ProductPlatform } from "./platform/shared/platform.js";
 import { bilingual } from "./platform/shared/text.js";
 import {tehranParts} from './organizer.js';
@@ -37,7 +39,7 @@ import { searchResults } from "./productivity-ui.js";
 import { extensionClips, acknowledgeClip } from "./clip-inbox.js";
 import { accountSpace, setAccountScope, scopedStorageKey, accountHeaders, initialSpace, canOpenSpace } from "./account-scope.js";
 import { parseCardNumber } from "./account-card-number.js";
-import { ProfileMenu } from "./profile-menu.js";
+import { ProfileMenu, bindAccountAvatars } from "./profile-menu.js";
 import { passwordFormMarkup } from "./settings-ui.js";
 import { filterTransactions, normalizeTransactionFilters } from "./transaction-board.js";
 import { migrateLegacyPreferences } from "./legacy-storage.js";
@@ -59,7 +61,7 @@ import {
 } from "./backup.js";
 import { WorkbenchController } from "./workbench-controller.js";
 import { CreateMenuController, createLauncher } from "./create-menu.js";
-import { WORKBENCH_ID, validateWorkbench, shortcutColors } from "./workbench.js";
+import { WORKBENCH_ID, validateWorkbench } from "./workbench.js";
 import { validateDrawing } from "./drawing.js";
 import {
   assetEntries,
@@ -79,7 +81,7 @@ import {
 } from "./number-inputs.js";
 import { fromJalali, validIso } from "./calendar.js";
 import { instruments as marketInstruments } from "./market-catalog.js";
-import { navigationGroups, navigationColor, plannerPages, resolveLearningRoute, resolveFinanceRoute } from "./navigation.js";
+import { navigationGroups, plannerPages, resolveLearningRoute, resolveFinanceRoute } from "./navigation.js";
 import {
   organizerReport,
   notificationKey,
@@ -220,7 +222,6 @@ const noteLayout = new ResizeObserver(entries => {
 
 let benchmarkData = null,
   benchmarkLoading = false,
-  lastBenchmarkRead = 0,
   benchmarkError = "",
   benchmarkCap = 40,
   benchmarkFundMin = 20;
@@ -286,6 +287,8 @@ const context = () => ({
   amountsVisible: dashboardAmountsVisible,
   settingsGroupsOpen,
   settingsActiveGroup,
+  companionApplications: platform.apps(),
+  selectedCompanions: platform.selectedWorkspaces(),
   themeDraft,
   dashboardLayoutDraft,
   notesView,
@@ -380,7 +383,7 @@ workspaceSettings.setAttribute("aria-labelledby", "workspace-settings-title");
 workspaceSettings.addEventListener("close", () => {
   if (workspaceSettings.open) return;
   workspaceSettings.replaceChildren();
-  if (page === "workspace") $(matchMedia("(max-width: 899px)").matches ? '#mobile-navigation [data-platform="settings"]' : ".workspace-avatar")?.focus({ preventScroll: true });
+  if (page === "workspace") $('.workspace-dock [data-platform="profile"]')?.focus({ preventScroll: true });
 });
 document.body.append(workspaceSettings);
 
@@ -389,6 +392,7 @@ function renderWorkspaceSettings() {
     <h2 id="workspace-settings-title">${t("Settings")}</h2>
     <form method="dialog"><button type="submit" class="platform-button workspace-settings-close" aria-label="${t("Close")}" autofocus><span aria-hidden="true">×</span></button></form>
   </header><div class="workspace-settings-body">${renderPage({ ...context(), page: "settings", product: platform.current.definition.key })}</div>`;
+  bindAccountAvatars(workspaceSettings);
 }
 
 const platform = new ProductPlatform({
@@ -396,7 +400,12 @@ const platform = new ProductPlatform({
   newTask: title => planner.dialog(null, { kind: "task", startDate: today(), title }),
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
   saveNote: text => commit("note", prepareNoteSave(null, { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage" })),
-  openSettings() {
+  openSettings(group) {
+    if (hasModuleNavigation(platform.current?.definition.key) && (platform.current.definition.key !== "dastpor" || page !== "workspace")) {
+      location.hash = group === "account" ? "profile" : "settings";
+      return;
+    }
+    if (["appearance", "account"].includes(group)) settingsActiveGroup = group;
     renderWorkspaceSettings();
     if (!workspaceSettings.open) workspaceSettings.showModal();
   },
@@ -407,7 +416,13 @@ const platform = new ProductPlatform({
     await commit("languageReview", { vocabularyId: card.vocabularyId, term: card.term, reviewedOn, dueOn, intervalDays },
       card.review?.id, false, card.review?.version);
   },
+  amountsVisible: () => dashboardAmountsVisible,
   session: () => session, scope: () => space === "demo" ? "demo" : accountSpace(session), network, icon, render, sync, error: showError,
+  financeEntry(kind, preset, id) {
+    if (id) openEditor("transaction", id);
+    else if (["income", "expense"].includes(kind)) openEditor("transaction", null, kind, preset);
+    else openEditor(kind);
+  },
   action: name => {
     if (name === "privacy") { dashboardAmountsVisible = !dashboardAmountsVisible; render(); return; }
     if (name === "finance-quick") {
@@ -476,6 +491,9 @@ $("#view").addEventListener("submit", event => {
 });
 Object.assign(sections, {
   workspace: ["Workspace", sections.overview[1]],
+  moduleHome: ["Home", sections.overview[1]],
+  moduleSettings: ["Settings", sections.settings[1]],
+  moduleProfile: ["Account", sections.settings[1]],
   routines: ["RoozBeRooz", sections.habits[1]],
   savings: ["Savings goals", sections.goals[1]],
   flashcards: ["Flashcards", sections.languageVocabulary[1]],
@@ -576,11 +594,11 @@ function renderChrome() {
   $("#navigation").setAttribute("aria-label", t("Menu"));
   const activePage = page === "organizer" ? "notes" : page;
   const navLink = (key, pinnable = false) =>
-    `<div class="nav-link-row" style="--nav-color:${navigationColor(key) || shortcutColors[key] || "#687f91"}"><a href="#${key}" class="nav-item ${activePage === key ? "active" : ""}" ${activePage === key ? 'aria-current="page"' : ""}>${icon(key)}<span>${t(sections[key][0])}</span>${key === "transactions" ? `<span class="nav-count">${money(ofKind("transaction").length)}</span>` : ""}</a>${pinnable ? `<button type="button" class="nav-pin ${navPins.includes(key) ? "is-pinned" : ""}" data-action="nav-pin" data-page="${key}" aria-pressed="${navPins.includes(key)}" aria-label="${t(navPins.includes(key) ? "Unpin menu" : "Pin menu")} · ${t(sections[key][0])}">${icon("pin")}</button>` : ""}</div>`;
+    `<div class="nav-link-row"><a href="#${key}" class="nav-item ${activePage === key ? "active" : ""}" ${activePage === key ? 'aria-current="page"' : ""}>${icon(key)}<span>${t(sections[key][0])}</span>${key === "transactions" ? `<span class="nav-count">${money(ofKind("transaction").length)}</span>` : ""}</a>${pinnable ? `<button type="button" class="nav-pin ${navPins.includes(key) ? "is-pinned" : ""}" data-action="nav-pin" data-page="${key}" aria-pressed="${navPins.includes(key)}" aria-label="${t(navPins.includes(key) ? "Unpin menu" : "Pin menu")} · ${t(sections[key][0])}">${icon("pin")}</button>` : ""}</div>`;
   $("#navigation").innerHTML =
     (navPins.length ? `<section class="nav-pins" aria-label="${t("Pinned menus")}"><header><strong>${t("Pinned menus")}</strong><small>${localizedNumber(navPins.length)}</small></header>${navPins.map(key => navLink(key)).join("")}</section>` : "") +
     navLink("overview") + navLink("workbench") +
-    navigationGroups.map(group => `<details class="nav-group" data-nav-group="${group.id}" style="--nav-color:${group.color}" ${navGroupsOpen[group.id] ? "open" : ""}><summary class="${group.items.includes(activePage) ? "has-active" : ""}"><span>${t(group.label)}</span>${chevronIcon}</summary><div class="nav-group-items">${group.items.map(key => navLink(key, true)).join("")}</div></details>`).join("") +
+    navigationGroups.map(group => `<details class="nav-group" data-nav-group="${group.id}" ${navGroupsOpen[group.id] ? "open" : ""}><summary class="${group.items.includes(activePage) ? "has-active" : ""}"><span>${t(group.label)}</span>${chevronIcon}</summary><div class="nav-group-items">${group.items.map(key => navLink(key, true)).join("")}</div></details>`).join("") +
     `<div class="nav-footer-links">${navLink("reports")}${navLink("settings")}<div class="nav-link-row"><a class="nav-item" href="/intro">${icon("overview")}<span>${t("About DameDast")}</span></a></div></div>`;
   $("#mobile-navigation").innerHTML = [
     "overview",
@@ -645,11 +663,24 @@ function render() {
   notePage.capture();
   language.capture();
   deskTools.capture();
-  const rawPage = location.hash.slice(1);
+  let rawPage = location.hash.slice(1);
   const application = platform.route(isNoteRoute(rawPage) ? "notes" : rawPage);
   if (!application) { platform.renderUnavailable($("#view")); return; }
-  const route=resolveLearningRoute(rawPage);
-  const requested = route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
+  const isFinance = application.definition.key === "dastpor";
+  const hasOverview = ["dastpor", "sarosamoon"].includes(application.definition.key);
+  if (rawPage === "suggestions") {
+    rawPage = "home";
+    history.replaceState(null, "", location.pathname + location.search + "#home");
+  }
+  const isModule = hasModuleNavigation(application.definition.key);
+  if (isModule && !hasOverview && rawPage === "home") {
+    rawPage = "workspace";
+    history.replaceState(null, "", location.pathname + location.search + "#workspace");
+  }
+  const settingsRoute = isModule && /^settings(?:\/([^/]+))?$/.exec(rawPage);
+  const moduleSettingsSection = resolveModuleSettingsSection(application.definition.key, settingsRoute?.[1]);
+  const route=resolveLearningRoute(settingsRoute || isModule && rawPage === "financeSettings" ? "moduleSettings" : isModule && ["profile", "financeProfile"].includes(rawPage) ? "moduleProfile" : rawPage);
+  const requested = ["bookmarks","workbench","settings","developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workspace" : route === "monthlyPlan" ? "budgets" : ["developmentExercise","workoutPrograms","workoutTimer","weightPlan"].includes(route) ? "workbench" : route;
   const hash = resolveFinanceRoute(requested);
   if (financeRoute !== requested) {
     if (hash in financeFilters) financeFilters[hash] = requested === "monthlyExpenses" ? "monthlyExpense" : requested === "locked" ? "locked" : requested === "receivables" ? "receivable" : "all";
@@ -657,8 +688,10 @@ function render() {
   }
   if (desk.isInteracting && ["workbench", "settings"].includes(hash)) return;
   if (desk.gesture) desk.releasePointer();
-  page = application && (!application.enabled || !rawPage || rawPage === "overview" && application.definition.key === "dastpor") ? "workspace"
-    : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) ? hash : application ? "workspace" : "overview";
+  page = application.enabled && ((hasOverview && ["", "home", "overview"].includes(rawPage)) ||
+    (application.definition.key !== "damedast" && rawPage === "home")) ? "moduleHome"
+    : application && (!application.enabled || !rawPage) ? "workspace"
+    : isNoteRoute(hash) ? "notes" : Object.hasOwn(sections, hash) && hash !== "moduleHome" ? hash : application ? "workspace" : "overview";
   if (application?.definition.key === "dastpor" && page === "goals") page = "savings";
   trackPageView(page, session.csrf);
   document.body.classList.toggle("workbench-fullscreen", page === "workbench");
@@ -676,21 +709,31 @@ function render() {
       workspaceSettings.replaceChildren();
     } else {
       const focused = document.activeElement;
-      const scroll = workspaceSettings.scrollTop;
+      const scroll = workspaceSettings.querySelector(".settings-layout")?.scrollTop || 0;
+      const navScroll = workspaceSettings.querySelector(".settings-submenu")?.scrollTop || 0;
       renderWorkspaceSettings();
       const replacement = focused?.id ? document.getElementById(focused.id) : null;
       (replacement || workspaceSettings.querySelector('[data-settings-section][aria-current="page"]'))?.focus({ preventScroll: true });
-      workspaceSettings.scrollTop = scroll;
+      workspaceSettings.querySelector(".settings-layout").scrollTop = scroll;
+      workspaceSettings.querySelector(".settings-submenu").scrollTop = navScroll;
     }
   }
   if (page !== "settings") c.records = platform.scopedRecords(c.records);
-  if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
+  if (isFinance && page === "moduleHome") platform.dastpor.render($("#view"), c, application.definition.pages);
+  else if (application.definition.key === "sarosamoon" && page === "moduleHome") platform.sarosamoon.render($("#view"), { ...c, routineWidgets: key => platform.routines.widget(key) }, application.definition.pages);
+  else if (isModule && page === "moduleSettings") $("#view").innerHTML = moduleSettingsPage({ ...c, moduleSettingsSection }, icon);
+  else if (isModule && page === "moduleProfile") {
+    $("#view").innerHTML = moduleProfilePage(c);
+  }
+  else if (page === "moduleHome") platform.renderModuleHome($("#view"), sections);
+  else if (application && page === "workspace") platform.renderWorkspace($("#view"), c);
   else if (application?.definition.key === "sarosamoon" && page === "goals") $("#view").innerHTML = goalsPage(c.records);
   else if (application && page === "routines") platform.routines.page($("#view"));
   else if (application && ["flashcards", "languageProgress"].includes(page)) platform.renderLearning($("#view"), c, page);
   else if (notesOpen && document.querySelector(".keep-app")?.dataset.scope === space) notePage.update();
   else $("#view").innerHTML = notesOpen ? notePage.render(c) : languagePages.includes(page) ? language.render(c)
     : renderPage(page === "savings" ? { ...c, page: "goals" } : c);
+  if (isModule && ["moduleSettings", "moduleProfile"].includes(page)) bindAccountAvatars($("#view"));
   if (languagePages.includes(page)) language.filterLessons();
   if (notesOpen) notePage.attach();
   document.querySelectorAll('.notes-grid:not(.notes-list) > .note-card').forEach(card => noteLayout.observe(card));
@@ -707,12 +750,6 @@ function render() {
     Date.now() - lastMarketRead > 60000
   )
     void loadMarket();
-  if (
-    page === "suggestions" &&
-    !benchmarkLoading &&
-    Date.now() - lastBenchmarkRead > 60000
-  )
-    void loadBenchmarks();
 }
 function openEditor(kind, id = null, type = null, preset = null) {
   if(kind === "allocationPlan") { openEditor("budget"); return; }
@@ -2009,6 +2046,7 @@ async function onAction(event) {
     const shell=settingsSection.closest('.settings-shell');
     for(const panel of shell.querySelectorAll('[data-setting-group]'))panel.hidden=panel.dataset.settingGroup!==settingsActiveGroup;
     for(const button of shell.querySelectorAll('[data-settings-section]'))button.setAttribute('aria-current',button===settingsSection?'page':'false');
+    shell.querySelector('.settings-layout').scrollTop=0;
     return;
   }
   const filterToggle=event.target.closest('[data-payment-filter-toggle]');
@@ -2947,6 +2985,10 @@ document.addEventListener("change", (event) => {
     typeFilter = event.target.value;
     render();
   }
+  if (event.target.matches("[data-companion-key]")) {
+    void platform.updateWorkspaceMenu(event.target.dataset.companionKey, event.target.checked).then(ok => { if (!ok) render(); });
+    return;
+  }
   if(event.target.matches("[data-note-preference]")){
     saveNoteSettings(space,{[event.target.dataset.notePreference]:event.target.type === "checkbox" ? event.target.checked : event.target.value});
     notePage.reloadSettings();render();
@@ -3018,9 +3060,6 @@ window.addEventListener("offline", () => {
   updateStatus();
   if (marketData) marketData = { ...marketData, stale: true };
   renderIfMarketVisible();
-});
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (getTheme() === "system") applyPreferences();
 });
 window.addEventListener("storage", (event) => {
   if (event.key === "damdast-language") {
@@ -3205,9 +3244,7 @@ function updatePlanTotal() {
 async function loadBenchmarks() {
   if (benchmarkLoading) return;
   benchmarkLoading = true;
-  lastBenchmarkRead = Date.now();
   benchmarkError = "";
-  if (ready && page === "suggestions") render();
   try {
     const r = await network("/api/benchmarks");
     if (!r.ok) throw Error();
@@ -3221,8 +3258,7 @@ async function loadBenchmarks() {
     benchmarkError = "Price history is unavailable. You can import CSV.";
   } finally {
     benchmarkLoading = false;
-    if (ready && page === "suggestions") render();
-  }
+    }
 }
 async function importBenchmarkPrices() {
   if (!$("#benchmark-adjusted").checked)
@@ -3669,3 +3705,5 @@ document.addEventListener('submit', event => {
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);
 document.addEventListener('keydown',event=>{const picker=document.getElementById('asset-import-picker');if(event.key==='Escape'&&picker?.open){picker.open=false;picker.querySelector('summary').focus();}});
+
+

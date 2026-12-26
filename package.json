@@ -9,7 +9,10 @@
     "test:glass": "node tests/e2e/glass-workspace.mjs",
     "test:platform": "node tests/e2e/platform.mjs",
     "test:ui": "node tests/e2e/interface.mjs",
-    "build:markdown": "node scripts/build-markdown.mjs"
+    "build:markdown": "node scripts/build-markdown.mjs",
+    "test:blue-glass": "node tests/e2e/blue-glass.mjs",
+    "test:fixed-workspace": "node tests/e2e/fixed-workspace.mjs",
+    "sample:sqlite": "node scripts/generate-sqlite-sample.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -92,7 +92,7 @@ public sealed class WhiteboardRepository(IDbContextFactory<SarOSamoonDbContext> 
         row.Items = items.GetRawText(); row.Revision++;
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { throw new FinanceException("The component library changed on another device."); }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException e) when (DameDast.PlatformPersistence.DatabaseStorage.IsSqliteUnique(e) || e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { throw new FinanceException("The component library changed on another device."); }
     }
 

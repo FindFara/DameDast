@@ -1,3 +1,4 @@
+import { translatorMarkup } from "../damedast/widgets.js";
 import { dateText, escapeHtml as esc } from "../../finance.js";
 import { localizedNumber, t } from "../../i18n.js";
 import { dailyVocabulary } from "../../language-model.js";
@@ -19,6 +20,7 @@ export function languageWidgets(key, c) {
   const vocabulary = kind("languageVocabulary");
   const words = vocabulary.flatMap(row => row.data.words || []);
   switch (key) {
+    case "translator": return translatorMarkup(c.draft);
     case "daily-words":
       return `${todayWords.length ? `<ul class="widget-list">${todayWords.slice(0, 4).map(word => `<li><span dir="auto">${esc(word.term)}</span><small dir="auto">${esc(word.meaning)}</small></li>`).join("")}</ul>` : empty()}${action(bilingual("Add word", "افزودن لغت"), "word")}`;
     case "flashcards":

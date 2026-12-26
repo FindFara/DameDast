@@ -18,6 +18,20 @@
 - یادداشت، کارها، روتین‌ها و تمرین زبان همراه با تقویم شمسی
 - نصب به‌صورت وب‌اپ، استفاده در حالت مهمان و همگام‌سازی با ورود گوگل
 
+## اجرا با فایل SQLite و داده‌های نمونه
+
+فایل دیتابیس پرشده در [examples/sqlite-demo/damedast-demo.db](examples/sqlite-demo/damedast-demo.db) داخل ریپو قرار دارد. با نصب .NET 10 از ریشهٔ ریپو اجرا کنید:
+
+</div>
+
+```sh
+dotnet run --project src/DameDast.Web --launch-profile LocalSqliteSample
+```
+
+<div dir="rtl" lang="fa">
+
+نشانی <http://localhost:5000/dastpor#profile> را باز کنید و با نام کاربری `demo` و رمز `DameDastDemo2026!` وارد شوید. داده‌ها از SQLite خوانده می‌شوند. اجرای اول یک کپی کاری جدا می‌سازد و اجرای مجدد تغییرات آن را نگه می‌دارد. [راهنمای فایل نمونه](examples/sqlite-demo/README.md)
+
 ## اجرا با Docker
 
 از فایل <code dir="ltr">.env.example</code> یک کپی به نام <code dir="ltr">.env</code> بگیرید و مقدار <code dir="ltr">POSTGRES_PASSWORD</code> را تنظیم کنید.

@@ -23,14 +23,17 @@ export function deskMarketQuote(symbol, market, now) {
   }
   return {price,change,unit,asOf,source:quote.source,delayed:market.stale || Date.parse(now)-Date.parse(asOf)>7200000};
 }
+const marketIconFiles=Object.freeze({
+ BTC:"btc",ETH:"eth",USDT:"usdt",TRX:"trx",SOL:"sol",BNB:"bnb",XRP:"xrp",DOGE:"doge",ADA:"ada",LTC:"ltc",DOT:"dot",TON:"ton",PLUME:"plume",
+ GOLD:"gold",GOLD24:"gold",GOLD_MITHQAL:"gold",SILVER:"silver",COPPER:"copper",
+ USD:"usd",EUR:"eur",GBP:"gbp",AED:"aed",TRY:"try",CHF:"chf",CNY:"cny"
+});
+export function marketIconUrl(symbol) {
+ const category=instruments.find(item=>item.symbol===symbol)?.category;
+ const file=Object.hasOwn(marketIconFiles,symbol) ? marketIconFiles[symbol] :
+  category==="funds" ? "fund" : category==="stocks" ? "stock" : "currency";
+ return "/icons/markets/"+file+".svg";
+}
 export function marketMark(symbol) {
-  const shapes={
-    BTC:'<text x="16" y="24" text-anchor="middle" fill="white" font-size="24" font-weight="700" font-family="Arial,sans-serif">₿</text>',
-    GOLD:'<path d="m9 12 3-5h8l3 5 3 12H6Z" fill="white"/><path d="M9 12h14M16 12v12" stroke="#cda536" stroke-width="1.8"/>',
-    SILVER:'<path d="m8 13 4-6h8l4 6 2 11H6Z" fill="white"/><path d="M8 13h16M16 13v11" stroke="#8391a5" stroke-width="1.8"/>',
-    USD:'<text x="16" y="24" text-anchor="middle" fill="white" font-size="25" font-weight="700" font-family="Arial,sans-serif">$</text>',
-    USDT:'<path d="M7 8h18v4h-7v3c6 .2 9 1 9 2s-4 2-9 2v8h-4v-8c-5 0-9-1-9-2s3-1.8 9-2v-3H7Zm7 8c-4 .1-6 .5-6 1s3 1 8 1 8-.5 8-1-2-.9-6-1v1h-4Z" fill="white"/>',
-    ETH:'<path d="m16 3 8 13-8 5-8-5Zm0 20 8-5-8 11-8-11Z" fill="white"/>',
-  };
-  return `<svg viewBox="0 0 32 32" aria-hidden="true">${shapes[symbol]||'<path d="m16 5 11 11-11 11L5 16Z" fill="white"/>'}</svg>`;
+ return `<img class="market-icon" src="${marketIconUrl(symbol)}" width="32" height="32" alt="" aria-hidden="true" decoding="async">`;
 }
