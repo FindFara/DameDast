@@ -6,10 +6,10 @@ import { workspaceClockTypes, workspaceClockGroup, clockCatalogKey, workspaceClo
 const instant = new Date("2026-12-26T04:00:30Z");
 
 test("the widget catalog groups clock styles under Clock without changing stored variant keys", () => {
-  const keys = ["damedast.calendar", "damedast.clock", "damedast.analog-clock", "damedast.digital-clock", "damedast.tall-clock", "damedast.flip-clock", "damedast.dot-clock", "damedast.timer"];
-  assert.deepEqual(keys.filter(key => clockCatalogKey(key) === key), ["damedast.calendar", "damedast.clock", "damedast.timer"]);
-  assert.equal(workspaceClockGroup.length, 6);
-  for (const key of workspaceClockGroup) assert.equal(clockCatalogKey(key), "damedast.clock");
+  const keys = ["damedast.calendar", "damedast.analog-clock", "damedast.digital-clock", "damedast.tall-clock", "damedast.flip-clock", "damedast.dot-clock", "damedast.timer"];
+  assert.deepEqual(keys.filter(key => clockCatalogKey(key) === key), ["damedast.calendar", "damedast.digital-clock", "damedast.timer"]);
+  assert.equal(workspaceClockGroup.length, 5);
+  for (const key of workspaceClockGroup) assert.equal(clockCatalogKey(key), "damedast.digital-clock");
   assert.equal(clockCatalogKey("damedast.calendar"), "damedast.calendar");
   assert.ok(workspaceClockMarkup("analog-clock", instant).includes('data-workspace-clock="analog-clock"'));
   assert.ok(workspaceClockMarkup("flip-clock", instant).includes('data-workspace-clock="flip-clock"'));
@@ -30,7 +30,7 @@ test("clock hands use Tehran time with proportional hours and minutes", () => {
   assert.deepEqual([midnight.hour, midnight.minute, midnight.second], [0, 0, 0]);
 });
 
-test("five independent clock styles render immediately and remain registered without replacing weather", () => {
+test("five independent clock styles render immediately and remain registered without the retired weather clock", () => {
   const provider = readFileSync(new URL("../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs", import.meta.url), "utf8");
   const grid = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/shared/workspace.js", import.meta.url), "utf8");
   for (const type of workspaceClockTypes) {
@@ -41,7 +41,8 @@ test("five independent clock styles render immediately and remain registered wit
     assert.ok(workspaceClockGroup.includes(`damedast.${type}`));
   }
   assert.ok(grid.includes("const frameless=clock ||"));
-  assert.ok(provider.includes('Define("clock", "Clock", "Time and weather"'));
+  assert.ok(!provider.includes('Define("clock",'));
+  assert.ok(provider.includes('Defaults("clock",'));
   assert.ok(workspaceClockMarkup("tall-clock", instant).includes("07:30:30"));
   assert.ok(workspaceClockMarkup("flip-clock", instant, "fa-IR").includes('data-flip-value="۰۷"'));
   assert.ok(workspaceClockMarkup("flip-clock", instant, "en-US").includes('data-flip-value="07"'));
@@ -138,7 +139,7 @@ test("dot-matrix points stay separated and retain the dim inactive grid", () => 
   const inactive = markup.match(/<g class="workspace-dot-inactive">([\s\S]*?)<\/g>/)[1];
   assert.equal((inactive.match(/<circle /g) || []).length, 189);
   const active = markup.match(/<g class="workspace-dot-active"[^>]*>([\s\S]*?)<\/g>/)[1];
-  for (const radius of active.matchAll(/r="([.\d]+)"/g)) assert.ok(Number(radius[1]) <= .30);
+  for (const radius of active.matchAll(/r="([.\d]+)"/g)) assert.ok(Number(radius[1]) > .3 && Number(radius[1]) < .5);
   const css = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/damedast/components/dot-clock.css", import.meta.url), "utf8");
   assert.match(css, /\.workspace-dot-face circle\s*\{[^}]*stroke:\s*none;[^}]*stroke-width:\s*0;/);
   assert.match(css, /\.workspace-dot-inactive\s*\{\s*opacity:\s*\.14;/);

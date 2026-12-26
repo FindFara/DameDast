@@ -82,7 +82,7 @@ export const sections = {
   ],
   projects: ["Projects", '<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18M3 6V3h7l3 3"/>'],
   habits: ["Routines", '<path d="m4 12 5 5L20 6"/><circle cx="12" cy="12" r="10"/>'],
-  bookmarks: ["Saved links", '<path d="M6 3h12v18l-6-4-6 4Z"/>'],
+  bookmarks: ["Saved links", '<image href="/icons/bookmark.svg" width="24" height="24"/>'],
   organizer: ["Planner", '<path d="M5 3h14v18H5Zm4 5h6m-6 4h6m-6 4h4"/>'],
   tasks: [
     "Tasks",
@@ -767,3 +767,4 @@ export function editorFields(
     );
   return "";
 }
+

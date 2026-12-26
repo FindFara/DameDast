@@ -6,8 +6,8 @@ import * as dots from "./components/dot-clock.js";
 import { workspaceClockParts, reading } from "./components/shared/clock.js";
 export { workspaceClockParts } from "./components/shared/clock.js";
 export const workspaceClockTypes = Object.freeze(["analog-clock", "digital-clock", "tall-clock", "flip-clock", "dot-clock"]);
-export const workspaceClockGroup = Object.freeze(["damedast.clock", ...workspaceClockTypes.map(type => "damedast." + type)]);
-export const clockCatalogKey = key => workspaceClockGroup.includes(key) ? "damedast.clock" : key;
+export const workspaceClockGroup = Object.freeze(workspaceClockTypes.map(type => "damedast." + type));
+export const clockCatalogKey = key => key==="damedast.clock" || workspaceClockGroup.includes(key) ? "damedast.digital-clock" : key;
 
 const components=Object.freeze({"analog-clock":analog,"digital-clock":digital,"tall-clock":seconds,"flip-clock":flip,"dot-clock":dots});
 export function workspaceClockMarkup(type,now=new Date(),digitLocale="fa-IR") {

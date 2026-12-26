@@ -4,7 +4,7 @@ Widget rendering is organized by owner under `src/DameDast.Web/wwwroot/platform/
 
 | Owner | Examples |
 | --- | --- |
-| `damedast` | `analog-clock.js`, `digital-clock.js`, `seconds-clock.js`, `flip-clock.js`, `dot-clock.js`, `clock-weather.js`, `stopwatch.js`, `timer.js`, `calendar-persian.js`, `calendar-gregorian.js`, `calendar-day-persian.js`, `calendar-day-gregorian.js`, `bookmark.js`, `bookmarks.js`, `quick-links.js`, `tools.js`, `prices.js` |
+| `damedast` | `analog-clock.js`, `digital-clock.js`, `seconds-clock.js`, `flip-clock.js`, `dot-clock.js`, `stopwatch.js`, `timer.js`, `calendar-persian.js`, `calendar-gregorian.js`, `calendar-day-persian.js`, `calendar-day-gregorian.js`, `bookmark.js`, `bookmarks.js`, `quick-links.js`, `tools.js`, `prices.js` |
 | `dastpor` | `accounts.js`, `net-worth.js`, `investments.js`, `budget.js`, `installments.js`, `monthly-income.js`, `monthly-expenses.js`, `cash-flow.js`, `recent-transactions.js`, `savings-goals.js`, and one file for each yearly/category chart |
 | `sarosamoon` | `tasks.js`, `notes.js`, `today.js`, `goals.js`, `habits.js`, `reminders.js`, `daily-progress.js`, and the four `routines*.js` entry points |
 | `sarzaboon` | `translator.js`, `daily-words.js`, `flashcards.js`, `review.js`, `grammar.js`, `learning-progress.js`, `study-calendar.js` |
@@ -13,7 +13,7 @@ Each display model has its own rendering entry point. Shared calculations and re
 
 Clock model styles live next to their renderer, such as `analog-clock.css` and `dot-clock.css`. Stopwatch and timer own their CSS and share `shared/chronometer.css`. The day-card variants share the base `day-calendar.css`; Persian sizing overrides live in `components/calendar-day-persian.css`. Generic list, typography, theme, and monthly-calendar rules remain in the shared design system.
 
-The existing widget keys, placement IDs, saved configuration and API contracts remain unchanged. `tall-clock` retains its saved key and is rendered by `seconds-clock.js`. The legacy workspace translator delegates to the SarZaboon translator component.
+Widget keys, placement IDs, saved configuration and API contracts are preserved except for the retired `damedast.clock` time/weather widget. New workspaces default to `damedast.digital-clock`. `tall-clock` retains its saved key and is rendered by `seconds-clock.js`. The legacy workspace translator delegates to the SarZaboon translator component.
 
 To add a widget:
 

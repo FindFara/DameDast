@@ -20,3 +20,6 @@ html body[data-product][data-platform-page="workspace"] .is-chronometer .desk-ch
 .desk-chronometer .chronometer-status {font-size:10px;line-height:1.2;margin:0;min-height:0;}
 .desk-chronometer .chronometer-status:empty {display:none;}
 html[data-palette="dark-glass"] body[data-product][data-platform-page="workspace"] .is-chronometer .desk-chronometer .chronometer-actions button:not(.primary) {background:#35404a;color:#f5f6f7;}
+
+html body[data-product][data-platform-page="workspace"] .is-chronometer .desk-chronometer .chronometer-actions button {display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:5px;}
+.desk-chronometer .chronometer-actions svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none;}

@@ -27,3 +27,5 @@ html body[data-product][data-platform-page="workspace"] .widget-preview-card.is-
 .widget-clock-options button[aria-pressed="true"] { border-color: var(--platform-accent); background: var(--accent-soft); }
 .clock-choice-thumb { width: 80px; height: 56px; display: grid; place-items: center; overflow: hidden; }
 .clock-choice-thumb > svg { width: 30px; height: 30px; }
+
+.widget-clock-options button {padding:8px;gap:0;}

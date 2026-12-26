@@ -3,3 +3,6 @@ html[data-palette="dark-glass"] .workspace-dot-face { color: #fff; }
 
 .workspace-dot-face circle { fill: currentColor; stroke: none; stroke-width: 0; }
 .workspace-dot-inactive { opacity: .14; }
+
+html body[data-product][data-platform-page="workspace"] :is(.product-grid .product-widget,.widget-preview-card)[data-widget-type="damedast.dot-clock"] {padding:3px;}
+.workspace-clock[data-workspace-clock="dot-clock"] {border-radius:0;}

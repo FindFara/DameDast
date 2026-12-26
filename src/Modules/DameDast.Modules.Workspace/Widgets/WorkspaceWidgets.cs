@@ -5,16 +5,16 @@ namespace DameDast.Modules.Workspace;
 public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
     public override IReadOnlyList<string> DefaultWidgets =>
-        Defaults("prices", "clock", "calendar", "tools");
+        Defaults("prices", "digital-clock", "calendar", "tools");
 
     public override IReadOnlyList<string> RetiredWidgets =>
-        Defaults("banking", "search", "games", "key-generator", "calculator");
+        Defaults("clock", "banking", "search", "games", "key-generator", "calculator");
 
     public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
         new Dictionary<string, (int X, int Y)>
         {
             ["damedast.prices"] = (0, 0),
-            ["damedast.clock"] = (12, 0), ["damedast.quick-links"] = (3, 1),
+            ["damedast.digital-clock"] = (12, 0), ["damedast.quick-links"] = (3, 1),
             ["damedast.calendar"] = (12, 3), ["damedast.tools"] = (9, 3)
         };
 
@@ -26,10 +26,9 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(2, 2) },
         Define("timer", "Timer", "Timer", "clock", width: 2, height: 2) with
             { MinimumSize = new(2, 2) },
-        Define("clock", "Clock", "Time and weather", "overview", width: 3, height: 3),
         Define("analog-clock", "Analog clock", "Analog clock", "clock", width: 3, height: 3) with
             { MinimumSize = new(2, 2), MaximumSize = new(6, 6) },
-        Define("digital-clock", "Simple digital clock", "Simple digital clock", "clock", width: 3, height: 2) with
+        Define("digital-clock", "Clock", "Clock", "clock", width: 3, height: 2) with
             { MinimumSize = new(2, 1), MaximumSize = new(8, 4) },
         Define("tall-clock", "Digital clock with seconds", "Digital clock with seconds", "clock", width: 3, height: 2) with
             { MinimumSize = new(3, 1), MaximumSize = new(8, 4) },

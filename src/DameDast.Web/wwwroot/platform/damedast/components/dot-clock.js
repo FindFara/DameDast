@@ -15,20 +15,20 @@ function dotDigits(text) {
   let x = 1, circles = "";
   for (const digit of text) {
     if (digit === ":") {
-      circles += `<circle cx="${x + .5}" cy="3.5" r=".30"/><circle cx="${x + .5}" cy="5.5" r=".30"/>`;
+      circles += `<circle cx="${x + .5}" cy="3.5" r=".42"/><circle cx="${x + .5}" cy="5.5" r=".42"/>`;
       x += 3;
       continue;
     }
     dotGlyphs[digit].forEach((row, y) => [...row].forEach((active, column) => {
-      if (active === "1") circles += `<circle cx="${x + column + .5}" cy="${y + 1.5}" r=".30"/>`;
+      if (active === "1") circles += `<circle cx="${x + column + .5}" cy="${y + 1.5}" r=".42"/>`;
     }));
     x += 6;
   }
   return circles;
 }
 
-const inactiveDots = Array.from({length:7},(_,y)=>Array.from({length:27},(_,x)=>`<circle cx="${x+1.5}" cy="${y+1.5}" r=".24"/>`).join("")).join("");
-export function render({text,now}) { return clockShell("dot-clock",now,text,`<svg class="workspace-dot-face" viewBox="0 0 29 9" aria-hidden="true" focusable="false"><g class="workspace-dot-inactive">${inactiveDots}</g><g class="workspace-dot-active" data-clock-dots data-dot-reading="${text}">${dotDigits(text)}</g></svg>`); }
+const inactiveDots = Array.from({length:7},(_,y)=>Array.from({length:27},(_,x)=>`<circle cx="${x+1.5}" cy="${y+1.5}" r=".28"/>`).join("")).join("");
+export function render({text,now}) { return clockShell("dot-clock",now,text,`<svg class="workspace-dot-face" viewBox="1.05 1.05 26.9 6.9" aria-hidden="true" focusable="false"><g class="workspace-dot-inactive">${inactiveDots}</g><g class="workspace-dot-active" data-clock-dots data-dot-reading="${text}">${dotDigits(text)}</g></svg>`); }
 export function refresh(clock,parts,text) {
  const dots=clock.querySelector("[data-clock-dots]");
  if(dots && dots.dataset.dotReading!==text){dots.innerHTML=dotDigits(text);dots.dataset.dotReading=text;}

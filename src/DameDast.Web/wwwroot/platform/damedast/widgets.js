@@ -1,7 +1,6 @@
 import { numberLocale } from "../../i18n.js";
 import { workspaceClockMarkup, refreshWorkspaceClocks } from "./clocks.js";
 import { dayCalendarMarkup, refreshDayCalendars } from "./day-calendar.js";
-import renderClockWeather, { refreshClockWeather } from "./components/clock-weather.js";
 import bookmark from "./components/bookmark.js";
 import bookmarks from "./components/bookmarks.js";
 import quickLinks from "./components/quick-links.js";
@@ -16,7 +15,7 @@ export { shiftDeskCalendar } from "./components/shared/month-calendar.js";
 export { shortcutGroups, toolGridShape, serviceGroupMarkup } from "./components/tools.js";
 export { translatorMarkup };
 const components = Object.freeze({
- bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer, clock:renderClockWeather,
+ bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
  calendar:calendarPersian, "gregorian-calendar":calendarGregorian, tools, prices,
  translator:c=>translatorMarkup(c.draft),
  ...Object.fromEntries(["analog-clock","digital-clock","tall-clock","flip-clock","dot-clock"].map(key=>[key,c=>workspaceClockMarkup(key,new Date(),numberLocale())])),
@@ -26,5 +25,4 @@ export function deskWidgets(key,c) { return Object.hasOwn(components,key) ? comp
 export function refreshDeskClocks(root,now=new Date()) {
  refreshWorkspaceClocks(root,now,numberLocale());
  refreshDayCalendars(root,now,numberLocale());
- refreshClockWeather(root,now);
 }

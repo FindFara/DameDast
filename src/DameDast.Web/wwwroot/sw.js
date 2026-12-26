@@ -1,7 +1,9 @@
-const CACHE = "damedast-shell-v261";
+const CACHE = "damedast-shell-v262";
 // Large finance artwork is cached only when requested, not during shell installation.
 const FINANCE_ICONS = new Set(["accounts-hd.svg", "transactions.svg", "Agsat.svg", "Hadaf.svg", "Bodje.svg", "Sarmaye-gozari.svg", "Bazar.svg", "analytics-hd.svg"].map(file => `/DastPor/icons/${file}`));
 const SHELL = [
+  "/icons/bookmark.svg",
+  "/platform/damedast/components/shared/timer-presets.js",
   "/google-service-icons.css",
   "/platform/damedast/components/analog-clock.css",
   "/platform/damedast/components/analog-clock.js",
@@ -13,7 +15,6 @@ const SHELL = [
   "/platform/damedast/components/calendar-day-persian.js",
   "/platform/damedast/components/calendar-gregorian.js",
   "/platform/damedast/components/calendar-persian.js",
-  "/platform/damedast/components/clock-weather.js",
   "/platform/damedast/components/digital-clock.css",
   "/platform/damedast/components/digital-clock.js",
   "/platform/damedast/components/dot-clock.css",

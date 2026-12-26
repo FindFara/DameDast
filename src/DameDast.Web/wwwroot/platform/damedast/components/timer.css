@@ -1,5 +1,44 @@
-.desk-countdown {gap:3px;}
+/* Capsule timer presets share the workspace palette. */
+html body[data-product][data-platform-page="workspace"] :is(.product-grid .product-widget,.widget-preview-card)[data-widget-type="damedast.timer"] {
+ padding:10px;background:#e4f2f1;border:1px solid #c5e1df;border-radius:22px;box-shadow:none;
+}
+html[data-palette="dark-glass"] body[data-product][data-platform-page="workspace"] :is(.product-grid .product-widget,.widget-preview-card)[data-widget-type="damedast.timer"] {
+ background:#083c46;border-color:#23535c;
+}
+.desk-countdown {gap:8px;justify-content:flex-start;align-items:stretch;color:#163f46;}
+html[data-palette="dark-glass"] .desk-countdown {color:#dcf4f4;}
+.desk-countdown [hidden] {display:none!important;}
+.desk-countdown .timer-heading {display:flex;align-items:center;gap:5px;flex:none;font-size:10px;line-height:1.2;font-weight:500;}
+.desk-countdown .timer-heading svg {width:15px;height:15px;color:#00aab6;}
+.desk-countdown .timer-presets-view {display:grid;direction:ltr;gap:6px;flex:1;min-height:0;grid-template-columns:repeat(var(--preset-columns,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr) 26px;}
+.desk-countdown .timer-presets {display:contents;}
+.desk-countdown .timer-presets-view:has(.timer-preset:nth-child(2)) {--preset-columns:2;}
+.desk-countdown .timer-presets-view:has(.timer-preset:nth-child(3)) {--preset-columns:3;}
+.desk-countdown .timer-presets-view:has(.timer-preset:nth-child(4)) {--preset-columns:4;}
+.desk-countdown .timer-presets-view:has(.timer-preset:nth-child(5)) {--preset-columns:5;}
+.desk-countdown .timer-preset {grid-row:1 / span 2;position:relative;min-width:0;display:flex;}
+.desk-countdown .timer-preset:last-child {grid-row:1;}
+html body[data-product][data-platform-page="workspace"] .desk-countdown .timer-preset-start {
+ width:100%;height:100%;min-width:0;min-height:0;padding:5px 2px;border:0;border-radius:999px;background:#cbe3e3;color:inherit;font:500 clamp(10px,9cqw,20px)/1.2 Arial,sans-serif;white-space:normal;overflow-wrap:anywhere;box-shadow:none;
+}
+html[data-palette="dark-glass"] body[data-product][data-platform-page="workspace"] .desk-countdown .timer-preset-start {background:#214e58;color:#e5f5f5;}
+html body[data-product][data-platform-page="workspace"] .desk-countdown .timer-preset-remove {
+ display:grid;place-items:center;position:absolute;top:7px;left:50%;transform:translateX(-50%);width:20px;height:20px;min-width:0;min-height:0;padding:3px;border:0;border-radius:50%;background:transparent;color:inherit;opacity:0;
+}
+.desk-countdown .timer-preset-remove svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;}
+html body[data-product][data-platform-page="workspace"] .desk-countdown .timer-preset:hover .timer-preset-remove,html body[data-product][data-platform-page="workspace"] .desk-countdown .timer-preset:focus-within .timer-preset-remove {opacity:.65;}
+@media (hover:none) {.desk-countdown .timer-preset-remove {opacity:.5!important;}}
+html body[data-product][data-platform-page="workspace"] .desk-countdown .timer-add {
+ display:grid;place-items:center;grid-column:-2 / -1;grid-row:2;width:100%;height:26px;min-height:0;min-width:0;padding:3px;border:0;border-radius:999px;background:#08c4ca;color:#063a43;box-shadow:none;
+}
+.desk-countdown .timer-add svg {width:19px;height:19px;}
+.desk-countdown .timer-add:disabled {opacity:.3;cursor:default;}
+.desk-countdown .timer-preset-start:hover {filter:brightness(.96);}
+.desk-countdown .timer-custom-view,.desk-countdown .timer-active-view {flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;}
 .desk-countdown .chronometer-digits {font-size:min(22cqw,28cqh);}
 html body[data-product][data-platform-page="workspace"] .desk-countdown .chronometer-inputs {display:flex;gap:6px;justify-content:center;flex:none;margin:0;width:100%;}
-.desk-countdown .chronometer-inputs label {display:flex;align-items:center;gap:3px;font-size:9px;color:inherit;min-width:0;}
-html body[data-product][data-platform-page="workspace"] .desk-countdown .chronometer-inputs input {width:40px;height:24px;min-height:24px;padding:2px 3px;border:1px solid var(--platform-border);border-radius:4px;font-size:10px;text-align:center;background:transparent;color:inherit;}
+.desk-countdown .chronometer-inputs label {display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:inherit;min-width:0;}
+html body[data-product][data-platform-page="workspace"] .desk-countdown .chronometer-inputs input {width:52px;height:30px;min-height:24px;padding:2px 3px;border:1px solid currentColor;border-radius:7px;font:500 16px Arial,sans-serif;text-align:center;background:transparent;color:inherit;}
+html body[data-product][data-platform-page="workspace"] .is-chronometer .desk-countdown .chronometer-actions button.primary {background:#08c4ca;color:#063a43;}
+html body[data-product][data-platform-page="workspace"] .is-chronometer .desk-countdown .chronometer-actions button:not(.primary) {background:#cbe3e3;color:#163f46;}
+html[data-palette="dark-glass"] body[data-product][data-platform-page="workspace"] .is-chronometer .desk-countdown .chronometer-actions button:not(.primary) {background:#214e58;color:#e5f5f5;}
