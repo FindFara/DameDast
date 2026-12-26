@@ -6,9 +6,9 @@ import { workspaceClockTypes, workspaceClockGroup, clockCatalogKey, workspaceClo
 const instant = new Date("2026-12-26T04:00:30Z");
 
 test("the widget catalog groups clock styles under Clock without changing stored variant keys", () => {
-  const keys = ["damedast.calendar", "damedast.clock", "damedast.analog-clock", "damedast.digital-clock", "damedast.tall-clock", "damedast.flip-clock", "damedast.timer"];
+  const keys = ["damedast.calendar", "damedast.clock", "damedast.analog-clock", "damedast.digital-clock", "damedast.tall-clock", "damedast.flip-clock", "damedast.dot-clock", "damedast.timer"];
   assert.deepEqual(keys.filter(key => clockCatalogKey(key) === key), ["damedast.calendar", "damedast.clock", "damedast.timer"]);
-  assert.equal(workspaceClockGroup.length, 5);
+  assert.equal(workspaceClockGroup.length, 6);
   for (const key of workspaceClockGroup) assert.equal(clockCatalogKey(key), "damedast.clock");
   assert.equal(clockCatalogKey("damedast.calendar"), "damedast.calendar");
   assert.ok(workspaceClockMarkup("analog-clock", instant).includes('data-workspace-clock="analog-clock"'));
@@ -30,7 +30,7 @@ test("clock hands use Tehran time with proportional hours and minutes", () => {
   assert.deepEqual([midnight.hour, midnight.minute, midnight.second], [0, 0, 0]);
 });
 
-test("four independent clock styles render immediately and remain registered without replacing weather", () => {
+test("five independent clock styles render immediately and remain registered without replacing weather", () => {
   const provider = readFileSync(new URL("../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs", import.meta.url), "utf8");
   const grid = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/shared/workspace.js", import.meta.url), "utf8");
   for (const type of workspaceClockTypes) {
@@ -38,8 +38,9 @@ test("four independent clock styles render immediately and remain registered wit
     assert.ok(markup.includes(`data-workspace-clock="${type}"`));
     assert.ok(markup.includes("07:30"));
     assert.ok(provider.includes(`Define("${type}",`));
-    assert.ok(grid.includes(`"damedast.${type}"`));
+    assert.ok(workspaceClockGroup.includes(`damedast.${type}`));
   }
+  assert.ok(grid.includes("const frameless=clock ||"));
   assert.ok(provider.includes('Define("clock", "Clock", "Time and weather"'));
   assert.ok(workspaceClockMarkup("tall-clock", instant).includes("07:30:30"));
   assert.ok(workspaceClockMarkup("flip-clock", instant, "fa-IR").includes('data-flip-value="۰۷"'));
@@ -73,6 +74,37 @@ function flipFixture() {
   return { node, digit, leaf, count: () => animations };
 }
 
+test("digital styles share typography while the seconds clock keeps its seconds", () => {
+  const simple = workspaceClockMarkup("digital-clock", instant);
+  const seconds = workspaceClockMarkup("tall-clock", instant);
+  assert.ok(simple.includes('class="workspace-clock-simple-reading"'));
+  assert.ok(seconds.includes('class="workspace-clock-simple-reading workspace-clock-seconds-reading"'));
+  assert.ok(seconds.includes("07:30:30"));
+  assert.ok(!seconds.includes("<svg"));
+  const css = readFileSync(new URL("../src/DameDast.Web/wwwroot/platform/damedast/clocks.css", import.meta.url), "utf8");
+  assert.ok(css.includes("color: #000; font-family: Arial, sans-serif; font-weight: 700;"));
+  assert.ok(css.includes('.workspace-dot-face { color: #fff; }'));
+});
+
+test("dot clock draws active dots without a background and refreshes on minute changes", () => {
+  const markup = workspaceClockMarkup("dot-clock", instant);
+  assert.ok(markup.includes("data-clock-dots"));
+  assert.ok((markup.match(/<circle /g) || []).length > 40);
+  assert.doesNotMatch(markup, /<rect|background:/);
+  let writes = 0, content = "";
+  const dots = { dataset: { dotReading: "00:00" }, get innerHTML() { return content; }, set innerHTML(value) { content = value; writes++; } };
+  const node = clock("dot-clock", { "[data-clock-dots]": dots });
+  refreshWorkspaceClocks(root([node]), instant);
+  assert.equal(dots.dataset.dotReading, "07:30");
+  assert.ok(content.includes("<circle"));
+  assert.equal(writes, 1);
+  refreshWorkspaceClocks(root([node]), new Date("2026-12-26T04:00:45Z"));
+  assert.equal(writes, 1);
+  refreshWorkspaceClocks(root([node]), new Date("2026-12-26T04:01:00Z"));
+  assert.equal(dots.dataset.dotReading, "07:31");
+  assert.equal(writes, 2);
+});
+
 test("flip animation runs only when a tile changes and cleans up its old face", async () => {
   const fixture = flipFixture();
   refreshWorkspaceClocks(root([fixture.node]), instant);
@@ -99,4 +131,5 @@ test("reduced motion updates the flip digits without animation", () => {
     else globalThis.matchMedia = previous;
   }
 });
+
 

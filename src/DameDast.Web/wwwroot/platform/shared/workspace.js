@@ -26,7 +26,7 @@ export class WorkspaceGrid {
     const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
     const title=esc(item.configuration?.title || platformText(definition.displayName));
     const clock=workspaceClockGroup.includes(item.widgetKey);
-    const frameless=["damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.analog-clock","damedast.digital-clock","damedast.tall-clock","damedast.flip-clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
+    const frameless=clock || ["damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.analog-clock","damedast.digital-clock","damedast.tall-clock","damedast.flip-clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
     return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}${clock ? " is-clock" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
      ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
@@ -243,5 +243,6 @@ export class WorkspaceGrid {
  }
  overlapError(){this.error(new Error(bilingual("Not enough room for this arrangement.","برای این چیدمان فضای کافی وجود ندارد.")));}
 }
+
 
 

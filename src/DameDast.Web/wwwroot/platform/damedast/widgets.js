@@ -198,7 +198,8 @@ export function deskWidgets(key, c) {
     case "analog-clock":
     case "digital-clock":
     case "tall-clock":
-    case "flip-clock": return workspaceClockMarkup(key, new Date(), numberLocale());
+    case "flip-clock":
+    case "dot-clock": return workspaceClockMarkup(key, new Date(), numberLocale());
     case "calendar":
     case "gregorian-calendar": {
       const gregorian=key==="gregorian-calendar",system=gregorian ? "gregory" : "persian";
@@ -218,4 +219,5 @@ export function deskWidgets(key, c) {
     default: return "";
   }
 }
+
 

@@ -12,13 +12,14 @@
 .workspace-analog-second { stroke: #ec2638; stroke-width: 1.8; }
 .workspace-analog-pin { fill: #555; }
 .workspace-clock-simple-reading {
-  color: #376d9b; font-family: Arial, sans-serif; font-weight: 700;
+  color: #000; font-family: Arial, sans-serif; font-weight: 700;
   font-size: min(32cqw, 75cqh); line-height: 1; white-space: nowrap;
 }
-html[data-palette="dark-glass"] .workspace-clock-simple-reading { color: #8fc5ef; }
+html[data-palette="dark-glass"] .workspace-clock-simple-reading,
+html[data-palette="dark-glass"] .workspace-dot-face { color: #fff; }
+.workspace-clock-seconds-reading { font-size: min(22cqw, 75cqh); }
+.workspace-dot-face { width: 100%; height: 100%; display: block; color: #000; fill: currentColor; }
 .workspace-clock[data-workspace-clock="tall-clock"] { background: transparent; }
-.workspace-tall-face { width: 96%; height: 92%; display: block; }
-.workspace-tall-face text { fill: var(--ink, #102a25); font: 300 94px "Arial Narrow", "Liberation Sans Narrow", sans-serif; }
 .workspace-flip-dial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 5cqw; }
 .workspace-flip-unit {
   flex: 0 1 43%; height: min(90cqh, 43cqw); min-width: 0;
@@ -56,3 +57,4 @@ html body[data-product][data-platform-page="workspace"] .widget-preview-card.is-
 .widget-clock-options button[aria-pressed="true"] { border-color: var(--platform-accent); background: var(--accent-soft); }
 .clock-choice-thumb { width: 80px; height: 56px; display: grid; place-items: center; overflow: hidden; }
 .clock-choice-thumb > svg { width: 30px; height: 30px; }
+
