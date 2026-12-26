@@ -4,8 +4,19 @@ import { parseHTML } from 'linkedom';
 import { ModuleNavigation } from '../src/DameDast.Web/wwwroot/platform/shared/module-navigation.js';
 import { moduleProfilePage, moduleSettingsPage } from '../src/DameDast.Web/wwwroot/platform/shared/module-settings.js';
 import { setLanguage } from '../src/DameDast.Web/wwwroot/i18n.js';
+import { usesModuleNavigation, moduleConfig } from '../src/DameDast.Web/wwwroot/platform/shared/module-config.js';
 const icon = () => '<svg aria-hidden="true"></svg>';
 const context = { space:'guest', product:'dastpor', records:[], session:{authenticated:false, passwordLogin:true} };
+
+test('all provider widget views use the shared workspace, while app pages retain their own navigation', () => {
+  for (const product of ['dastpor', 'sarosamoon', 'sarzaboon']) {
+    assert.equal(usesModuleNavigation(product, 'workspace'), false);
+    assert.equal(usesModuleNavigation(product, 'moduleSettings'), true);
+    assert.equal(usesModuleNavigation(product, moduleConfig(product).home), true);
+  }
+  assert.equal(usesModuleNavigation('damedast', 'workspace'), false);
+  assert.equal(moduleConfig('sarzaboon').homeHref, '#languageVocabulary');
+});
 
 test('finance navigation has one return action, a final avatar destination and a separate Settings page', () => {
   setLanguage('en');
@@ -74,9 +85,9 @@ test('productivity and learning menus keep account and settings inline with modu
   for (const product of ['sarosamoon','sarzaboon']) {
     const navigation=new ModuleNavigation({icon,session:()=>context.session});
     const {document}=parseHTML(navigation.markup(product));
-    navigation.updateNavigation(document,product==='sarosamoon'?'moduleHome':'workspace');
+    navigation.updateNavigation(document,product==='sarosamoon'?'moduleHome':'languageVocabulary');
     const side=document.querySelector('.module-sidebar');
-    assert.equal(side.querySelector('[aria-current="page"]').getAttribute('href'),product==='sarosamoon'?'#home':'#workspace');
+    assert.equal(side.querySelector('[aria-current="page"]').getAttribute('href'),product==='sarosamoon'?'#home':'#languageVocabulary');
     assert.equal(side.querySelectorAll('a[href="/"]').length,1);
     assert.equal(side.querySelector('a[href="#organizer"]'),null);
     const drawer=document.querySelector('#module-menu');
@@ -101,4 +112,5 @@ test('productivity and learning menus keep account and settings inline with modu
     }
   }
 });
+
 

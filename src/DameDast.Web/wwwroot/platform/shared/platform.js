@@ -5,7 +5,7 @@ import { t } from "../../i18n.js";
 import { deskWidgets, refreshDeskClocks, shiftDeskCalendar } from "../damedast/widgets.js";
 import { financeWidgets } from "../dastpor/widgets.js";
 import { ModuleNavigation } from "./module-navigation.js";
-import { hasModuleNavigation } from "./module-config.js";
+import { hasModuleNavigation, usesModuleNavigation } from "./module-config.js";
 import { SarosamoonDashboard } from "../sarosamoon/dashboard.js";
 import { DastporDashboard } from "../dastpor/dashboard.js";
 import { productivityWidgets } from "../sarosamoon/widgets.js";
@@ -192,6 +192,8 @@ export class ProductPlatform {
   renderUnavailable(root) {
     this.shell.hidden = true;
     delete document.body.dataset.platformPage;
+    delete document.body.dataset.moduleNavigation;
+    delete document.body.dataset.workspaceProduct;
     document.body.dataset.product = "damedast";
     root.innerHTML = `<section class="platform-card platform-empty"><p>${bilingual("The applications could not be loaded.", "بارگیری فهرست محصولات انجام نشد.")}</p><button class="platform-button" data-platform="catalog-retry">${bilingual("Try again", "تلاش دوباره")}</button></section>`;
   }
@@ -202,7 +204,7 @@ export class ProductPlatform {
     if (definition.key !== "dastpor" || page !== "moduleHome") this.dastpor.deactivate();
     if (definition.key !== "sarosamoon" || page !== "moduleHome") this.sarosamoon.deactivate();
     const isModule = definition.key !== "damedast";
-    if (hasModuleNavigation(definition.key) && this.current.enabled && (definition.key !== "dastpor" || page !== "workspace")) {
+    if (usesModuleNavigation(definition.key, page) && this.current.enabled) {
       this.renderModuleHeader(page);
       return;
     }
@@ -220,10 +222,12 @@ export class ProductPlatform {
     const showingWorkspace = page === "workspace";
     const apps = this.apps();
     const menuMarkup = workspaceMenu(apps, this.selectedWorkspaces(), definition.key, page, this.callbacks.icon);
-    document.body.dataset.product = definition.key;
+    document.body.dataset.product = showingWorkspace ? "damedast" : definition.key;
+    if (showingWorkspace) document.body.dataset.workspaceProduct = definition.key;
+    else delete document.body.dataset.workspaceProduct;
     document.body.dataset.platformPage = page;
     document.body.dataset.workspaceEditing = String(showingWorkspace && this.grid.editing === true);
-    document.querySelector(".brand").href = isModule ? moduleHomeHref(definition) : definition.route;
+    document.querySelector(".brand").href = showingWorkspace ? "/" : isModule ? moduleHomeHref(definition) : definition.route;
     this.shell.hidden = false;
     const accountMenu=document.getElementById("workspace-account-menu");
     if(accountMenu?.matches(":popover-open"))accountMenu.hidePopover();
@@ -243,6 +247,7 @@ export class ProductPlatform {
 
   renderModuleHeader(page) {
     const key = this.current.definition.key;
+    delete document.body.dataset.workspaceProduct;
     document.body.dataset.product = key;
     document.body.dataset.moduleNavigation = key;
     document.body.dataset.platformPage = page;
@@ -287,7 +292,7 @@ export class ProductPlatform {
       return;
     }
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
-    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : hasModuleNavigation(key) ? `<button type="button" class="platform-button" data-platform="add-widget">${this.callbacks.icon("plus")}${bilingual("Add widget", "افزودن ویجت")}</button><button type="button" class="platform-button" data-platform="edit-layout">${this.callbacks.icon("edit")}${bilingual("Edit layout", "ویرایش چیدمان")}</button>` : "";
+    const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
     this.grid.measure(root);
     root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
@@ -482,6 +487,7 @@ export class ProductPlatform {
     return response.status === 204 ? null : response.json();
   }
 }
+
 
 
 

@@ -24,19 +24,20 @@ const configs = {
     extraSettings: [["week", "calendar", "This week"], ["notes", "notes", "Notes settings"], ["calendar", "calendar", "Calendar"]],
   },
   sarzaboon: {
-    home: "workspace", homeHref: "#workspace", icon: "learning", title: ["SarZaboon", "سرزبون"], caption: ["Language learning", "یادگیری زبان"],
+    home: "languageVocabulary", homeHref: "#languageVocabulary", icon: "learning", title: ["SarZaboon", "سرزبون"], caption: ["Language learning", "یادگیری زبان"],
     groups: [
-      ["", "", [["workspace", "overview", "Overview", "نمای کلی"]]],
       ["Language learning", "یادگیری زبان", [["languageVocabulary", "languageVocabulary", "Vocabulary", "واژگان"], ["languageLessons", "languageLessons", "Grammar", "گرامر"], ["flashcards", "flashcards", "Flashcards", "فلش‌کارت‌ها"], ["languageEssays", "languageEssays", "Writing", "نوشتن"]]],
       ["Planning and progress", "برنامه‌ریزی و پیشرفت", [["learning", "learning", "Learning plan", "برنامهٔ یادگیری"], ["languageProgress", "reports", "Learning progress", "پیشرفت یادگیری"]]],
     ],
-    mobile: ["workspace", "languageVocabulary", "flashcards"], notifications: ["reminders"],
+    mobile: ["languageVocabulary", "languageLessons", "flashcards"], notifications: ["reminders"],
     extraSettings: [["week", "calendar", "This week"]],
   },
 };
 export const hasModuleNavigation = key => Object.hasOwn(configs, key);
+export const usesModuleNavigation = (key, page) => hasModuleNavigation(key) && page !== "workspace";
 export const moduleConfig = key => configs[key];
 export const moduleSettingsSections = key => [...baseSettings.slice(0, 3), ...(configs[key]?.extraSettings || []), ...baseSettings.slice(3)];
 export const resolveModuleSettingsSection = (key, value) => moduleSettingsSections(key).some(([id]) => id === value) ? value : "account";
+
 
 

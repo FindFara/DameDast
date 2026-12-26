@@ -1,4 +1,4 @@
-import { hasModuleNavigation, resolveModuleSettingsSection } from "./platform/shared/module-config.js";
+import { hasModuleNavigation, usesModuleNavigation, moduleConfig, resolveModuleSettingsSection } from "./platform/shared/module-config.js";
 import { editGoal, goalsPage } from "./platform/sarosamoon/goals.js";
 import { moduleProfilePage, moduleSettingsPage } from "./platform/shared/module-settings.js";
 import { ProductPlatform } from "./platform/shared/platform.js";
@@ -401,7 +401,7 @@ const platform = new ProductPlatform({
   openTask: (record, date, taskId) => planner.dialog(record, taskId ? { taskId } : { occurrence: date }),
   saveNote: text => commit("note", prepareNoteSave(null, { title: text.split("\n")[0].slice(0, 80), body: text, color: "sage" })),
   openSettings(group) {
-    if (hasModuleNavigation(platform.current?.definition.key) && (platform.current.definition.key !== "dastpor" || page !== "workspace")) {
+    if (usesModuleNavigation(platform.current?.definition.key, page)) {
       location.hash = group === "account" ? "profile" : "settings";
       return;
     }
@@ -673,9 +673,9 @@ function render() {
     history.replaceState(null, "", location.pathname + location.search + "#home");
   }
   const isModule = hasModuleNavigation(application.definition.key);
-  if (isModule && !hasOverview && rawPage === "home") {
-    rawPage = "workspace";
-    history.replaceState(null, "", location.pathname + location.search + "#workspace");
+  if (isModule && !hasOverview && (!rawPage || rawPage === "home")) {
+    rawPage = moduleConfig(application.definition.key).home;
+    history.replaceState(null, "", location.pathname + location.search + "#" + rawPage);
   }
   const settingsRoute = isModule && /^settings(?:\/([^/]+))?$/.exec(rawPage);
   const moduleSettingsSection = resolveModuleSettingsSection(application.definition.key, settingsRoute?.[1]);
@@ -3705,5 +3705,6 @@ document.addEventListener('submit', event => {
 
 document.addEventListener('toggle',event=>{if(event.target.id==='asset-import-picker'&&assetImportDraft)assetImportDraft.open=event.target.open;},true);
 document.addEventListener('keydown',event=>{const picker=document.getElementById('asset-import-picker');if(event.key==='Escape'&&picker?.open){picker.open=false;picker.querySelector('summary').focus();}});
+
 
 
