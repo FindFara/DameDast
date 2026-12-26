@@ -2,6 +2,8 @@ const formatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tehran", hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit",
 });
 export const workspaceClockTypes = Object.freeze(["analog-clock", "digital-clock", "tall-clock", "flip-clock"]);
+export const workspaceClockGroup = Object.freeze(["damedast.clock", ...workspaceClockTypes.map(type => "damedast." + type)]);
+export const clockCatalogKey = key => workspaceClockGroup.includes(key) ? "damedast.clock" : key;
 const pad = value => String(value).padStart(2, "0");
 
 export function workspaceClockParts(now = new Date()) {
@@ -64,3 +66,4 @@ export function refreshWorkspaceClocks(root, now = new Date(), digitLocale = "fa
     }
   }
 }
+

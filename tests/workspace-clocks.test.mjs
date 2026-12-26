@@ -1,9 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { workspaceClockTypes, workspaceClockParts, workspaceClockMarkup, refreshWorkspaceClocks } from "../src/DameDast.Web/wwwroot/platform/damedast/clocks.js";
+import { workspaceClockTypes, workspaceClockGroup, clockCatalogKey, workspaceClockParts, workspaceClockMarkup, refreshWorkspaceClocks } from "../src/DameDast.Web/wwwroot/platform/damedast/clocks.js";
 
 const instant = new Date("2026-12-26T04:00:30Z");
+
+test("the widget catalog groups clock styles under Clock without changing stored variant keys", () => {
+  const keys = ["damedast.calendar", "damedast.clock", "damedast.analog-clock", "damedast.digital-clock", "damedast.tall-clock", "damedast.flip-clock", "damedast.timer"];
+  assert.deepEqual(keys.filter(key => clockCatalogKey(key) === key), ["damedast.calendar", "damedast.clock", "damedast.timer"]);
+  assert.equal(workspaceClockGroup.length, 5);
+  for (const key of workspaceClockGroup) assert.equal(clockCatalogKey(key), "damedast.clock");
+  assert.equal(clockCatalogKey("damedast.calendar"), "damedast.calendar");
+  assert.ok(workspaceClockMarkup("analog-clock", instant).includes('data-workspace-clock="analog-clock"'));
+  assert.ok(workspaceClockMarkup("flip-clock", instant).includes('data-workspace-clock="flip-clock"'));
+});
+
 const root = clocks => ({ querySelectorAll: () => clocks });
 function clock(type, nodes) {
   return { dataset: { workspaceClock: type }, querySelector: selector => nodes[selector] || null, closest: () => null };
@@ -88,3 +99,4 @@ test("reduced motion updates the flip digits without animation", () => {
     else globalThis.matchMedia = previous;
   }
 });
+

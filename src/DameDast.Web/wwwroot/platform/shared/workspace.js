@@ -1,3 +1,4 @@
+import { workspaceClockGroup, clockCatalogKey, workspaceClockMarkup } from "../damedast/clocks.js";
 import { bookmarkChoices, bookmarkMark } from "../damedast/shortcuts.js";
 import { chartTypes, chartThumb, chartLabel, hasChart } from "../dastpor/charts.js";
 import { escapeHtml as esc } from "../../finance.js";
@@ -24,8 +25,9 @@ export class WorkspaceGrid {
    <div class="product-grid ${editing ? "is-editing" : ""}" style="--workspace-columns:${columns}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
     const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
     const title=esc(item.configuration?.title || platformText(definition.displayName));
+    const clock=workspaceClockGroup.includes(item.widgetKey);
     const frameless=["damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.clock","damedast.analog-clock","damedast.digital-clock","damedast.tall-clock","damedast.flip-clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
-    return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
+    return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}${clock ? " is-clock" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
      ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
      ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">×</button>` : ""}</article>`;
@@ -79,7 +81,7 @@ export class WorkspaceGrid {
  }
  addDialog(layout,definitions) {
   layout={...layout,widgets:fitLayout(layout.widgets,definitions)};
-  const owner=this.scope(),available=definitions.filter(type=>!["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
+  const owner=this.scope(),available=definitions.filter(type=>clockCatalogKey(type.key)===type.key && !["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
   const dialog=this.dialog(bilingual("Manage and add widgets","مدیریت و افزودن ویجت‌ها"),`<div class="widget-manager">
    <aside class="widget-manager-catalog"><label class="widget-library-search">${this.icon("search")}<input type="search" data-widget-search placeholder="${bilingual("Find a widget","دنبال کدام ویجت می‌گردی؟")}" aria-label="${t("Search")}"></label>
    <div class="widget-library">${available.map(type=>`<button type="button" class="widget-choice" data-widget-key="${esc(type.key)}" aria-pressed="false">${this.icon(type.icon)}<strong>${esc(platformText(type.displayName))}</strong><small>${localizedNumber(type.defaultSize.width)} × ${localizedNumber(type.defaultSize.height)}</small></button>`).join("")}</div><p data-no-widgets hidden>${bilingual("No matching widgets","ویجتی پیدا نشد.")}</p></aside><section class="widget-manager-detail"></section></div>`);
@@ -91,9 +93,10 @@ export class WorkspaceGrid {
    const sizes=suggestedSizes(definition);
    if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{title:"",url:""}});
    const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [],choices=bookmarkChoices(saved);
-   dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(definition.key==="damedast.gregorian-calendar" ? "damedast.calendar" : definition.key))));
+   dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(definition.key==="damedast.gregorian-calendar" ? "damedast.calendar" : clockCatalogKey(definition.key)))));
    panel.innerHTML=`<header class="widget-choice-heading">${this.icon(definition.icon)}<div><h3>${esc(platformText(definition.displayName))}</h3><p>${esc(platformText(definition.description))}</p></div></header>
     ${["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key) ? `<fieldset class="widget-calendar-options"><legend>${bilingual("Calendar type","نوع تقویم")}</legend><button type="button" data-calendar-choice="persian" aria-pressed="${definition.key==="damedast.calendar"}">${bilingual("Persian","شمسی")}</button><button type="button" data-calendar-choice="gregory" aria-pressed="${definition.key==="damedast.gregorian-calendar"}">${bilingual("Gregorian","میلادی")}</button></fieldset>` : ""}
+    ${workspaceClockGroup.includes(definition.key) ? `<fieldset class="widget-clock-options"><legend>${bilingual("Clock style","مدل ساعت")}</legend><div>${workspaceClockGroup.map(key=>definitions.find(type=>type.key===key)).filter(Boolean).map(type=>`<button type="button" data-clock-choice="${esc(type.key)}" aria-pressed="${type.key===definition.key}"><span class="clock-choice-thumb" inert aria-hidden="true">${type.key==="damedast.clock" ? this.icon("clock") : workspaceClockMarkup(type.key.slice("damedast.".length))}</span><span>${esc(platformText(type.key==="damedast.clock" ? type.description : type.displayName))}</span></button>`).join("")}</div></fieldset>` : ""}
     ${hasChart(definition.key) ? `<fieldset class="widget-chart-options"><legend>${bilingual("Choose chart","انتخاب نمودار")}</legend><div>${chartTypes.map(type=>`<button type="button" data-chart-choice="${type}" aria-pressed="${draft.chartType===type}">${chartThumb(type)}<span>${chartLabel(type)}</span></button>`).join("")}</div></fieldset>` : ""}
     ${sizes.length>1 ? `<fieldset class="widget-size-options"><legend>${bilingual("Choose widget size","انتخاب اندازهٔ ویجت")}</legend><div>${sizes.map(size=>`<button type="button" data-widget-size="${size.width}x${size.height}" aria-pressed="${size.width===draft.size.width && size.height===draft.size.height}"><bdi dir="ltr">${localizedNumber(size.width)} × ${localizedNumber(size.height)}</bdi></button>`).join("")}</div></fieldset>` : ""}
     <div class="widget-preview" inert aria-hidden="true"><span class="widget-preview-caption"></span><div class="widget-preview-stage"></div></div>
@@ -103,6 +106,7 @@ export class WorkspaceGrid {
    panel.querySelectorAll("[data-calendar-choice]").forEach(button=>button.onclick=()=>{
     choose(definitions.find(type=>type.key===(button.dataset.calendarChoice==="gregory" ? "damedast.gregorian-calendar" : "damedast.calendar")));
    });
+   panel.querySelectorAll("[data-clock-choice]").forEach(button=>button.onclick=()=>choose(definitions.find(type=>type.key===button.dataset.clockChoice)));
    const form=panel.querySelector("form");
    const update=()=>{
     remember();let url=null;
@@ -121,7 +125,7 @@ export class WorkspaceGrid {
     const bounds=panel.querySelector(".widget-preview").getBoundingClientRect(),stage=panel.querySelector(".widget-preview-stage");
     const scale=Math.min(1,Math.max(1,bounds.width-32)/width,Math.max(1,bounds.height-44)/height);
     stage.style.width=width+"px";stage.style.height=height+"px";stage.style.setProperty("--widget-preview-scale",scale);
-    stage.innerHTML=`<article class="widget-preview-card" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,{...item,preview:true}) || ""}</div></article>`;
+    stage.innerHTML=`<article class="widget-preview-card${workspaceClockGroup.includes(definition.key) ? " is-clock" : ""}" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,{...item,preview:true}) || ""}</div></article>`;
     panel.querySelector(".widget-preview-caption").textContent=bilingual("Preview · ","پیش‌نمایش · ")+localizedNumber(item.width)+" × "+localizedNumber(item.height);
     this.previewReady?.(stage);return valid ? item : null;
    };
@@ -239,4 +243,5 @@ export class WorkspaceGrid {
  }
  overlapError(){this.error(new Error(bilingual("Not enough room for this arrangement.","برای این چیدمان فضای کافی وجود ندارد.")));}
 }
+
 
