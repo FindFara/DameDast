@@ -28,7 +28,7 @@ export class ProgrammingTools {
  async run(action,root,state) {
   this.read(root,state);state.message='';state.error=false;
   if(action==='copy') {
-   try{if(state.output){await navigator.clipboard.writeText(state.output);state.message=bilingual('Output copied','خروجی کپی شد');}}
+   try{if(state.output){await navigator.clipboard.writeText(state.output);if(root.dataset.programmingWidget!=='uuid')state.message=bilingual('Output copied','خروجی کپی شد');}}
    catch{state.message=bilingual('Select the output to copy it','برای کپی، خروجی را انتخاب کن');state.error=true;}
    this.paint(root,state);return;
   }

@@ -76,7 +76,7 @@ test('All four widget templates have independent inputs and escaped titles; JWT 
   const markup=entry.namespace.default({widgetId:'widget-1',widgetConfiguration:{title:'<script>bad</script>'}});
   assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-output/);assert.match(markup,/data-dev-id="widget-1"/);
   if(name==='jwt-decoder')assert.match(markup,/امضا بررسی نمی‌شود/);
-  if(name==='uuid'){assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea/);assert.match(markup,/class="uuid-output-field"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(/data-dev-action="uuid"/g)||[]).length,1);const row=markup.match(/<div class="uuid-controls">([\s\S]*)<\/div><span data-dev-status/);assert.ok(row);assert.match(row[1],/uuid-output-field/);assert.match(row[1],/data-dev-action="uuid"/);}
+  if(name==='uuid'){assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea|<h[1-6]\b/);assert.match(markup,/data-dev-status class="uuid-status"/);assert.match(markup,/class="uuid-output-field"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(/data-dev-action="uuid"/g)||[]).length,1);const row=markup.match(/<div class="uuid-controls">([\s\S]*)<\/div><span data-dev-status/);assert.ok(row);assert.match(row[1],/uuid-output-field/);assert.match(row[1],/data-dev-action="uuid"/);}
  }
 });
 
@@ -92,7 +92,7 @@ test('Tool controllers isolate widget drafts, keep them only in memory, clear ac
  controller.attach({querySelectorAll:()=>[first.root,second.root]},'account-a');
  first.fields['[data-dev-source]'].value='{"a":1}';first.root.oninput();await controller.run('format',first.root,controller.states.get('one'));
  assert.equal(first.fields['[data-dev-output]'].value,'{\n  "a": 1\n}');assert.equal(second.fields['[data-dev-output]'].value,'');
- await controller.run('copy',first.root,controller.states.get('one'));assert.equal(copied.length,1);
+ await controller.run('copy',first.root,controller.states.get('one'));assert.equal(copied.length,1);assert.equal(first.fields['[data-dev-status]'].textContent,'خروجی کپی شد');
  navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',first.root,controller.states.get('one'));assert.match(first.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);
  const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-source]'].value,'{"a":1}');
  rerender.fields['[data-dev-source]'].value='{';rerender.root.oninput();await controller.run('format',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-output]'].value,'');assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');
@@ -109,18 +109,18 @@ test('UUID widget always generates one value and its inline copy action copies t
  const controller=new entry.namespace.ProgrammingTools();controller.attach({querySelectorAll:()=>[root]},'account-a');
  const state=controller.states.get('uuid-one');state.count='20';
  await controller.run('uuid',root,state);assert.deepEqual(calls,[1]);assert.equal(fields['[data-dev-output]'].value,expected);assert.equal(fields['[data-dev-action="copy"]'].disabled,false);
- await controller.run('copy',root,state);assert.deepEqual(copied,[expected]);
+ await controller.run('copy',root,state);assert.deepEqual(copied,[expected]);assert.equal(fields['[data-dev-status]'].textContent,'');
  await controller.run('uuid',root,state);assert.deepEqual(calls,[1,1]);assert.equal(fields['[data-dev-output]'].value.split('\n').length,1);
 });
 
 
-test('UUID placements and creation presets use two rows without losing existing widget identity or position',()=>{
+test('UUID placements use one row and offer only four- and six-column sizes',()=>{
  const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs',import.meta.url),'utf8');
  const size=provider.match(/Define\("uuid"[^\n]*width:\s*(\d+),\s*height:\s*(\d+)\)\s*with\s*\{\s*MinimumSize\s*=\s*new\((\d+),\s*(\d+)\),\s*MaximumSize\s*=\s*new\((\d+),\s*(\d+)\)/);
  assert.ok(size,'UUID size definition');const [width,height,minWidth,minHeight,maxWidth,maxHeight]=size.slice(1).map(Number);
- assert.equal(height,2);assert.equal(minHeight,2);assert.equal(maxHeight,2);
+ assert.equal(height,1);assert.equal(minHeight,1);assert.equal(maxHeight,1);
  const definition={key:'damedast.uuid',defaultSize:{width,height},minimumSize:{width:minWidth,height:minHeight},maximumSize:{width:maxWidth,height:maxHeight}};
  const old={id:'11111111-1111-4111-8111-111111111111',widgetKey:definition.key,positionX:2,positionY:2,width:3,height:5,configuration:{title:'My UUID'}};
- const [fitted]=fitLayout([old],[definition]);assert.equal(fitted.height,2);assert.equal(fitted.id,old.id);assert.equal(fitted.positionX,old.positionX);assert.equal(fitted.positionY,old.positionY);assert.deepEqual(fitted.configuration,old.configuration);assert.equal(old.height,5);
- const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.ok(presets.every(size=>size.height===2));
+ const [fitted]=fitLayout([old],[definition]);assert.equal(fitted.height,1);assert.equal(fitted.width,4);assert.equal(fitted.id,old.id);assert.equal(fitted.positionX,old.positionX);assert.equal(fitted.positionY,old.positionY);assert.deepEqual(fitted.configuration,old.configuration);assert.equal(old.height,5);
+ const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.deepEqual(presets,[{width:4,height:1},{width:6,height:1}]);
 });
