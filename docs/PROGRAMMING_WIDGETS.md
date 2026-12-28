@@ -1,6 +1,6 @@
 # Programming widgets
 
-The general workspace widget picker has two categories: General (`عمومی`) and Programming (`برنامه‌نویسی`). The Programming category contains four separately registered widgets. Selecting a category filters both its searchable catalog and its preview; it does not create another module or change the bottom dock. Category tabs support arrow keys, Home and End.
+The widget picker has five pill categories: All (`همه`), Time and date (`زمان و تاریخ`), Tools and tech (`ابزار و تک`), Information and media (`اطلاعات و رسانه`), and Lifestyle (`سبک زندگی`). The four developer widgets remain separate under Tools and tech. Counts come from the available catalog after style variants have been grouped; empty categories are disabled. Search applies within the selected category, while All searches the full current catalog. Categories do not merge modules or change the bottom dock. Arrow keys, Home and End skip empty categories.
 
 | Widget key | Component | Behavior |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ The general workspace widget picker has two categories: General (`عمومی`) a
 | `damedast.uuid` | `components/uuid.js` | Generate 1–20 UUID v4 values using browser cryptographic random APIs. |
 | `damedast.jwt-decoder` | `components/jwt-decoder.js` | Decode UTF-8 Base64URL header/payload JSON; encrypted JWE is unsupported and signatures are explicitly not verified. |
 
-Each renderer is independently editable under `src/DameDast.Web/wwwroot/platform/damedast/`. Shared controls are in `components/shared/developer-shell.js`; styling is in `components/developer-tools.css`. Registration is in `WorkspaceWidgets.cs` and `widgets.js`. `programming-catalog.js` supplies category membership and search filtering.
+Each renderer is independently editable under `src/DameDast.Web/wwwroot/platform/damedast/`. Shared controls are in `components/shared/developer-shell.js`; styling is in `components/developer-tools.css`. Registration is in `WorkspaceWidgets.cs` and `widgets.js`. `platform/shared/widget-catalog.js` supplies shared categories, counts, search filtering and keyboard navigation. `programming-catalog.js` preserves the developer widget key list and compatibility exports.
 
 `programming-data.js` contains pure conversion/formatting functions. `programming.js` binds individual widget instances, copy actions and Ctrl/Cmd+Enter shortcuts. Inputs and outputs are held only in memory, isolated by widget ID, and cleared when the signed-in account scope changes. Developer input is never passed to fetch, APIs, saved widget configuration or localStorage. Clipboard writes happen only on the explicit copy action. Refreshing the page clears drafts.
 

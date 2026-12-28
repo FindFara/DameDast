@@ -54,14 +54,14 @@ test('JWT decoder reads Unicode JSON locally, preserves large claims and rejects
  assert.throws(()=>tools.decodeDeveloperJwt(`${part(header)}._w.signature`));assert.throws(()=>tools.decodeDeveloperJwt(`${part('[]')}.${part('{}')}.x`));
 });
 
-test('Programming category contains only the four separate developer widgets and search stays within its tab',()=>{
+test('Developer widgets stay together in Tools and tech and category search remains scoped',()=>{
  assert.equal(programmingWidgetKeys.length,4);
- for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'programming');
- assert.equal(widgetLibraryGroup('damedast.network'),'general');
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','programming',' json '),true);
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','general','json'),false);
- assert.equal(matchesWidgetLibrary('damedast.network','شبکه','programming',''),false);
- assert.equal(matchesWidgetLibrary('damedast.uuid','سازندهٔ UUID','programming','JWT'),false);
+ for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'tech');
+ assert.equal(widgetLibraryGroup('damedast.network'),'tech');
+ assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','tech',' json '),true);
+ assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','information','json'),false);
+ assert.equal(matchesWidgetLibrary('damedast.network','شبکه','information',''),false);
+ assert.equal(matchesWidgetLibrary('damedast.uuid','سازندهٔ UUID','tech','JWT'),false);
 });
 
 async function linkedModule(path,stubs,context){

@@ -1,4 +1,5 @@
-import { programmingWidgetKeys, widgetLibraryGroup, matchesWidgetLibrary } from "../damedast/programming-catalog.js";
+import { programmingWidgetKeys } from "../damedast/programming-catalog.js";
+import { widgetCategories, widgetLibraryGroup, countWidgetCategories, matchesWidgetLibrary, nextWidgetCategory } from "./widget-catalog.js";
 import { calendarWidgetTypes, calendarCatalogKey, calendarModel, calendarSystem, calendarKey } from "../damedast/day-calendar.js";
 import { workspaceClockGroup, clockCatalogKey, workspaceClockMarkup } from "../damedast/clocks.js";
 import { bookmarkChoices, bookmarkMark } from "../damedast/shortcuts.js";
@@ -86,12 +87,13 @@ export class WorkspaceGrid {
  addDialog(layout,definitions) {
   layout={...layout,widgets:fitLayout(layout.widgets,definitions)};
   const owner=this.scope(),available=definitions.filter(type=>clockCatalogKey(type.key)===type.key && calendarCatalogKey(type.key)===type.key && !["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
-  const hasProgrammingTabs=definitions.some(type=>programmingWidgetKeys.includes(type.key));
+  const categoryCounts=countWidgetCategories(available);
+  const categoryTabs=`<div class="widget-category-tabs" role="tablist" aria-label="${bilingual("Widget category","دستهٔ ویجت")}">${widgetCategories.map(category=>`<button type="button" id="widget-tab-${category.key}" role="tab" data-widget-category-tab="${category.key}" aria-selected="${category.key==="all"}" tabindex="${category.key==="all" ? "0" : "-1"}" aria-controls="widget-library-panel" ${category.key!=="all" && !categoryCounts[category.key] ? "disabled" : ""}><span>${bilingual(category.english,category.persian)}</span><bdi class="widget-category-count">${localizedNumber(categoryCounts[category.key])}</bdi></button>`).join("")}</div>`;
   const dialog=this.dialog(bilingual("Manage and add widgets","مدیریت و افزودن ویجت‌ها"),`<div class="widget-manager">
-   <aside class="widget-manager-catalog">${hasProgrammingTabs ? `<div class="widget-category-tabs" role="tablist" aria-label="${bilingual("Widget category","دستهٔ ویجت")}"><button type="button" id="widget-tab-general" role="tab" data-widget-category-tab="general" aria-selected="true" aria-controls="widget-library-panel">${bilingual("General","عمومی")}</button><button type="button" id="widget-tab-programming" role="tab" data-widget-category-tab="programming" aria-selected="false" tabindex="-1" aria-controls="widget-library-panel">${bilingual("Programming","برنامه‌نویسی")}</button></div>` : ""}<label class="widget-library-search">${this.icon("search")}<input type="search" data-widget-search placeholder="${bilingual("Find a widget","دنبال کدام ویجت می‌گردی؟")}" aria-label="${t("Search")}"></label>
-   <div class="widget-library"${hasProgrammingTabs ? ' role="tabpanel" id="widget-library-panel" aria-labelledby="widget-tab-general"' : ""}>${available.map(type=>`<button type="button" class="widget-choice" data-widget-key="${esc(type.key)}" data-widget-group="${widgetLibraryGroup(type.key)}" ${widgetLibraryGroup(type.key)==="programming" ? "hidden" : ""} aria-pressed="false">${this.icon(type.icon)}<strong>${esc(workspaceClockGroup.includes(type.key) ? bilingual("Clock","ساعت") : platformText(type.displayName))}</strong><small>${localizedNumber(type.defaultSize.width)} × ${localizedNumber(type.defaultSize.height)}</small></button>`).join("")}</div><p data-no-widgets hidden>${bilingual("No matching widgets","ویجتی پیدا نشد.")}</p></aside><section class="widget-manager-detail"></section></div>`);
+   <aside class="widget-manager-catalog"><label class="widget-library-search">${this.icon("search")}<input type="search" data-widget-search placeholder="${bilingual("Find a widget","دنبال کدام ویجت می‌گردی؟")}" aria-label="${t("Search")}"></label>${categoryTabs}
+   <div class="widget-library" role="tabpanel" id="widget-library-panel" aria-labelledby="widget-tab-all">${available.map(type=>`<button type="button" class="widget-choice" data-widget-key="${esc(type.key)}" data-widget-group="${widgetLibraryGroup(type.key)}" aria-pressed="false">${this.icon(type.icon)}<strong>${esc(workspaceClockGroup.includes(type.key) ? bilingual("Clock","ساعت") : platformText(type.displayName))}</strong><small>${localizedNumber(type.defaultSize.width)} × ${localizedNumber(type.defaultSize.height)}</small></button>`).join("")}</div><p data-no-widgets hidden>${bilingual("No matching widgets","ویجتی پیدا نشد.")}</p></aside><section class="widget-manager-detail"></section></div>`);
   dialog.classList.add("widget-picker","widget-manager-dialog");
-  const drafts=new Map();let selected,category="general";
+  const drafts=new Map();let selected,category="all";
   const remember=()=>{const form=dialog.querySelector(".widget-create-form");if(selected && form)drafts.get(selected.key).values=Object.fromEntries(new FormData(form));};
   const choose=definition=>{
    if(!definition)return;
@@ -172,9 +174,9 @@ export class WorkspaceGrid {
   };
   dialog.querySelector("[data-widget-search]").oninput=filterLibrary;
   const tabs=[...dialog.querySelectorAll("[data-widget-category-tab]")];
-  tabs.forEach((tab,index)=>{
+  tabs.forEach(tab=>{
    tab.onclick=()=>{category=tab.dataset.widgetCategoryTab;tabs.forEach(button=>{const active=button===tab;button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;});dialog.querySelector(".widget-library").setAttribute("aria-labelledby",tab.id);filterLibrary();};
-   tab.onkeydown=event=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;event.preventDefault();const step=(event.key==="ArrowRight"?1:-1)*(document.documentElement.dir==="rtl"?-1:1),next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+step+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();};
+   tab.onkeydown=event=>{const next=nextWidgetCategory(categoryCounts,tab.dataset.widgetCategoryTab,event.key,document.documentElement.dir==="rtl");if(!next)return;event.preventDefault();const target=tabs.find(button=>button.dataset.widgetCategoryTab===next);target?.click();target?.focus();};
   });
   const resized=()=>{if(selected)choose(selected);};window.addEventListener("resize",resized);
   dialog.addEventListener("close",()=>{dialog.classList.remove("widget-picker","widget-manager-dialog");window.removeEventListener("resize",resized);(document.querySelector('.workspace-editbar [data-grid="add"]') || [...document.querySelectorAll('[data-platform="add-widget"]')].find(node=>node.getClientRects().length))?.focus({preventScroll:true});},{once:true});

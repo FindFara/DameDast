@@ -14,7 +14,3 @@ html body[data-product][data-platform-page="workspace"] .desk-developer-tool .de
 .desk-developer-tool [data-dev-status][data-error="true"] {color:var(--negative);}
 .desk-developer-tool .developer-hint {margin:0;font-size:10px;line-height:1.5;color:var(--platform-muted);flex:none;}
 .desk-developer-tool .developer-timestamp-input {display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:5px;flex:none;}
-.widget-category-tabs {display:flex;gap:5px;flex:none;margin-bottom:8px;}
-html body[data-product][data-platform-page="workspace"] .widget-category-tabs button {flex:1;min-width:0;min-height:32px;padding:6px;border:1px solid var(--platform-border);border-radius:8px;background:var(--glass-nested);color:var(--platform-ink);font:inherit;font-size:11px;}
-html body[data-product][data-platform-page="workspace"] .widget-category-tabs button[aria-selected="true"] {background:var(--accent-soft);border-color:var(--platform-accent);}
-.widget-library[role="tabpanel"] [hidden] {display:none!important;}
