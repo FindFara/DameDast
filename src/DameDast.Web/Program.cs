@@ -9,6 +9,14 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddPlatform()
     .AddPresentation(builder.Configuration);
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("network-ipmyp", client =>
+{
+    client.BaseAddress = new Uri("https://api.ipmyp.ir/");
+    client.Timeout = TimeSpan.FromSeconds(6);
+    client.MaxResponseContentBufferSize = 65536;
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
 var app = builder.Build();
 DameDast.Web.Configuration.SqliteSampleDatabase.Prepare(app.Configuration, app.Environment);
 app.UseForwardedHeaders();

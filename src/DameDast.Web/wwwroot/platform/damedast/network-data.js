@@ -1,5 +1,5 @@
 export const networkPingUrl = "https://speed.cloudflare.com/__down?bytes=0";
-export const networkIdentityUrl = "https://ipapi.co/json/";
+export const networkIdentityUrl = "/api/platform/network/identity";
 export const networkIpFallbackUrl = "https://api64.ipify.org?format=json";
 
 export function validPublicIp(value) {
@@ -10,9 +10,11 @@ export function validPublicIp(value) {
 }
 const text=value=>typeof value==="string" ? value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,120) : "";
 export function normalizeNetworkIdentity(value) {
- if(!value || value.error || !validPublicIp(value.ip))return null;
- const code=text(value.country_code || value.country).toUpperCase();
- return {ip:value.ip,country:/^[A-Z]{2}$/.test(code) ? code : "",countryName:text(value.country_name),organization:text(value.org),city:text(value.city)};
+ const address=value?.query || value?.ip;
+ if(!value || value.error || (value.status && value.status!=="success") || !validPublicIp(address))return null;
+ const ip=address.includes(':') ? new URL(`http://[${address}]/`).hostname.slice(1,-1) : address.split('.').map(Number).join('.');
+ const code=text(value.countryCode).toUpperCase();
+ return {ip,country:/^[A-Z]{2}$/.test(code) ? code : "",countryName:text(value.country),organization:text(value.org) || text(value.isp),city:text(value.city)};
 }
 export function networkQuality(latency,online=true) {
  if(!online)return "offline";
@@ -32,15 +34,24 @@ async function request(fetcher,url,signal,timeout=5000,json=false) {
 }
 export async function fetchNetworkIdentity(fetcher=fetch,signal) {
  try {
-  const {response,data}=await request(fetcher,networkIdentityUrl,signal,5000,true);
+  const {response,data}=await request(fetcher,networkIdentityUrl,signal,8000,true);
   if(!response.ok)throw Error("Identity unavailable");
+  if(signal?.aborted)return null;
   const identity=normalizeNetworkIdentity(data);
   if(identity)return identity;
  } catch { if(signal?.aborted)return null; }
  if(signal?.aborted)return null;
  try {
   const {response,data}=await request(fetcher,networkIpFallbackUrl,signal,5000,true);
-  return response.ok ? normalizeNetworkIdentity(data) : null;
+  const fallback=response.ok ? normalizeNetworkIdentity(data) : null;
+  if(!fallback || signal?.aborted)return null;
+  // Local/private app connections need a browser-observed public address first.
+  try {
+   const lookup=await request(fetcher,`${networkIdentityUrl}?ip=${encodeURIComponent(fallback.ip)}`,signal,8000,true);
+   const identity=lookup.response.ok ? normalizeNetworkIdentity(lookup.data) : null;
+   if(!signal?.aborted && identity?.ip===fallback.ip)return identity;
+  } catch {}
+  return signal?.aborted ? null : fallback;
  } catch { return null; }
 }
 export async function measureNetworkLatency(fetcher=fetch,now=()=>performance.now(),signal) {

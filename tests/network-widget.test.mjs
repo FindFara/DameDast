@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import * as vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {validPublicIp,normalizeNetworkIdentity,networkQuality,fetchNetworkIdentity,measureNetworkLatency} from '../src/DameDast.Web/wwwroot/platform/damedast/network-data.js';
-const identity={ip:'203.0.113.8',country:'IR',country_name:'Iran',org:'Example ISP',city:'Tehran'};
+const identity={status:'success',query:'203.0.113.8',countryCode:'IR',country:'Iran',org:'Example ISP',city:'Tehran'};
 const json=(value,ok=true)=>({ok,status:ok?200:429,json:async()=>value});
 
 test('identity accepts IPv4/IPv6 and rejects malformed provider data',()=>{
  for(const ip of ['203.0.113.8','2001:db8::8','::ffff:192.0.2.1'])assert.equal(validPublicIp(ip),true,ip);
  for(const ip of ['256.1.1.1','1.2.3','<img>','::not-ip','https://example.com','1.2.3.4:80',null])assert.equal(validPublicIp(ip),false,String(ip));
- assert.deepEqual(normalizeNetworkIdentity(identity),{ip:identity.ip,country:'IR',countryName:'Iran',organization:'Example ISP',city:'Tehran'});
- assert.equal(normalizeNetworkIdentity({error:true,ip:identity.ip}),null);
+ assert.deepEqual(normalizeNetworkIdentity(identity),{ip:identity.query,country:'IR',countryName:'Iran',organization:'Example ISP',city:'Tehran'});
+ assert.equal(normalizeNetworkIdentity({error:true,query:identity.query}),null);
+ assert.equal(normalizeNetworkIdentity({status:'fail',query:identity.query}),null);
+ assert.equal(normalizeNetworkIdentity({status:'success',query:identity.query,countryCode:'IR',country:'Iran',isp:'Fallback ISP'}).organization,'Fallback ISP');
  assert.equal(normalizeNetworkIdentity({ip:'not-an-ip'}),null);
- assert.equal(normalizeNetworkIdentity({ip:identity.ip,country:'<script>'}).country,'');
- assert.equal(normalizeNetworkIdentity({ip:identity.ip,org:'a'.repeat(400)}).organization.length,120);
+ assert.equal(normalizeNetworkIdentity({query:identity.query,countryCode:'<script>'}).country,'');
+ assert.equal(normalizeNetworkIdentity({ip:identity.query,org:'a'.repeat(400)}).organization.length,120);
  assert.equal(networkQuality(null),'unknown');assert.equal(networkQuality(0),'excellent');assert.equal(networkQuality(100),'good');assert.equal(networkQuality(200),'fair');assert.equal(networkQuality(400),'slow');assert.equal(networkQuality(1,false),'offline');
 });
 
@@ -21,10 +23,15 @@ test('identity fetch omits credentials/referrer and falls back to IP-only data',
  const calls=[];
  const result=await fetchNetworkIdentity(async(url,options)=>{calls.push({url,options});return json(identity);});
  assert.equal(result.organization,'Example ISP');assert.equal(calls.length,1);
- assert.equal(calls[0].url,'https://ipapi.co/json/');assert.equal(calls[0].options.cache,'no-store');assert.equal(calls[0].options.credentials,'omit');assert.equal(calls[0].options.referrerPolicy,'no-referrer');
+ assert.equal(calls[0].url,'/api/platform/network/identity');assert.equal(calls[0].options.cache,'no-store');assert.equal(calls[0].options.credentials,'omit');assert.equal(calls[0].options.referrerPolicy,'no-referrer');
  const fallbackCalls=[];
- const fallback=await fetchNetworkIdentity(async url=>{fallbackCalls.push(url);return fallbackCalls.length===1 ? json({error:true},false) : json({ip:'2001:db8::9'});});
- assert.equal(fallback.ip,'2001:db8::9');assert.equal(fallback.organization,'');assert.equal(fallbackCalls[1],'https://api64.ipify.org?format=json');
+ const fallback=await fetchNetworkIdentity(async url=>{fallbackCalls.push(url);return fallbackCalls.length===1 ? json({error:true},false) : fallbackCalls.length===2 ? json({ip:'2001:db8::9'}) : json({...identity,query:'2001:db8::9'});});
+ assert.equal(fallback.ip,'2001:db8::9');assert.equal(fallback.organization,'Example ISP');assert.equal(fallbackCalls[1],'https://api64.ipify.org?format=json');
+ assert.equal(fallbackCalls[2],'/api/platform/network/identity?ip=2001%3Adb8%3A%3A9');
+ const ipOnly=await fetchNetworkIdentity(async url=>url.startsWith('https://api64.ipify.org') ? json({ip:'203.0.113.7'}) : json({error:true},false));
+ assert.equal(ipOnly.ip,'203.0.113.7');assert.equal(ipOnly.organization,'');
+ const mismatch=await fetchNetworkIdentity(async url=>url.startsWith('https://api64.ipify.org') ? json({ip:'203.0.113.7'}) : url.includes('?ip=') ? json({...identity,query:'203.0.113.99'}) : json({error:true},false));
+ assert.equal(mismatch.ip,'203.0.113.7');assert.equal(mismatch.organization,'');
  assert.equal(await fetchNetworkIdentity(async()=>{throw Error('blocked');}),null);
 });
 
@@ -58,8 +65,8 @@ test('controller shares requests, caches identity, copies IP, cancels stale resu
  controller.attach({querySelectorAll:()=>[fixture(true).node]});assert.equal(identityCalls,0);assert.equal(intervals.size,0);
  controller.attach({querySelectorAll:()=>[first.node,second.node]});const pending=controller.pending;assert.equal(controller.refresh(true),pending);await pending;
  assert.equal(identityCalls,1);assert.equal(latencyCalls,1);assert.equal(intervals.size,1);
- assert.equal(first.node.querySelector('[data-network-ip]').textContent,identity.ip);assert.equal(second.node.querySelector('[data-network-ip]').textContent,identity.ip);
- await controller.copy(first.node);assert.deepEqual(clipboard,[identity.ip]);assert.equal(first.node.querySelector('[data-network-status]').textContent,'آی‌پی کپی شد');
+ assert.equal(first.node.querySelector('[data-network-ip]').textContent,identity.query);assert.equal(second.node.querySelector('[data-network-ip]').textContent,identity.query);
+ await controller.copy(first.node);assert.deepEqual(clipboard,[identity.query]);assert.equal(first.node.querySelector('[data-network-status]').textContent,'آی‌پی کپی شد');
  navigator.clipboard.writeText=async()=>{throw Error('clipboard denied');};await controller.copy(first.node);assert.equal(first.node.querySelector('[data-network-status]').textContent,'برای کپی، آدرس IP را انتخاب کن');
  navigator.connection=undefined;controller.paint();assert.equal(first.node.querySelector('[data-network-connection]').textContent,'');
  await controller.refresh();assert.equal(identityCalls,1);assert.equal(latencyCalls,1);
