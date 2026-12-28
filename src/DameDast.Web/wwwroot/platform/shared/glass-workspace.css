@@ -1358,3 +1358,7 @@ html body[data-product][data-platform-page="workspace"] .product-widget[data-wid
 .desk-link-tiles a > .bookmark-default-artwork {display:block;width:32px;height:32px;flex:none;object-fit:contain;border:0;border-radius:0;padding:0;background:transparent;}
 html body[data-product][data-platform-page="workspace"] :is(.bookmark-preset,.bookmark-suggestions) i:has(> .bookmark-default-artwork) {padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
 .bookmark-preset i > .bookmark-default-artwork {display:block;width:100%;height:100%;object-fit:contain;border-radius:0;}
+
+/* Keep the transparent black bookmark artwork visible on dark surfaces. */
+html[data-palette="dark-glass"] .bookmark-default-artwork,
+html[data-palette="dark-glass"] svg image[href="/icons/icons8-bookmark.svg"] {filter:invert(1);}

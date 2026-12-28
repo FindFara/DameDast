@@ -13,8 +13,8 @@ export function bookmarkIcon(url){
  try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol) || parsed.username || parsed.password)return null;return bookmarkPresets.find(item=>item.hosts.includes(parsed.hostname))?.icon || null;}catch{return null;}
 }
 export function bookmarkMark(url){
- const icon=bookmarkIcon(url) || "/icons/bookmark.svg";
- return `<img${icon==="/icons/bookmark.svg" ? ' class="bookmark-default-artwork"' : ""} src="${icon}" alt="" aria-hidden="true" width="32" height="32" decoding="async">`;
+ const icon=bookmarkIcon(url) || "/icons/icons8-bookmark.svg";
+ return `<img${icon==="/icons/icons8-bookmark.svg" ? ' class="bookmark-default-artwork"' : ""} src="${icon}" alt="" aria-hidden="true" width="32" height="32" decoding="async">`;
 }
 export function bookmarkChoices(saved=[]){
  const choices=bookmarkPresets.map(item=>({title:bilingual(item.name,item.fa),url:item.url}));
