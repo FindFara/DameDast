@@ -75,6 +75,7 @@ test('All four widget templates have independent inputs and escaped titles; JWT 
   const markup=entry.namespace.default({widgetId:'widget-1',widgetConfiguration:{title:'<script>bad</script>'}});
   assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-output/);assert.match(markup,/data-dev-id="widget-1"/);
   if(name==='jwt-decoder')assert.match(markup,/امضا بررسی نمی‌شود/);
+  if(name==='uuid'){assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea/);assert.match(markup,/class="uuid-output-field"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(/data-dev-action="uuid"/g)||[]).length,1);}
  }
 });
 
@@ -95,4 +96,18 @@ test('Tool controllers isolate widget drafts, keep them only in memory, clear ac
  const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-source]'].value,'{"a":1}');
  rerender.fields['[data-dev-source]'].value='{';rerender.root.oninput();await controller.run('format',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-output]'].value,'');assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');
  controller.attach({querySelectorAll:()=>[rerender.root]},'account-b');assert.equal(rerender.fields['[data-dev-source]'].value,'');assert.equal(rerender.fields['[data-dev-output]'].value,'');
+});
+
+
+test('UUID widget always generates one value and its inline copy action copies that value', {skip:!vm.SourceTextModule},async()=>{
+ const calls=[],copied=[],expected='12345678-1234-4234-8234-123456789abc';
+ const context=vm.createContext({navigator:{clipboard:{writeText:async value=>copied.push(value)}}});
+ const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':{...tools,generateDeveloperUuids:count=>{calls.push(count);return expected;}}},context);
+ const fields={'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
+ const root={dataset:{devId:'uuid-one',programmingWidget:'uuid'},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};
+ const controller=new entry.namespace.ProgrammingTools();controller.attach({querySelectorAll:()=>[root]},'account-a');
+ const state=controller.states.get('uuid-one');state.count='20';
+ await controller.run('uuid',root,state);assert.deepEqual(calls,[1]);assert.equal(fields['[data-dev-output]'].value,expected);assert.equal(fields['[data-dev-action="copy"]'].disabled,false);
+ await controller.run('copy',root,state);assert.deepEqual(copied,[expected]);
+ await controller.run('uuid',root,state);assert.deepEqual(calls,[1,1]);assert.equal(fields['[data-dev-output]'].value.split('\n').length,1);
 });

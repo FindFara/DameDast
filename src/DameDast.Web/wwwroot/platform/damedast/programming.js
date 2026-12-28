@@ -9,16 +9,16 @@ export class ProgrammingTools {
   for(const node of root.querySelectorAll('[data-programming-widget]')) {
    if(node.closest('[inert],.widget-preview'))continue;
    const id=node.dataset.devId;if(!id)continue;
-   if(!this.states.has(id))this.states.set(id,{source:'',unit:'seconds',date:'',count:'1',output:'',message:'',error:false});
+   if(!this.states.has(id))this.states.set(id,{source:'',unit:'seconds',date:'',output:'',message:'',error:false});
    const state=this.states.get(id);
-   for(const [selector,key] of [['[data-dev-source]','source'],['[data-dev-unit]','unit'],['[data-dev-date]','date'],['[data-dev-count]','count']]){const field=node.querySelector(selector);if(field)field.value=state[key];}
+   for(const [selector,key] of [['[data-dev-source]','source'],['[data-dev-unit]','unit'],['[data-dev-date]','date']]){const field=node.querySelector(selector);if(field)field.value=state[key];}
    this.paint(node,state);
    node.oninput=node.onchange=()=>{this.read(node,state);state.output='';state.message='';state.error=false;this.paint(node,state);};
    node.onclick=event=>{const button=event.target.closest('[data-dev-action]');if(!button || !node.contains(button))return;event.preventDefault();this.run(button.dataset.devAction,node,state);};
    node.onkeydown=event=>{if((event.ctrlKey || event.metaKey) && event.key==='Enter' && !event.isComposing){event.preventDefault();this.run(defaultActions[node.dataset.programmingWidget],node,state);}};
   }
  }
- read(root,state){for(const [selector,key] of [['[data-dev-source]','source'],['[data-dev-unit]','unit'],['[data-dev-date]','date'],['[data-dev-count]','count']]){const field=root.querySelector(selector);if(field)state[key]=field.value;}}
+ read(root,state){for(const [selector,key] of [['[data-dev-source]','source'],['[data-dev-unit]','unit'],['[data-dev-date]','date']]){const field=root.querySelector(selector);if(field)state[key]=field.value;}}
  paint(root,state){
   if(!root.isConnected)return;
   root.querySelector('[data-dev-output]').value=state.output;
@@ -39,7 +39,7 @@ export class ProgrammingTools {
     const details=action==='now'?timestampDetails(String(Date.now()),'milliseconds'):dateTimestampDetails(state.date);
     state.source=String(state.unit==='seconds'?details.seconds:details.milliseconds);root.querySelector('[data-dev-source]').value=state.source;state.output=timestampOutput(details);
    }
-   if(action==='uuid')state.output=generateDeveloperUuids(Number(state.count));
+   if(action==='uuid')state.output=generateDeveloperUuids(1);
    if(action==='decode'){const value=decodeDeveloperJwt(state.source);state.output=`Header\n${value.header}\n\nPayload\n${value.payload}`;}
   } catch(error){state.output='';state.error=true;state.message=bilingual('Invalid input: ','ورودی نامعتبر: ')+String(error.message).slice(0,200);}
   this.paint(root,state);
