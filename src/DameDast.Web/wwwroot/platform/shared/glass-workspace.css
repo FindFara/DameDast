@@ -1362,3 +1362,7 @@ html body[data-product][data-platform-page="workspace"] :is(.bookmark-preset,.bo
 /* Keep the transparent black bookmark artwork visible on dark surfaces. */
 html[data-palette="dark-glass"] .bookmark-default-artwork,
 html[data-palette="dark-glass"] svg image[href="/icons/icons8-bookmark.svg"] {filter:invert(1);}
+
+/* Keep price lists scrollable without showing a scrollbar. */
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .product-widget-content {scrollbar-width:none;-ms-overflow-style:none;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .product-widget-content::-webkit-scrollbar {display:none;width:0;height:0;}
