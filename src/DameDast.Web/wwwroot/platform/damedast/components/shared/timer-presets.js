@@ -1,4 +1,4 @@
-export const maximumTimerPresets = 5;
+export const maximumTimerPresets = 3;
 export const defaultTimerPresets = Object.freeze([600000, 60000, 300000]);
 export function normalizeTimerPresets(value) {
  if (!Array.isArray(value)) return [...defaultTimerPresets];
