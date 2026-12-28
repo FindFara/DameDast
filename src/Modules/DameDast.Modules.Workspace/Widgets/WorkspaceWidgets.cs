@@ -25,7 +25,7 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Define("timestamp", "Timestamp converter", "Convert Unix timestamps and dates", "dev-timestamp", width: 4, height: 5) with
             { MinimumSize = new(3, 4), MaximumSize = new(8, 8) },
         Define("uuid", "UUID generator", "Generate random UUID v4 identifiers", "dev-uuid", width: 4, height: 1) with
-            { MinimumSize = new(4, 1), MaximumSize = new(6, 1) },
+            { MinimumSize = new(4, 1), MaximumSize = new(5, 1) },
         Define("jwt-decoder", "JWT decoder", "Read JWT header and payload", "dev-jwt", width: 4, height: 5) with
             { MinimumSize = new(3, 4), MaximumSize = new(8, 8) },
         Define("network", "Network", "Network connection", "network", width: 3, height: 4) with

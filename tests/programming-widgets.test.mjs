@@ -114,7 +114,7 @@ test('UUID widget always generates one value and its inline copy action copies t
 });
 
 
-test('UUID placements use one row and offer only four- and six-column sizes',()=>{
+test('UUID placements use one row and offer only four- and five-column sizes',()=>{
  const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs',import.meta.url),'utf8');
  const size=provider.match(/Define\("uuid"[^\n]*width:\s*(\d+),\s*height:\s*(\d+)\)\s*with\s*\{\s*MinimumSize\s*=\s*new\((\d+),\s*(\d+)\),\s*MaximumSize\s*=\s*new\((\d+),\s*(\d+)\)/);
  assert.ok(size,'UUID size definition');const [width,height,minWidth,minHeight,maxWidth,maxHeight]=size.slice(1).map(Number);
@@ -122,5 +122,6 @@ test('UUID placements use one row and offer only four- and six-column sizes',()=
  const definition={key:'damedast.uuid',defaultSize:{width,height},minimumSize:{width:minWidth,height:minHeight},maximumSize:{width:maxWidth,height:maxHeight}};
  const old={id:'11111111-1111-4111-8111-111111111111',widgetKey:definition.key,positionX:2,positionY:2,width:3,height:5,configuration:{title:'My UUID'}};
  const [fitted]=fitLayout([old],[definition]);assert.equal(fitted.height,1);assert.equal(fitted.width,4);assert.equal(fitted.id,old.id);assert.equal(fitted.positionX,old.positionX);assert.equal(fitted.positionY,old.positionY);assert.deepEqual(fitted.configuration,old.configuration);assert.equal(old.height,5);
- const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.deepEqual(presets,[{width:4,height:1},{width:6,height:1}]);
+ const [wide]=fitLayout([{...old,width:6,height:1}],[definition]);assert.equal(wide.width,5);assert.equal(wide.id,old.id);assert.equal(wide.height,1);
+ const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.deepEqual(presets,[{width:4,height:1},{width:5,height:1}]);
 });
