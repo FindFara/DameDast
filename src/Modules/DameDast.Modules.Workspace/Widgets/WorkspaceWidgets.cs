@@ -20,6 +20,8 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
+        Define("network", "Network", "Network connection", "network", width: 3, height: 4) with
+            { MinimumSize = new(3, 4), MaximumSize = new(6, 6) },
         Define("bookmark", "Bookmark", "Website shortcut", "bookmarks", width: 1, height: 1) with
             { MinimumSize = new(1,1), ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["url"]="url" } },
         Define("stopwatch", "Stopwatch", "Stopwatch", "clock", width: 2, height: 2) with

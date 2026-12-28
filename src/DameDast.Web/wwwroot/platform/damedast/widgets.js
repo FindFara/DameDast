@@ -1,3 +1,4 @@
+import network from "./components/network.js";
 import { numberLocale } from "../../i18n.js";
 import { workspaceClockMarkup, refreshWorkspaceClocks } from "./clocks.js";
 import { dayCalendarMarkup, refreshDayCalendars } from "./day-calendar.js";
@@ -15,7 +16,7 @@ export { shiftDeskCalendar } from "./components/shared/month-calendar.js";
 export { shortcutGroups, toolGridShape, serviceGroupMarkup } from "./components/tools.js";
 export { translatorMarkup };
 const components = Object.freeze({
- bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
+ network, bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
  calendar:calendarPersian, "gregorian-calendar":calendarGregorian, tools, prices,
  translator:c=>translatorMarkup(c.draft),
  ...Object.fromEntries(["analog-clock","digital-clock","tall-clock","flip-clock","dot-clock"].map(key=>[key,c=>workspaceClockMarkup(key,new Date(),numberLocale())])),

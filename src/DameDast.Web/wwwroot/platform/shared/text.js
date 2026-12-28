@@ -5,6 +5,7 @@ export const productName = definition => bilingual(definition.displayName, defin
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
+  "Network": "شبکه", "Network connection": "وضعیت اتصال شبکه",
   "Clock": "ساعت",
   "Persian day calendar": "روزشمار شمسی", "Gregorian day calendar": "روزشمار میلادی",
   "Dot matrix clock": "ساعت نقطه‌ای", "Digital clock with seconds": "ساعت دیجیتال ثانیه‌دار",

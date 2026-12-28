@@ -1,3 +1,4 @@
+import { DeskNetwork } from "./network.js";
 import { DeskWeather, defaultWeatherCity, normalizeWeatherCity } from "./weather.js";
 import { toolMark } from "./components/tools.js";
 import { escapeHtml as esc } from "../../finance.js";
@@ -11,7 +12,7 @@ import { translatorMarkup, shortcutGroups } from "./widgets.js";
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 export class DeskController {
-  constructor(platform) { this.platform = platform; this.weather=new DeskWeather(); }
+  constructor(platform) { this.platform = platform; this.weather=new DeskWeather(); this.network=new DeskNetwork(); }
   get scope() { return this.platform.scope; }
   key(id) { return `damedast:glass:${this.scope}:${id}`; }
   state(id) { const result = read(this.key(id), {}); return result && typeof result === "object" && !Array.isArray(result) ? result : {}; }
@@ -28,6 +29,7 @@ export class DeskController {
   attach(root, c) {
     this.current = c;
     this.weather.refresh(root);
+    this.network.attach(root);
     root.querySelectorAll("[data-platform-web-search]").forEach(form => form.onsubmit = event => {
       event.preventDefault();
       const query = form.elements.query.value.trim();
