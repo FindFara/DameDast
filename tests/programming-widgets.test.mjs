@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {webcrypto} from 'node:crypto';
+import * as tools from '../src/DameDast.Web/wwwroot/platform/damedast/programming-data.js';
+import {programmingWidgetKeys,widgetLibraryGroup,matchesWidgetLibrary} from '../src/DameDast.Web/wwwroot/platform/damedast/programming-catalog.js';
+const web=fileURLToPath(new URL('../src/DameDast.Web/wwwroot/',import.meta.url));
+const bilingual=(en,fa)=>fa;
+const escapeHtml=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+
+test('JSON formatting preserves large numbers, duplicate keys, strings and their escapes',()=>{
+ const input=' { "large": 900719925474099312345, "x": 1, "x": 2, "items": [ true, null, {"text":" a \\"b\\" "} ], "empty": {} } ';
+ const pretty=tools.formatDeveloperJson(input),compact=tools.formatDeveloperJson(input,true);
+ assert.ok(pretty.includes('900719925474099312345'));assert.ok(compact.includes('900719925474099312345'));
+ assert.equal((compact.match(/"x":/g)||[]).length,2);
+ assert.deepEqual(JSON.parse(pretty),JSON.parse(input));assert.deepEqual(JSON.parse(compact),JSON.parse(input));
+ assert.ok(pretty.includes('\n  "large":'));assert.ok(compact.includes('" a \\"b\\" "'));
+ for(const source of ['{}','[]','null','false','-0','"hello"'])assert.equal(tools.formatDeveloperJson(source),source);
+ assert.throws(()=>tools.formatDeveloperJson('{"x":}'));assert.throws(()=>tools.formatDeveloperJson(' '.repeat(200001)));
+ assert.throws(()=>tools.formatDeveloperJson('['.repeat(201)+'0'+']'.repeat(201)));
+});
+
+test('Timestamp conversion keeps units explicit and handles milliseconds and dates before the epoch',()=>{
+ assert.equal(tools.timestampDetails('0').iso,'1970-01-01T00:00:00.000Z');
+ assert.equal(tools.timestampDetails('1700000000.123').milliseconds,1700000000123);
+ assert.equal(tools.timestampDetails('1700000000123','milliseconds').iso,'2023-11-14T22:13:20.123Z');
+ assert.equal(tools.timestampDetails('-0.001').milliseconds,-1);
+ assert.equal(tools.timestampDetails('-1').iso,'1969-12-31T23:59:59.000Z');
+ assert.throws(()=>tools.timestampDetails('1.5','milliseconds'));assert.throws(()=>tools.timestampDetails('1','minutes'));
+ assert.throws(()=>tools.timestampDetails('999999999999999999999'));assert.throws(()=>tools.timestampDetails('1e3'));
+ const local=tools.dateTimestampDetails('2024-02-29T12:34:56.123');assert.equal(new Date(local.milliseconds).getFullYear(),2024);
+ assert.throws(()=>tools.dateTimestampDetails('2023-02-29T12:00'));assert.throws(()=>tools.dateTimestampDetails('2024-02-30T12:00'));
+ assert.throws(()=>tools.dateTimestampDetails('2024-12-01T25:00'));assert.throws(()=>tools.dateTimestampDetails('not-a-date'));
+});
+
+test('UUID generator produces v4 strings through the standard secure APIs and validates batch size',()=>{
+ const values=tools.generateDeveloperUuids(20,webcrypto).split('\n');
+ assert.equal(values.length,20);assert.equal(new Set(values).size,20);
+ for(const value of values)assert.match(value,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+ assert.equal(tools.generateDeveloperUuids(1,{getRandomValues:bytes=>bytes.fill(0)}),'00000000-0000-4000-8000-000000000000');
+ assert.throws(()=>tools.generateDeveloperUuids(0,webcrypto));assert.throws(()=>tools.generateDeveloperUuids(21,webcrypto));assert.throws(()=>tools.generateDeveloperUuids(1,{}));
+});
+
+test('JWT decoder reads Unicode JSON locally, preserves large claims and rejects encrypted or malformed input',()=>{
+ const part=text=>Buffer.from(text).toString('base64url');
+ const header='{"alg":"example","typ":"JWT"}',payload='{"name":"فرا 🙂","id":900719925474099312345}';
+ const result=tools.decodeDeveloperJwt(`${part(header)}.${part(payload)}.dummy`);
+ assert.equal(JSON.parse(result.header).typ,'JWT');assert.equal(JSON.parse(result.payload).name,'فرا 🙂');assert.ok(result.payload.includes('900719925474099312345'));
+ assert.equal(JSON.parse(tools.decodeDeveloperJwt(`${part(header)}.${part('{}')}.`).payload).constructor,Object);
+ assert.throws(()=>tools.decodeDeveloperJwt('one.two.three.four.five'));assert.throws(()=>tools.decodeDeveloperJwt('bad!.body.signature'));
+ assert.throws(()=>tools.decodeDeveloperJwt(`${part(header)}._w.signature`));assert.throws(()=>tools.decodeDeveloperJwt(`${part('[]')}.${part('{}')}.x`));
+});
+
+test('Programming category contains only the four separate developer widgets and search stays within its tab',()=>{
+ assert.equal(programmingWidgetKeys.length,4);
+ for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'programming');
+ assert.equal(widgetLibraryGroup('damedast.network'),'general');
+ assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','programming',' json '),true);
+ assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','general','json'),false);
+ assert.equal(matchesWidgetLibrary('damedast.network','شبکه','programming',''),false);
+ assert.equal(matchesWidgetLibrary('damedast.uuid','سازندهٔ UUID','programming','JWT'),false);
+});
+
+async function linkedModule(path,stubs,context){
+ const cache=new Map();const get=key=>{if(cache.has(key))return cache.get(key);const values=stubs[key],module=values?new vm.SyntheticModule(Object.keys(values),function(){for(const[k,v]of Object.entries(values))this.setExport(k,v);},{context,identifier:key}):new vm.SourceTextModule(readFileSync(resolve(web,key),'utf8'),{context,identifier:key});cache.set(key,module);return module;};
+ const entry=get(path);await entry.link((specifier,parent)=>get(resolve('/',dirname(parent.identifier),specifier).slice(1)));await entry.evaluate();return entry;
+}
+
+test('All four widget templates have independent inputs and escaped titles; JWT warns about unverified claims', {skip:!vm.SourceTextModule},async()=>{
+ for(const name of ['json-formatter','timestamp','uuid','jwt-decoder']){
+  const entry=await linkedModule(`platform/damedast/components/${name}.js`,{'platform/shared/text.js':{bilingual},'finance.js':{escapeHtml}});
+  const markup=entry.namespace.default({widgetId:'widget-1',widgetConfiguration:{title:'<script>bad</script>'}});
+  assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-output/);assert.match(markup,/data-dev-id="widget-1"/);
+  if(name==='jwt-decoder')assert.match(markup,/امضا بررسی نمی‌شود/);
+ }
+});
+
+test('Tool controllers isolate widget drafts, keep them only in memory, clear accounts and handle copy errors', {skip:!vm.SourceTextModule},async()=>{
+ const copied=[],navigator={clipboard:{writeText:async value=>copied.push(value)}};
+ const context=vm.createContext({navigator,crypto:webcrypto,Date,localStorage:{setItem(){throw Error('must not persist');}},fetch(){throw Error('must not send developer input');}});
+ const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':tools},context);
+ function fixture(id,source=''){
+  const fields={'[data-dev-source]':{value:source},'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
+  const root={dataset:{devId:id,programmingWidget:'json-formatter'},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};return{root,fields};
+ }
+ const first=fixture('one'),second=fixture('two'),controller=new entry.namespace.ProgrammingTools();
+ controller.attach({querySelectorAll:()=>[first.root,second.root]},'account-a');
+ first.fields['[data-dev-source]'].value='{"a":1}';first.root.oninput();await controller.run('format',first.root,controller.states.get('one'));
+ assert.equal(first.fields['[data-dev-output]'].value,'{\n  "a": 1\n}');assert.equal(second.fields['[data-dev-output]'].value,'');
+ await controller.run('copy',first.root,controller.states.get('one'));assert.equal(copied.length,1);
+ navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',first.root,controller.states.get('one'));assert.match(first.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);
+ const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-source]'].value,'{"a":1}');
+ rerender.fields['[data-dev-source]'].value='{';rerender.root.oninput();await controller.run('format',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-output]'].value,'');assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');
+ controller.attach({querySelectorAll:()=>[rerender.root]},'account-b');assert.equal(rerender.fields['[data-dev-source]'].value,'');assert.equal(rerender.fields['[data-dev-output]'].value,'');
+});

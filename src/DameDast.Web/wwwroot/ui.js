@@ -142,6 +142,10 @@ export const sections = {
   ],
 };
 const extraIcons = {
+  "dev-json":'<path d="M8 3H6v7l-3 2 3 2v7h2M16 3h2v7l3 2-3 2v7h-2M11 8h2m-2 4h2m-2 4h2"/>',
+  "dev-timestamp":'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  "dev-uuid":'<path d="M9 3 7 21M17 3l-2 18M3 9h18M2 15h18"/>',
+  "dev-jwt":'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
   network: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',

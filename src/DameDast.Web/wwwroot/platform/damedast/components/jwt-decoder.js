@@ -1,0 +1,3 @@
+import { bilingual } from "../../shared/text.js";
+import { developerShell, developerSource, developerButton } from "./shared/developer-shell.js";
+export default function render(c={}) {return developerShell('jwt-decoder',bilingual('JWT decoder','خواندن محتوای JWT'),c,`${developerSource(bilingual('JWT token','توکن JWT'),'header.payload.signature')}<p class="developer-hint">${bilingual('Decode only. The signature is not verified; claims are untrusted.','فقط خواندن محتوا؛ امضا بررسی نمی‌شود و معتبر بودن اطلاعات تأیید نشده است.')}</p><div class="developer-actions">${developerButton('decode','Decode','نمایش محتوا')}</div>`);}
