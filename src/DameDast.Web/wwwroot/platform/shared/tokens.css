@@ -1,16 +1,16 @@
 /* Blue Glass is the only application palette. Layout files consume these tokens. */
 :root {
   color-scheme: light;
-  --bg: #E8F4FF;
-  --bg-secondary: #DCECFF;
+  --bg: #E1EDF5;
+  --bg-secondary: #BAD4E8;
   --surface-solid: #F4F9FF;
-  --surface: rgb(255 255 255 / .64);
-  --surface-raised: rgb(255 255 255 / .94);
-  --surface-soft: rgb(230 242 255 / .60);
-  --surface-nested: rgb(255 255 255 / .38);
-  --ink: #183653;
-  --muted: #526F8C;
-  --faint: #526F8C;
+  --surface: rgb(244 250 255 / .78);
+  --surface-raised: rgb(246 251 255 / .90);
+  --surface-soft: rgb(218 233 245 / .50);
+  --surface-nested: rgb(255 255 255 / .28);
+  --ink: #17334A;
+  --muted: #365068;
+  --faint: #365068;
   --accent: #367BDC;
   --accent-ink: #245FB5;
   --accent-hover: #245FC5;
@@ -24,8 +24,8 @@
   --on-accent-glow: rgb(255 255 255 / .08);
   --on-accent-glow-soft: rgb(255 255 255 / .06);
   --accent-gradient: linear-gradient(135deg, #3275C8, #245FC5);
-  --border: rgb(77 129 186 / .20);
-  --glass-border: rgb(255 255 255 / .86);
+  --border: transparent;
+  --glass-border: transparent;
   --track: rgb(54 123 220 / .12);
   --hover: rgb(54 123 220 / .08);
   --selected: rgb(54 123 220 / .14);
@@ -42,15 +42,16 @@
   --chart-4: #F1CB7D;
   --chart-5: #9AAFE5;
   --chart-6: #D793AF;
-  --shadow: 0 12px 36px rgb(47 98 158 / .12);
-  --shadow-raised: 0 24px 64px rgb(39 85 147 / .20);
-  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / .45);
-  --overlay: rgb(12 35 64 / .38);
+  --shadow: 0 8px 26px rgb(21 49 76 / .08);
+  --shadow-raised: 0 18px 48px rgb(12 35 58 / .18);
+  --shadow-inset: inset 0 0 0 transparent;
+  --overlay: rgb(12 35 64 / .24);
   --background-image: radial-gradient(ellipse at 4% 0%, rgb(109 173 243 / .38), transparent 60%), radial-gradient(ellipse at 100% 0%, rgb(155 222 243 / .38), transparent 58%), linear-gradient(145deg, var(--bg-secondary), var(--bg) 55%, var(--bg-secondary));
-  --blur: 22px;
+  --blur: 20px;
+  --glass-saturation: 115%;
   --radius-sm: 10px;
-  --radius: 22px;
-  --radius-lg: 30px;
+  --radius: 16px;
+  --radius-lg: 22px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -69,23 +70,23 @@
 }
 :root[data-palette="dark-glass"] {
   color-scheme: dark;
-  --bg: #071523;
-  --bg-secondary: #0D2540;
-  --surface-solid: #10283F;
-  --surface: rgb(15 40 66 / .72);
-  --surface-raised: rgb(17 43 70 / .96);
-  --surface-soft: rgb(25 57 89 / .65);
-  --surface-nested: rgb(85 149 210 / .07);
+  --bg: #08111E;
+  --bg-secondary: #173B58;
+  --surface-solid: #102438;
+  --surface: rgb(6 17 30 / .72);
+  --surface-raised: rgb(7 20 34 / .88);
+  --surface-soft: rgb(26 47 67 / .48);
+  --surface-nested: rgb(255 255 255 / .055);
   --ink: #EDF6FF;
-  --muted: #A8C2DB;
-  --faint: #9AB6D1;
+  --muted: #C1CEDB;
+  --faint: #C1CEDB;
   --accent: #60A5FA;
   --accent-ink: #8DC0FF;
   --accent-hover: #8DC0FF;
   --accent-soft: rgb(96 165 250 / .15);
   --action: #245FC5;
-  --border: rgb(124 183 239 / .20);
-  --glass-border: rgb(148 197 245 / .23);
+  --border: transparent;
+  --glass-border: transparent;
   --track: rgb(96 165 250 / .13);
   --hover: rgb(96 165 250 / .12);
   --selected: rgb(96 165 250 / .20);
@@ -102,10 +103,10 @@
   --chart-4: #E8C77A;
   --chart-5: #ACBCE9;
   --chart-6: #E8A6BF;
-  --shadow: 0 12px 36px rgb(0 8 20 / .28);
-  --shadow-raised: 0 24px 64px rgb(0 6 18 / .5);
-  --shadow-inset: inset 0 1px 0 rgb(170 211 255 / .06);
-  --overlay: rgb(0 8 20 / .64);
+  --shadow: 0 10px 28px rgb(0 5 14 / .18);
+  --shadow-raised: 0 20px 52px rgb(0 4 12 / .36);
+  --shadow-inset: inset 0 0 0 transparent;
+  --overlay: rgb(0 8 20 / .48);
   --background-image: radial-gradient(ellipse at 5% 0%, rgb(28 89 147 / .35), transparent 60%), radial-gradient(ellipse at 100% 0%, rgb(30 100 151 / .24), transparent 58%), linear-gradient(145deg, var(--bg-secondary), var(--bg) 60%, var(--bg-secondary));
 }
 /* Compatibility names are semantic tokens, never separate module palettes. */
@@ -145,12 +146,12 @@
   --wb-ink: var(--ink);
   --wb-border: var(--border);
 }
-:root[data-transparency="reduced"] { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --surface-nested: var(--surface-soft); --blur: 0px; }
+:root[data-transparency="reduced"] { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --surface-nested: var(--surface-soft); --blur: 0px; --glass-saturation: 100%; }
 @supports not (backdrop-filter: blur(1px)) {
-  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; }
+  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; --glass-saturation: 100%; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; }
+  :root { --surface: var(--surface-solid); --surface-raised: var(--surface-solid); --blur: 0px; --glass-saturation: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0ms; }

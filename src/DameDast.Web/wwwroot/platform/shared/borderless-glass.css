@@ -1,0 +1,53 @@
+/* The two shared palettes provide borderless frosted surfaces across the application. */
+body :is(.glass-panel,.panel,.platform-card,.settings-card,.settings-submenu,.feature-card,.module-sidebar,.module-home-tile,.application-options,.application-manager,.workspace-dock,.workspace-editbar,.module-mobile-nav,.note-card,.widget-preview-card) {
+ border-color:transparent!important;
+ background:var(--surface);
+ border-radius:var(--radius);
+ box-shadow:var(--shadow);
+ backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+ -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+}
+body :is(dialog,[popover],.module-dialog,.workspace-account-popover,.prices-dropdown,.workspace-modules-dialog,.widget-manager-dialog,.selection-dialog) {
+ border-color:transparent!important;
+ background:var(--surface-raised);
+ border-radius:var(--radius-lg);
+ color:var(--ink);
+ box-shadow:var(--shadow-raised);
+ backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+ -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+}
+/* Override opaque widget-specific cards, keeping frameless clocks and search transparent. */
+html body[data-product][data-platform-page="workspace"] :is(.product-grid .product-widget,.widget-preview-card):not(.is-clock):not(.is-day-calendar):not([data-widget-type="damedast.google-search"]):not([data-widget-type="damedast.quick-links"]):not([data-widget-type="damedast.bookmarks"]) {
+ border-radius:var(--radius);
+ background:var(--surface)!important;
+ border-color:transparent!important;
+ box-shadow:var(--shadow);
+ backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+ -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--glass-saturation));
+}
+html body[data-product][data-platform-page="workspace"] :is(.product-grid .product-widget,.widget-preview-card):is(.is-clock,.is-day-calendar,[data-widget-type="damedast.google-search"],[data-widget-type="damedast.quick-links"],[data-widget-type="damedast.bookmarks"]) {
+ background:transparent!important;
+ border-color:transparent!important;
+ box-shadow:none;
+ backdrop-filter:none;
+ -webkit-backdrop-filter:none;
+}
+/* Recessed controls separate by tone instead of a bright frame. Focus rings remain intact. */
+body :is(.widget-choice,.widget-size-options button,.widget-chart-options button,.widget-clock-options button,.widget-calendar-options button,.bookmark-preset,.currency-picker-tile,.theme-palette-option,.collection-panel,.settings-section,.module-profile) {border-color:transparent!important;}
+html body[data-product][data-platform-page="workspace"] :is(.uuid-output-field,.desk-search-widget,.desk-translator,.desk-tools-icon-grid,.desk-link-tiles a,.desk-add-link) {border-color:transparent!important;}
+html body[data-product][data-platform-page="workspace"] .desk-developer-tool :is(input,textarea,select) {border-color:transparent;}
+body :is(.widget-choice,.bookmark-preset,.theme-palette-option,.currency-picker-tile):hover {background:var(--hover);}
+body :is(.widget-choice[aria-pressed="true"],.theme-palette-option:has(input:checked),.currency-picker-tile:has(input:checked)) {background:var(--selected);}
+body :is(.widget-choice,.prices-choice,.module-home-tile,.application-options a,.workspace-mini-actions button) {transition:background-color var(--motion-fast),color var(--motion-fast);}
+body .prices-dropdown {border-radius:var(--radius);background:var(--surface-raised);}
+body .prices-choice {border-radius:8px;padding-inline:5px;}
+body .prices-choice:hover {background:var(--hover);}
+body .prices-choices fieldset {border-color:transparent;}
+body .prices-search input {background:var(--surface-nested);border-color:transparent;}
+/* No paint containment or overflow clipping: corner controls and popovers must escape cards. */
+@media (prefers-contrast:more) {
+ body {--surface:var(--surface-solid);--surface-raised:var(--surface-solid);--platform-surface:var(--surface-solid);--glass-strong:var(--surface-solid);--muted:var(--ink);--faint:var(--ink);--blur:0px;--glass-saturation:100%;}
+}
+/* Keep temporary editing, keyboard focus and validation feedback meaningful. */
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget:not(:focus-visible) {outline:1px dashed color-mix(in srgb,var(--accent) 35%,transparent);}
+html body[data-product][data-platform-page="workspace"] .uuid-output-field:has(input[title]:not([title=""])) {border-color:var(--negative)!important;}
