@@ -85,17 +85,10 @@ html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,
 
 /* Frost only the popup panel, keeping the surrounding workspace sharp. */
 html {
- --popup-glass-surface:rgb(246 250 255 / .78);
- --popup-glass-muted:#365068;
- --popup-glass-filter:blur(28px) saturate(135%);
-}
-html[data-palette="dark-glass"] {
- --popup-glass-surface:rgb(15 20 34 / .68);
- --popup-glass-muted:#D7E1EB;
+ --popup-glass-surface:var(--surface);
+ --popup-glass-filter:blur(var(--blur)) saturate(var(--glass-saturation));
 }
 html body[data-product][data-platform-page] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover]) {
- --muted:var(--popup-glass-muted);
- --platform-muted:var(--popup-glass-muted);
  background:var(--popup-glass-surface)!important;
  backdrop-filter:var(--popup-glass-filter)!important;
  -webkit-backdrop-filter:var(--popup-glass-filter)!important;
@@ -116,7 +109,6 @@ html[data-transparency="reduced"] {
  html,html[data-palette] {
   --popup-glass-surface:var(--surface-solid);
   --popup-glass-filter:none;
-  --popup-glass-muted:var(--ink);
  }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
