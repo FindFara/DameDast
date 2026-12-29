@@ -83,19 +83,19 @@ html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-decoration,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-cancel-button {display:none;-webkit-appearance:none;}
 
-/* Selection surfaces blur the page behind them, without blurring their own content. */
-html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#platform-dialog.widget-picker,.prices-dropdown[popover])::backdrop {
- background:var(--overlay, rgb(0 8 20 / .4));
- backdrop-filter:blur(var(--blur, 20px));
- -webkit-backdrop-filter:blur(var(--blur, 20px));
+/* Selection and settings surfaces share a strong backdrop without blurring their content. */
+html body[data-product][data-platform-page="workspace"] :is(#platform-dialog,#workspace-settings-dialog,.prices-dropdown[popover])::backdrop {
+ background:rgb(1 7 15 / .68);
+ backdrop-filter:blur(32px);
+ -webkit-backdrop-filter:blur(32px);
 }
 html body[data-product][data-platform-page="workspace"] .prices-dropdown[popover]::backdrop {pointer-events:none;}
-html[data-transparency="reduced"] body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#platform-dialog.widget-picker,.prices-dropdown[popover])::backdrop {
+html[data-transparency="reduced"] body[data-product][data-platform-page="workspace"] :is(#platform-dialog,#workspace-settings-dialog,.prices-dropdown[popover])::backdrop {
  backdrop-filter:none;
  -webkit-backdrop-filter:none;
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
- html body[data-product][data-platform-page="workspace"] :is(#platform-dialog.widget-manager-dialog,#platform-dialog.widget-picker,.prices-dropdown[popover])::backdrop {
+ html body[data-product][data-platform-page="workspace"] :is(#platform-dialog,#workspace-settings-dialog,.prices-dropdown[popover])::backdrop {
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
  }
