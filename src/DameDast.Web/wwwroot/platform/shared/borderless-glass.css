@@ -83,20 +83,45 @@ html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-decoration,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-cancel-button {display:none;-webkit-appearance:none;}
 
-/* Frost the page behind popups while retaining its wallpaper colors. */
-html body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
- background:rgb(8 18 30 / .20)!important;
- backdrop-filter:blur(36px) saturate(110%)!important;
- -webkit-backdrop-filter:blur(36px) saturate(110%)!important;
+/* Frost only the popup panel, keeping the surrounding workspace sharp. */
+html {
+ --popup-glass-surface:rgb(246 250 255 / .78);
+ --popup-glass-muted:#365068;
+ --popup-glass-filter:blur(28px) saturate(135%);
 }
-html body[data-product][data-platform-page="workspace"] .prices-dropdown[popover]::backdrop {pointer-events:none;}
-html[data-transparency="reduced"] body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
+html[data-palette="dark-glass"] {
+ --popup-glass-surface:rgb(15 20 34 / .68);
+ --popup-glass-muted:#D7E1EB;
+}
+html body[data-product][data-platform-page] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover]) {
+ --muted:var(--popup-glass-muted);
+ --platform-muted:var(--popup-glass-muted);
+ background:var(--popup-glass-surface)!important;
+ backdrop-filter:var(--popup-glass-filter)!important;
+ -webkit-backdrop-filter:var(--popup-glass-filter)!important;
+ border-color:transparent!important;
+ box-shadow:var(--shadow-raised);
+}
+html body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
+ background:transparent!important;
  backdrop-filter:none!important;
  -webkit-backdrop-filter:none!important;
 }
+html body[data-product][data-platform-page="workspace"] .prices-dropdown[popover]::backdrop {pointer-events:none;}
+html[data-transparency="reduced"] {
+ --popup-glass-surface:var(--surface-solid);
+ --popup-glass-filter:none;
+}
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
- html body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
+ html,html[data-palette] {
+  --popup-glass-surface:var(--surface-solid);
+  --popup-glass-filter:none;
+  --popup-glass-muted:var(--ink);
+ }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+ html,html[data-palette] {
+  --popup-glass-surface:var(--surface-solid);
+  --popup-glass-filter:none;
  }
 }
