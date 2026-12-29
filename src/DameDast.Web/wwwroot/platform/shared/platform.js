@@ -1,3 +1,4 @@
+import { workspaceIcon } from "./workspace-icons.js";
 import { DeskController } from "../damedast/controller.js";
 import { Routines } from "../sarosamoon/routines.js";
 import { escapeHtml as esc, today } from "../../finance.js";
@@ -73,6 +74,8 @@ function importGuestLayout(app, records) {
 
 export class ProductPlatform {
   constructor(callbacks) {
+    const originalIcon=callbacks.icon;
+    callbacks={...callbacks,icon:(name,...args)=>document.body.dataset.platformPage==="workspace" ? workspaceIcon(name) : originalIcon(name,...args)};
     this.callbacks = callbacks;
     this.catalog = activeCatalog(read(catalogKey, []));
     this.workspaces = new Map();

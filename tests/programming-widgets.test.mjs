@@ -55,11 +55,11 @@ test('JWT decoder reads Unicode JSON locally, preserves large claims and rejects
  assert.throws(()=>tools.decodeDeveloperJwt(`${part(header)}._w.signature`));assert.throws(()=>tools.decodeDeveloperJwt(`${part('[]')}.${part('{}')}.x`));
 });
 
-test('Developer widgets stay together in Tools and tech and category search remains scoped',()=>{
+test('Developer widgets have a separate Programming category and category search remains scoped',()=>{
  assert.equal(programmingWidgetKeys.length,4);
- for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'tech');
+ for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'programming');
  assert.equal(widgetLibraryGroup('damedast.network'),'tech');
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','tech',' json '),true);
+ assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','programming',' json '),true);
  assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','information','json'),false);
  assert.equal(matchesWidgetLibrary('damedast.network','شبکه','information',''),false);
  assert.equal(matchesWidgetLibrary('damedast.uuid','سازندهٔ UUID','tech','JWT'),false);
@@ -75,6 +75,8 @@ test('All four widget templates have independent inputs and escaped titles; JWT 
   const entry=await linkedModule(`platform/damedast/components/${name}.js`,{'platform/shared/text.js':{bilingual},'finance.js':{escapeHtml}});
   const markup=entry.namespace.default({widgetId:'widget-1',widgetConfiguration:{title:'<script>bad</script>'}});
   assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-output/);assert.match(markup,/data-dev-id="widget-1"/);
+  if(name==='json-formatter')assert.doesNotMatch(markup,/<h[1-6]\b/);
+  if(['timestamp','jwt-decoder'].includes(name))assert.match(markup,/<h3>/);
   if(name==='jwt-decoder')assert.match(markup,/امضا بررسی نمی‌شود/);
   if(name==='uuid'){assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea|<h[1-6]\b/);assert.match(markup,/data-dev-status class="uuid-status"/);assert.match(markup,/class="uuid-output-field"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(/data-dev-action="uuid"/g)||[]).length,1);const row=markup.match(/<div class="uuid-controls">([\s\S]*)<\/div><span data-dev-status/);assert.ok(row);assert.match(row[1],/uuid-output-field/);assert.match(row[1],/data-dev-action="uuid"/);}
  }
@@ -124,4 +126,43 @@ test('UUID placements use one row and offer only four- and five-column sizes',()
  const [fitted]=fitLayout([old],[definition]);assert.equal(fitted.height,1);assert.equal(fitted.width,4);assert.equal(fitted.id,old.id);assert.equal(fitted.positionX,old.positionX);assert.equal(fitted.positionY,old.positionY);assert.deepEqual(fitted.configuration,old.configuration);assert.equal(old.height,5);
  const [wide]=fitLayout([{...old,width:6,height:1}],[definition]);assert.equal(wide.width,5);assert.equal(wide.id,old.id);assert.equal(wide.height,1);
  const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.deepEqual(presets,[{width:4,height:1},{width:5,height:1}]);
+});
+
+test('Every provider widget receives the same controls and edit mode keeps content inert', {skip:!vm.SourceTextModule},async()=>{
+ const entry=await linkedModule('platform/shared/workspace.js',{
+  'finance.js':{escapeHtml},'i18n.js':{t:x=>x,localizedNumber:String},
+  'platform/shared/text.js':{bilingual,platformText:x=>x},
+  'platform/damedast/clocks.js':{workspaceClockGroup:[],clockCatalogKey:x=>x,workspaceClockMarkup:()=>''},
+  'platform/damedast/day-calendar.js':{calendarWidgetTypes:[],calendarCatalogKey:x=>x,calendarModel:()=>'',calendarSystem:()=>'',calendarKey:()=>''},
+  'platform/damedast/shortcuts.js':{bookmarkChoices:()=>[],bookmarkMark:()=>''},
+  'platform/dastpor/charts.js':{chartTypes:[],chartThumb:()=>'',chartLabel:()=>'',hasChart:()=>false}
+ });
+ const Grid=entry.namespace.WorkspaceGrid,grid=new Grid({});
+ const keys=['damedast.prices','damedast.tools','damedast.uuid','dastpor.accounts','sarosamoon.tasks','sarzaboon.flashcards'];
+ const definitions=keys.map(key=>({key,displayName:key,icon:'notes',defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:2,height:2}}));
+ const layout={widgets:keys.map((widgetKey,index)=>({id:'item-'+index,widgetKey,positionX:index,positionY:0,width:1,height:1}))};
+ const markup=grid.markup(layout,definitions,()=>'<span>content</span>');
+ assert.equal((markup.match(/class="widget-chrome"/g)||[]).length,keys.length);
+ assert.equal((markup.match(/class="widget-options"/g)||[]).length,keys.length);
+ assert.equal((markup.match(/fi-rr-menu-dots/g)||[]).length,keys.length);
+ assert.equal((markup.match(/fi-rr-plus/g)||[]).length,keys.length);
+ assert.equal((markup.match(/data-desk-action="choose-prices"/g)||[]).length,1);
+ assert.equal((markup.match(/data-desk-action="choose-tools"/g)||[]).length,1);
+ assert.doesNotMatch(markup,/class="widget-delete"/);
+ grid.editing=true;
+ const editing=grid.markup(layout,definitions,()=>'<span>content</span>');
+ assert.doesNotMatch(editing,/class="widget-chrome"/);
+ assert.equal((editing.match(/class="widget-delete"/g)||[]).length,keys.length);
+ assert.equal((editing.match(/class="product-widget-content" inert/g)||[]).length,keys.length);
+ assert.equal((editing.match(/fi-rr-cross/g)||[]).length,keys.length);
+});
+
+test('Compact network size is four columns by two rows and existing placements fit it',()=>{
+ const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs',import.meta.url),'utf8');
+ const size=provider.match(/Define\("network"[^\n]*width:\s*(\d+),\s*height:\s*(\d+)\)\s*with\s*\{\s*MinimumSize\s*=\s*new\((\d+),\s*(\d+)\),\s*MaximumSize\s*=\s*new\((\d+),\s*(\d+)\)/);
+ assert.ok(size);const [width,height,minWidth,minHeight,maxWidth,maxHeight]=size.slice(1).map(Number);
+ const definition={key:'damedast.network',defaultSize:{width,height},minimumSize:{width:minWidth,height:minHeight},maximumSize:{width:maxWidth,height:maxHeight}};
+ assert.deepEqual(suggestedSizes(definition),[{width:4,height:2}]);
+ const [fitted]=fitLayout([{id:'network-one',widgetKey:definition.key,positionX:0,positionY:0,width:3,height:4}],[definition]);
+ assert.equal(fitted.width,4);assert.equal(fitted.height,2);assert.equal(fitted.id,'network-one');
 });

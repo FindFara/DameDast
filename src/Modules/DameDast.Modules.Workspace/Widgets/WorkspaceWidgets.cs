@@ -28,8 +28,8 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
             { MinimumSize = new(4, 1), MaximumSize = new(5, 1) },
         Define("jwt-decoder", "JWT decoder", "Read JWT header and payload", "dev-jwt", width: 4, height: 5) with
             { MinimumSize = new(3, 4), MaximumSize = new(8, 8) },
-        Define("network", "Network", "Network connection", "network", width: 3, height: 4) with
-            { MinimumSize = new(3, 4), MaximumSize = new(6, 6) },
+        Define("network", "Network", "Network connection", "network", width: 4, height: 2) with
+            { MinimumSize = new(4, 2), MaximumSize = new(4, 2) },
         Define("bookmark", "Bookmark", "Website shortcut", "bookmarks", width: 1, height: 1) with
             { MinimumSize = new(1,1), ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["url"]="url" } },
         Define("stopwatch", "Stopwatch", "Stopwatch", "clock", width: 2, height: 2) with

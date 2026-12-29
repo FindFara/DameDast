@@ -1366,3 +1366,30 @@ html[data-palette="dark-glass"] svg image[href="/icons/icons8-bookmark.svg"] {fi
 /* Keep price lists scrollable without showing a scrollbar. */
 html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .product-widget-content {scrollbar-width:none;-ms-overflow-style:none;}
 html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .product-widget-content::-webkit-scrollbar {display:none;width:0;height:0;}
+
+/* Shared hover controls sit above widget content; edit delete straddles the corner. */
+html body[data-product][data-platform-page="workspace"] .product-grid { overflow:visible; }
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget { position:relative;overflow:visible; }
+html body[data-product][data-platform-page="workspace"] .product-grid .product-widget:is(:hover,:focus-within) { z-index:20; }
+html body[data-product][data-platform-page="workspace"] .widget-delete {
+ inset-block-start:-10px;inset-inline-start:-10px;width:22px;height:22px;min-height:22px;
+ background:var(--glass-strong);color:var(--platform-ink);box-shadow:0 1px 5px #0002;
+}
+.widget-chrome { position:absolute;inset-block-start:4px;inset-inline-end:4px;z-index:16;display:flex;direction:ltr;align-items:center;gap:2px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s; }
+.product-widget:is(:hover,:focus-within)>.widget-chrome,.product-widget:has(.widget-options[open])>.widget-chrome { opacity:1;visibility:visible;pointer-events:auto; }
+.widget-chrome:has(.widget-options[open]) { z-index:25; }
+.widget-chrome :is(summary,button) { box-sizing:border-box;display:grid;place-items:center;list-style:none;width:26px;height:26px;min-height:26px;padding:0;border:0;border-radius:8px;background:var(--glass-strong);color:var(--platform-ink);font:inherit;font-size:19px;line-height:1;cursor:pointer; }
+.widget-chrome summary::-webkit-details-marker { display:none; }
+.widget-chrome :is(summary,button):focus-visible { outline:2px solid var(--platform-accent);outline-offset:2px; }
+.widget-options-menu { position:absolute;inset-block-start:30px;left:0;min-width:145px;display:grid;gap:4px;padding:6px;border:1px solid var(--platform-border);border-radius:12px;background:var(--glass-strong);box-shadow:0 4px 18px #0002;direction:rtl; }
+.widget-options:not([open])>.widget-options-menu { display:none; }
+.widget-options-menu button { width:100%;height:auto;min-height:32px;padding:5px 10px;justify-content:start;font-size:12px;white-space:nowrap; }
+@media (hover:none) { .product-widget>.widget-chrome { opacity:1;visibility:visible;pointer-events:auto; } }
+
+.widget-chrome .fi { font-size:15px; }
+html body[data-product][data-platform-page="workspace"] .widget-delete .fi { font-size:12px; }
+.widget-choice>.fi { font-size:26px;color:var(--platform-accent); }
+.widget-library-search>.fi,.workspace-editbar .fi { font-size:16px; }
+html body[data-product][data-platform-page="workspace"] .product-widget:focus-visible { outline:2px solid var(--platform-accent);outline-offset:2px; }
+/* Keep the small inward half of the corner control clear of RTL/LTR text. */
+html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget { padding-inline-start:14px!important; }

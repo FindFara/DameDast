@@ -1,0 +1,5 @@
+UIcons Regular Rounded 3.0.0 by Flaticon
+Source: https://www.flaticon.com/uicons/interface-icons
+Font source: https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/webfonts/uicons-regular-rounded.woff
+Only glyphs used by the workspace are included in uicons-workspace.woff.
+Attribution: Icons by Flaticon (https://www.flaticon.com/uicons).

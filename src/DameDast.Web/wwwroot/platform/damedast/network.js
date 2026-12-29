@@ -47,6 +47,8 @@ export class DeskNetwork {
   for(const root of this.liveRoots()) {
    const text=(selector,value)=>{const node=root.querySelector(selector);if(node)node.textContent=value;};
    root.setAttribute('aria-busy',String(busy));
+   text('[data-network-online]',online ? bilingual('Connected','متصل') : bilingual('Disconnected','قطع'));
+   const onlineBadge=root.querySelector('[data-network-online]');if(onlineBadge)onlineBadge.dataset.online=String(online);
    text('[data-network-ip]',identity?.ip || '—');
    text('[data-network-country]',identity?.country || '—');
    const country=root.querySelector('[data-network-country]');country.title=identity?.countryName || '';

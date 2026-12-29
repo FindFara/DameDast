@@ -1,3 +1,4 @@
+import { workspaceIcon } from "./workspace-icons.js";
 import { programmingWidgetKeys } from "../damedast/programming-catalog.js";
 import { widgetCategories, widgetLibraryGroup, countWidgetCategories, matchesWidgetLibrary, nextWidgetCategory } from "./widget-catalog.js";
 import { calendarWidgetTypes, calendarCatalogKey, calendarModel, calendarSystem, calendarKey } from "../damedast/day-calendar.js";
@@ -10,7 +11,7 @@ import { columns, maxRows, maximumWidgets, columnsForViewport, setColumns, fitLa
 import { bilingual, platformText } from "./text.js";
 
 export class WorkspaceGrid {
- constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon,error,bookmarks,scope});}
+ constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon:workspaceIcon,error,bookmarks,scope});}
  measure(root) {
   const style=getComputedStyle(root),gap=Math.min(8,Math.max(2,innerWidth*.005));
   const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
@@ -18,6 +19,12 @@ export class WorkspaceGrid {
   const comfortable = document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
   return setColumns(columnsForViewport(width,height,gap,comfortable ? 84 : 0));
+ }
+ widgetChrome(item,title) {
+  const prices=item.widgetKey==="damedast.prices",tools=item.widgetKey==="damedast.tools";
+  const add=prices ? 'data-desk-action="choose-prices"' : tools ? 'data-desk-action="choose-tools"' : 'data-grid="add"';
+  const label=prices ? bilingual("Choose prices","انتخاب ارزها") : tools ? bilingual("Choose tools","انتخاب ابزارها") : bilingual("Add widget","افزودن ویجت");
+  return `<div class="widget-chrome"><details class="widget-options"><summary aria-label="${esc(bilingual("More","بیشتر"))} · ${title}" title="${esc(bilingual("More","بیشتر"))}">${this.icon("more")}</summary><div class="widget-options-menu">${prices ? `<button type="button" data-desk-action="edit-prices">${bilingual("Edit prices","ویرایش ارزها")}</button>` : ""}<button type="button" data-grid="edit">${bilingual("Arrange widgets","چیدمان")}</button><button type="button" data-grid="remove">${bilingual("Remove widget","حذف ویجت")}</button></div></details><button type="button" ${add} aria-label="${esc(label)}" title="${esc(label)}">${this.icon("plus")}</button></div>`;
  }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
@@ -32,10 +39,11 @@ export class WorkspaceGrid {
     const chronometer=["damedast.stopwatch","damedast.timer"].includes(item.widgetKey);
     const dayCalendar=calendarWidgetTypes.includes(item.widgetKey) && calendarModel(item.widgetKey)==="day";
     const frameless=clock || dayCalendar || chronometer || [...programmingWidgetKeys,"damedast.network","damedast.prices","damedast.bookmark","damedast.calendar","damedast.gregorian-calendar","damedast.analog-clock","damedast.digital-clock","damedast.tall-clock","damedast.flip-clock","damedast.quick-links","damedast.bookmarks","sarosamoon.tasks","sarosamoon.notes"].includes(item.widgetKey);
-    return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}${clock ? " is-clock" : ""}${dayCalendar ? " is-day-calendar" : ""}${chronometer ? " is-chronometer" : ""}" aria-label="${title}" ${editing ? 'tabindex="0" aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
-     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2>${item.widgetKey==="damedast.tools" ? `<button type="button" class="platform-icon tools-select-button" data-desk-action="choose-tools" aria-label="${bilingual("Choose tools","انتخاب ابزارها")}" ${editing ? "disabled" : ""}>${this.icon("plus")}</button>` : ""}</header>`}
+    return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}${clock ? " is-clock" : ""}${dayCalendar ? " is-day-calendar" : ""}${chronometer ? " is-chronometer" : ""}" aria-label="${title}" tabindex="0" ${editing ? 'aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
+     ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2></header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
-     ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">×</button>` : ""}</article>`;
+     ${!editing ? this.widgetChrome(item,title) : ""}
+     ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">${this.icon("close")}</button>` : ""}</article>`;
    }).join("")}</div>
    ${editing ? `<nav class="workspace-editbar" aria-label="${bilingual("Make it yours!","یه جوری بچینش!")}">
     <span class="workspace-edit-label"><i></i>${bilingual("Make it yours!","یه جوری بچینش!")}</span>
@@ -72,7 +80,7 @@ export class WorkspaceGrid {
    if(action==="remove")void this.remove(layout,button.closest("[data-instance]")?.dataset.instance);
   };
   if(this.editing) root.querySelectorAll("[data-instance]").forEach(card=>{
-   card.onpointerdown=event=>{if(!event.target.closest('[data-grid="remove"]'))this.pointer(event,layout,definitions);};
+   card.onpointerdown=event=>{if(!event.target.closest('button,summary,details'))this.pointer(event,layout,definitions);};
    card.onkeydown=event=>this.keyboard(event,layout,definitions);
   });
   if(this.editing && !this.wasEditing)root.querySelector('[data-grid="edit"]')?.focus({preventScroll:true});

@@ -81,7 +81,8 @@ test('controller shares requests, caches identity, copies IP, cancels stale resu
 
 test('network template escapes titles and identifies the Cloudflare destination', {skip:!vm.SourceTextModule},async()=>{
  const entry=new vm.SourceTextModule(readFileSync(new URL('../src/DameDast.Web/wwwroot/platform/damedast/components/network.js',import.meta.url),'utf8'));
- await entry.link(spec=>spec.includes('finance')?new vm.SyntheticModule(['escapeHtml'],function(){this.setExport('escapeHtml',value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'));}):new vm.SyntheticModule(['bilingual'],function(){this.setExport('bilingual',(en,fa)=>fa);}));await entry.evaluate();
+ await entry.link(spec=>spec.includes('finance')?new vm.SyntheticModule(['escapeHtml'],function(){this.setExport('escapeHtml',value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'));}):spec.includes('workspace-icons')?new vm.SyntheticModule(['workspaceIcon'],function(){this.setExport('workspaceIcon',name=>`<i class="fi fi-rr-${name}"></i>`);}):new vm.SyntheticModule(['bilingual'],function(){this.setExport('bilingual',(en,fa)=>fa);}));await entry.evaluate();
  const markup=entry.namespace.default({widgetConfiguration:{title:'<script>alert(1)</script>'}});
+ assert.doesNotMatch(markup,/network-label|network-bars|network-footer|آدرس IP عمومی/);assert.match(markup,/data-network-online/);
  assert.doesNotMatch(markup,/<script>/);assert.match(markup,/Cloudflare/);assert.match(markup,/data-network-copy disabled/);assert.match(markup,/data-network-ip dir="ltr">—/);
 });
