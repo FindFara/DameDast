@@ -1394,3 +1394,68 @@ html body[data-product][data-platform-page="workspace"] .product-widget:focus-vi
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget { padding-inline-start:14px!important; }
 
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .widget-chrome { display:none; }
+
+/* Price management belongs to the title row; only rows scroll under its dropdown. */
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .product-widget-content {overflow:visible;display:flex;flex-direction:column;}
+.desk-prices-widget {display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;flex:1;}
+.prices-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;flex:none;margin-bottom:6px;}
+.prices-heading>strong {font-size:12px;line-height:24px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.prices-heading-actions {display:flex;align-items:center;direction:ltr;gap:2px;opacity:0;visibility:hidden;}
+.product-widget:is(:hover,:focus-within) .prices-heading-actions,.prices-heading-actions:has(details[open]) {opacity:1;visibility:visible;}
+html body[data-product][data-platform-page="workspace"] .prices-heading-actions :is(.desk-icon-control,summary) {display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--platform-muted);line-height:1;cursor:pointer;box-shadow:none;list-style:none;}
+.prices-heading-actions .fi {font-size:13px;width:13px;height:13px;}
+.prices-menu summary::-webkit-details-marker {display:none;}
+.prices-menu {position:relative;}
+.prices-menu:not([open]) .prices-dropdown {display:none;}
+.prices-dropdown {position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:min(290px,calc(100vw - 72px));max-height:min(480px,65dvh);display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--platform-border);border-radius:14px;background:var(--surface-solid);box-shadow:0 10px 28px #0003;direction:rtl;}
+html body[data-product][data-platform-page="workspace"] .product-widget:has(.prices-menu[open]) {z-index:40;}
+.prices-search {display:flex;align-items:center;gap:6px;min-width:0;flex:none;}
+html body[data-product][data-platform-page="workspace"] .prices-search input {width:100%;min-width:0;height:30px;font:inherit;font-size:11px;padding:4px 6px;}
+.prices-selection-count {font-size:10px;color:var(--platform-muted);}
+.prices-choices {min-height:0;overflow:auto;overscroll-behavior:contain;}
+.prices-choices fieldset {border:0;border-top:1px solid var(--platform-border);padding:6px 0;margin:0;}
+.prices-choices legend {padding:0 4px;font-size:10px;font-weight:650;color:var(--platform-muted);}
+.prices-choice {display:flex;align-items:center;gap:7px;min-height:38px;font-size:11px;cursor:pointer;}
+html body[data-product][data-platform-page="workspace"] .prices-choice input {appearance:auto;width:13px;height:13px;min-height:13px;margin:0;accent-color:var(--platform-accent);}
+.prices-choice img {width:22px;height:22px;}
+.prices-choice>span {display:grid;gap:2px;}
+.prices-choice small {font-size:9px;color:var(--platform-muted);text-align:start;}
+.prices-choice[hidden],.prices-choices fieldset[hidden] {display:none;}
+.prices-dropdown footer {display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;}
+html body[data-product][data-platform-page="workspace"] .prices-dropdown footer button {min-height:28px;padding:4px 8px;border:0;border-radius:7px;background:var(--glass-nested);color:var(--platform-ink);font:inherit;font-size:10px;}
+html body[data-product][data-platform-page="workspace"] .prices-dropdown footer [type="submit"] {background:var(--theme-action);color:var(--theme-on-accent);}
+.prices-menu-error,.prices-dropdown [data-price-no-results] {font-size:10px;color:var(--platform-muted);margin:0;}
+.prices-groups {flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;}
+.prices-groups::-webkit-scrollbar {display:none;}
+.prices-group>h4 {margin:8px 4px 2px;font-size:10px;font-weight:600;line-height:1.5;color:var(--platform-muted);}
+.prices-empty {height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center;}
+.prices-empty>.fi {font-size:28px;color:var(--platform-accent);}
+.prices-empty>strong {font-size:12px;}.prices-empty>span {font-size:10px;color:var(--platform-muted);}
+@media (hover:none) {.prices-heading-actions {opacity:1;visibility:visible;}}
+
+/* Existing widget headers share the prices header's typography and control scale. */
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) {--widget-heading-height:24px;--widget-heading-size:12px;}
+html body[data-product][data-platform-page="workspace"] .product-widget>header,
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) :is(.prices-heading,.network-header,.timer-heading) {align-items:center;min-height:var(--widget-heading-height);gap:8px;margin-bottom:6px;border:0;background:transparent;color:var(--platform-ink);}
+html body[data-product][data-platform-page="workspace"] .product-widget>header h2,
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) :is(.prices-heading>strong,.network-header>h3,.timer-heading>span,.desk-developer-tool>h3,.desk-calendar-heading>strong) {margin:0;font-size:var(--widget-heading-size);font-weight:650;line-height:var(--widget-heading-height);color:var(--platform-ink);}
+html body[data-product][data-platform-page="workspace"] .product-widget>header :is(button,summary),
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) .desk-calendar-heading button {display:grid;place-items:center;min-width:22px;min-height:22px;width:22px;height:22px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--platform-muted);}
+html body[data-product][data-platform-page="workspace"] .product-widget:has(>header) .widget-chrome {inset-block-start:calc(clamp(4px,.6vw,10px) + 1px);}
+
+/* Finance widgets use the workspace's shared type, surfaces and action sizing. */
+html body[data-product][data-platform-page="workspace"] .product-widget[data-widget-type^="dastpor."] {font:inherit;color:var(--platform-ink);background:var(--platform-surface);border:1px solid var(--platform-border);border-radius:16px;box-shadow:none;}
+html body[data-product][data-platform-page="workspace"] .product-widget>header>.fi {font-size:16px;width:16px;height:16px;color:var(--platform-muted);}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] :is(.widget-list,.widget-metrics,p) {font-size:12px;line-height:1.7;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] .widget-value {font-family:inherit;font-weight:700;font-size:clamp(18px,2vw,26px);line-height:1.4;font-variant-numeric:tabular-nums;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] .platform-button {min-height:28px;padding:4px 8px;border-radius:8px;font-size:11px;background:var(--glass-nested);color:var(--platform-ink);}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] .finance-chart {font-family:inherit;color:var(--platform-accent);}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] .finance-chart text {font-family:inherit;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type^="dastpor."] .finance-chart-total {font-size:20px;line-height:1.5;font-weight:650;}
+
+/* One transparent search field, with no widget title or card surface. */
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card)[data-widget-type="damedast.google-search"] {padding:0 6px;border:0;background:transparent;box-shadow:none;backdrop-filter:none;}
+.desk-google-search {height:100%;min-height:0;display:flex;align-items:center;gap:8px;color:var(--platform-muted);}
+.desk-google-search>.fi {flex:none;font-size:18px;}
+html body[data-product][data-platform-page="workspace"] .desk-google-search input {width:100%;min-width:0;height:36px;padding:4px 0;border:0;border-radius:0;background:transparent!important;box-shadow:none;font:inherit;font-size:14px;color:var(--platform-ink);}
+.desk-google-search input::placeholder {color:var(--platform-muted);}

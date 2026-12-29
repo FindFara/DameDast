@@ -5,6 +5,7 @@ export const productName = definition => bilingual(definition.displayName, defin
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
+  "Google search":"جست‌وجوی گوگل", "Search Google with Enter":"جست‌وجو در گوگل با Enter",
   "Random number":"عدد تصادفی", "Generate an integer in a range":"ساخت عدد صحیح در بازهٔ دلخواه",
   "Password generator":"سازندهٔ رمز عبور", "Generate a password with character options":"ساخت رمز با طول و نویسه‌های دلخواه",
   "UUID generator":"سازندهٔ UUID", "Generate random UUID v4 identifiers":"ساخت شناسه‌های تصادفی UUID v4",

@@ -88,6 +88,7 @@ export function individualBookmarks(items, records) {
 export function suggestedSizes(definition) {
   const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
   const presets=key==="damedast.bookmark" ? [[1,1]] :
+    key==="damedast.google-search" ? [[4,1],[8,1]] :
     key==="damedast.network" ? [[4,2]] :
     ["damedast.uuid","damedast.random-number"].includes(key) ? [[4,1],[5,1]] :
     key==="damedast.password" ? [[4,2],[5,2]] :

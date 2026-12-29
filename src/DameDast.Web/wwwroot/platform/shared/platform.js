@@ -1,3 +1,4 @@
+import { refreshFinanceDefaults } from "../dastpor/defaults.js";
 import { workspaceIcon } from "./workspace-icons.js";
 import { DeskController } from "../damedast/controller.js";
 import { Routines } from "../sarosamoon/routines.js";
@@ -48,6 +49,7 @@ const write = (key, value) => {
 
 // Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
 function importGuestLayout(app, records) {
+  if(app.definition.key==="dastpor")return instantiate(app.defaults);
   const keys = { stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar",
     summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
     assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
@@ -361,6 +363,12 @@ export class ProductPlatform {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
+      const financePreset=refreshFinanceDefaults(layout,app);
+      if(financePreset!==layout){
+        if(!read(localKey+":before-finance-defaults",null))write(localKey+":before-finance-defaults",layout);
+        layout=this.authenticated ? await this.request(`/${app.definition.key}/workspace`,"PUT",{revision:layout.revision,widgets:financePreset.widgets}) : financePreset;
+        if(scope!==this.scope)return;
+      }
       if(app.definition.key==="damedast"){
         try { layout=await this.migrateTranslators(layout,scope); } catch { /* Keep the source if a transfer cannot complete. */ }
         if(scope!==this.scope)return;

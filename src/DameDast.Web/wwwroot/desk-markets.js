@@ -2,12 +2,29 @@ import { instruments } from './market-catalog.js';
 export const defaultMarketSymbols = ['BTC','GOLD','SILVER','USD'];
 export const marketChoices = [...defaultMarketSymbols,...instruments.map(i=>i.symbol).filter(s=>!defaultMarketSymbols.includes(s))];
 export function selectedMarketSymbols(options = {}) {
-  return options?.symbols ? options.symbols.split(',') : [...defaultMarketSymbols];
+  return validMarketSymbols(options?.symbols,{allowEmpty:true}) ? (options.symbols ? options.symbols.split(',') : []) : [...defaultMarketSymbols];
 }
-export function validMarketSymbols(value) {
+export function validMarketSymbols(value,{allowEmpty=false}={}) {
   if (typeof value !== 'string') return false;
+  if(value==='')return allowEmpty;
   const symbols=value.split(',');
   return symbols.length>=1 && symbols.length<=8 && new Set(symbols).size===symbols.length && symbols.every(symbol=>instruments.some(i=>i.symbol===symbol));
+}
+export const marketGroups=Object.freeze([
+ {key:'fx',english:'Currencies',persian:'ارزهای رایج'},
+ {key:'crypto',english:'Crypto',persian:'رمزارزها'},
+ {key:'metals',english:'Gold and metals',persian:'طلا و فلزات'},
+ {key:'funds',english:'Funds',persian:'صندوق‌ها'},
+ {key:'stocks',english:'Stocks',persian:'سهام'},
+ {key:'other',english:'Other',persian:'سایر'}
+].map(Object.freeze));
+export function groupMarketSymbols(symbols,catalog=instruments) {
+ const groups=marketGroups.map(group=>({...group,items:[]}));
+ for(const symbol of new Set(symbols)){
+  const item=catalog.find(item=>item.symbol===symbol);if(!item)continue;
+  (groups.find(group=>group.key===item.category)||groups.at(-1)).items.push(item);
+ }
+ return groups.filter(group=>group.items.length);
 }
 export function deskMarketQuote(symbol, market, now) {
   const quote=market?.quotes?.find(q=>q.symbol===symbol);

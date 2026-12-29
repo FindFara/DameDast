@@ -1,24 +1,16 @@
 import { escapeHtml as esc } from "../../../finance.js";
-import { localizedNumber, t } from "../../../i18n.js";
-import { deskMarketQuote, marketMark, defaultMarketSymbols } from "../../../desk-markets.js";
-import { instruments } from "../../../market-catalog.js";
+import { localizedNumber } from "../../../i18n.js";
+import { deskMarketQuote, marketMark, defaultMarketSymbols, marketChoices, groupMarketSymbols } from "../../../desk-markets.js";
 import { bilingual } from "../../shared/text.js";
+import { workspaceIcon } from "../../shared/workspace-icons.js";
+import { widgetButton as btn } from "../../shared/widget-button.js";
 
-import { widgetButton as btn, widgetControls } from "../../shared/widget-button.js";
-
-export default function pricesMarkup(c) {
-  const selected=c.marketSymbols || defaultMarketSymbols;
-  const controls=widgetControls([btn(t("Edit"),"edit-prices","more"),btn(bilingual("Choose prices","انتخاب ارزها"),"choose-prices","plus")]);
-  return `${controls}<div class="desk-links-heading desk-prices-tools"><strong>${esc(c.widgetConfiguration?.title || bilingual("Markets","ویجت ارز"))}</strong></div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol=>{
-    const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
-    const quote=deskMarketQuote(symbol,c.marketData,c.now),label=item.nameFa;
-    const unit=quote?.unit || (item.unit.startsWith("USD") ? "USD" : "toman");
-    const detail=label+" · "+(unit==="USD" ? "دلار" : "تومان");
-    return `<li data-market-symbol="${esc(symbol)}"><div class="desk-market-identity"><span class="desk-market-mark">${marketMark(symbol)}</span>
-      <span class="desk-market-name"><b dir="ltr" lang="en" title="${esc(item.name)}">${esc(symbol)}</b><small dir="rtl" lang="fa" title="${esc(detail)}">${esc(detail)}</small></span></div>
-      <div class="desk-price-value"><strong dir="ltr">${quote ? localizedNumber(quote.price) : "—"}</strong>
-      ${quote?.change!=null ? `<small data-trend="${quote.change<0 ? "down" : "up"}" dir="ltr">${localizedNumber(Math.abs(quote.change),2)}% ${quote.change<0 ? "↓" : "↑"}</small>` : ""}
-      ${quote?.delayed ? `<small class="desk-market-delayed">${bilingual("Delayed","با تأخیر")}</small>` : ""}</div>
-      ${c.priceEditing ? `<button type="button" class="desk-price-remove" data-desk-action="remove-price" data-symbol="${esc(symbol)}" aria-label="${t("Delete")} · ${esc(label)}">×</button>` : ""}</li>`;
-  }).join("")}</ul>${!c.marketData ? `<p class="desk-status">${bilingual("Prices unavailable","قیمت‌ها در دسترس نیستند")}</p>` : ""}`;
+export default function pricesMarkup(c={}) {
+ const selected=c.marketSymbols || defaultMarketSymbols;
+ const row=item=>{
+  const {symbol}=item,quote=deskMarketQuote(symbol,c.marketData,c.now),unit=quote?.unit || (item.unit.startsWith('USD')?'USD':'toman');
+  const detail=item.nameFa+' · '+(unit==='USD'?'دلار':'تومان');
+  return `<li data-market-symbol="${esc(symbol)}"><span class="desk-market-mark">${marketMark(symbol)}</span><span class="desk-market-name"><b dir="ltr" lang="en" title="${esc(item.name)}">${esc(symbol)}</b><small dir="rtl" lang="fa" title="${esc(detail)}">${esc(detail)}</small></span><div class="desk-price-value"><strong dir="ltr">${quote?localizedNumber(quote.price):'—'}</strong>${quote?.change!=null?`<small data-trend="${quote.change<0?'down':'up'}" dir="ltr">${localizedNumber(Math.abs(quote.change),2)}% ${quote.change<0?'↓':'↑'}</small>`:''}${quote?.delayed?`<small class="desk-market-delayed">${bilingual('Delayed','با تأخیر')}</small>`:''}</div></li>`;
+ };
+ return `<section class="desk-prices-widget" data-price-widget data-desk-id="${esc(c.widgetId||'')}"><header class="prices-heading"><strong>${esc(c.widgetConfiguration?.title || bilingual('Markets','ویجت ارز'))}</strong><div class="prices-heading-actions"><details class="prices-menu"><summary class="desk-icon-control" aria-label="${bilingual('Manage currencies','مدیریت ارزها')}" title="${bilingual('Manage currencies','مدیریت ارزها')}">${workspaceIcon('more')}</summary><form class="prices-dropdown" data-price-form><label class="prices-search">${workspaceIcon('search')}<input type="search" data-price-search autocomplete="off" placeholder="${bilingual('Name or symbol','نام یا نماد ارز')}" aria-label="${bilingual('Search currencies','جست‌وجوی ارزها')}"></label><div class="prices-selection-count" data-price-count role="status"></div><div class="prices-choices">${groupMarketSymbols(marketChoices).map(group=>`<fieldset data-price-option-group><legend>${bilingual(group.english,group.persian)}</legend>${group.items.map(item=>`<label class="prices-choice" data-price-search-text="${esc(item.symbol+' '+item.name+' '+item.nameFa)}"><input type="checkbox" name="symbols" value="${esc(item.symbol)}" ${selected.includes(item.symbol)?'checked':''}>${marketMark(item.symbol)}<span>${esc(item.nameFa)}<small dir="ltr">${esc(item.symbol)}</small></span></label>`).join('')}</fieldset>`).join('')}</div><p data-price-no-results hidden>${bilingual('No matches','موردی پیدا نشد')}</p><footer><button type="button" data-price-clear>${bilingual('Clear selection','پاک کردن انتخاب‌ها')}</button><button type="submit">${bilingual('Save','ذخیره')}</button></footer><span class="prices-menu-error" data-price-error role="alert"></span></form></details>${btn(bilingual('Add currency','افزودن ارز'),'open-price-menu','plus').replace('data-desk-action="open-price-menu"','data-price-open aria-expanded="false"')}</div></header><div class="prices-groups">${groupMarketSymbols(selected).map(group=>`<section class="prices-group"><h4>${bilingual(group.english,group.persian)}</h4><ul class="desk-prices">${group.items.map(row).join('')}</ul></section>`).join('') || `<div class="prices-empty">${workspaceIcon('market')}<strong>${bilingual('No currencies selected','هنوز ارزی انتخاب نکردی')}</strong><span>${bilingual('Choose currencies from the menu above.','از منوی بالا ارزهای دلخواهت را انتخاب کن.')}</span></div>`}</div></section>`;
 }

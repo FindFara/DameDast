@@ -1,11 +1,11 @@
+import { PriceControls } from "./price-controls.js";
 import { ProgrammingTools } from "./programming.js";
 import { DeskNetwork } from "./network.js";
 import { DeskWeather, defaultWeatherCity, normalizeWeatherCity } from "./weather.js";
 import { toolMark } from "./components/tools.js";
 import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
-import { marketChoices, defaultMarketSymbols, validMarketSymbols, marketMark } from "../../desk-markets.js";
-import { instruments } from "../../market-catalog.js";
+import { selectedMarketSymbols } from "../../desk-markets.js";
 import { bilingual } from "../shared/text.js";
 import { openBookmarkDialog, bookmarkUrl } from "./bookmarks.js";
 import { translatorMarkup, shortcutGroups } from "./widgets.js";
@@ -13,7 +13,7 @@ import { translatorMarkup, shortcutGroups } from "./widgets.js";
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 export class DeskController {
-  constructor(platform) { this.platform = platform; this.weather=new DeskWeather(); this.network=new DeskNetwork(); this.programming=new ProgrammingTools(); }
+  constructor(platform) { this.platform = platform; this.weather=new DeskWeather(); this.network=new DeskNetwork(); this.programming=new ProgrammingTools(); this.prices=new PriceControls({scope:()=>this.scope,save:(id,symbols)=>this.patch(id,{symbols,priceEditing:false}),render:()=>this.platform.callbacks.render()}); }
   get scope() { return this.platform.scope; }
   key(id) { return `damedast:glass:${this.scope}:${id}`; }
   state(id) { const result = read(this.key(id), {}); return result && typeof result === "object" && !Array.isArray(result) ? result : {}; }
@@ -21,17 +21,18 @@ export class DeskController {
   context(c, item) {
     const state = this.state(item.id);
     const order = read(this.key("bookmark-order"), []);
-    const symbols = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
+    const symbols = selectedMarketSymbols(state);
     return { ...c, widgetId: item.id, widgetSize: {width:item.width,height:item.height}, widgetConfiguration: item.configuration, draft: state.translator || {}, panel: state.panel || {}, marketSymbols: symbols,
       weatherCity:normalizeWeatherCity(state.weatherCity) || defaultWeatherCity,
       toolIds:Array.isArray(state.toolIds) ? state.toolIds.filter(id=>shortcutGroups.tools.some(item=>item.id===id)) : null,
-      priceEditing: !!state.priceEditing, bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
+      bookmarkOrder: Array.isArray(order) ? order : [], shortcutDestinations: this.state("shortcuts") };
   }
   attach(root, c) {
     this.current = c;
     this.weather.refresh(root);
     this.network.attach(root);
     this.programming.attach(root,this.scope);
+    this.prices.attach(root);
     root.querySelectorAll("[data-platform-web-search]").forEach(form => form.onsubmit = event => {
       event.preventDefault();
       const query = form.elements.query.value.trim();
@@ -144,66 +145,6 @@ export class DeskController {
       input.oninput = convert; convert();
       dialog.querySelector("form[data-date-converter]").onsubmit = event => event.preventDefault();
     }
-    if (action === "edit-prices") { this.patch(id, { priceEditing: !state.priceEditing }); callbacks.render(); }
-    if (action === "remove-price") {
-      const current = validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-      const next = current.filter(symbol => symbol !== button.dataset.symbol).join(",");
-      if (validMarketSymbols(next)) { this.patch(id, { symbols: next }); callbacks.render(); }
-      else callbacks.error(new Error(bilingual("Keep at least one price.", "حداقل یک قیمت نگه دار.")));
-    }
-
- if (action === "choose-prices") {
-  const owner=this.scope;
-  const selected=validMarketSymbols(state.symbols) ? state.symbols.split(",") : defaultMarketSymbols;
-  const dialog=this.platform.grid.dialog(bilingual("Choose currencies","انتخاب ارزها"),`<form class="desk-price-chooser currency-picker-body">
-   <label class="currency-picker-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" data-currency-search autocomplete="off" placeholder="${bilingual("Search name or symbol","جست‌وجوی نام یا نماد ارز")}" aria-label="${bilingual("Search currencies","جست‌وجوی ارزها")}"></label>
-   <div class="currency-picker-summary"><span data-currency-count role="status"></span><small>${bilingual("Choose up to 8","حداکثر ۸ مورد انتخاب کن")}</small></div>
-   <div class="currency-picker-options">${marketChoices.map(symbol=>{
-    const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
-    return `<label class="currency-picker-tile" data-currency-text="${esc(symbol+" "+item.name+" "+item.nameFa)}">
-     <input type="checkbox" name="symbols" value="${esc(symbol)}" ${selected.includes(symbol) ? "checked" : ""}>
-     <span class="currency-picker-mark">${marketMark(symbol)}</span><strong dir="ltr" lang="en">${esc(symbol)}</strong><small>${esc(item.nameFa)}</small>
-    </label>`;
-   }).join("")}</div>
-   <p class="currency-picker-empty" hidden>${bilingual("No matching currencies","ارزی با این نام پیدا نشد.")}</p>
-   <footer class="currency-picker-footer"><p class="bookmark-error" role="alert"></p><button type="submit" class="platform-button platform-action">${t("Save")}</button></footer>
-  </form>`);
-  dialog.classList.add("widget-manager-dialog","currency-picker-dialog");
-  dialog.addEventListener("close",()=>dialog.classList.remove("widget-manager-dialog","currency-picker-dialog"),{once:true});
-  const form=dialog.querySelector("form.desk-price-chooser"),search=form.querySelector("[data-currency-search]");
-  const options=form.querySelector(".currency-picker-options");
-  const fitTiles=()=>{
-   const tile=[...options.children].find(node=>!node.hidden);
-   if(tile)options.style.gridAutoRows=tile.getBoundingClientRect().width+"px";
-  };
-  const observer=new ResizeObserver(fitTiles);observer.observe(options);
-  dialog.addEventListener("close",()=>observer.disconnect(),{once:true});
-  const normalize=value=>value.toLocaleLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ").replace(/\s+/g," ").trim();
-  const update=()=>{
-   const inputs=[...form.querySelectorAll('input[name="symbols"]')],count=inputs.filter(input=>input.checked).length;
-   form.querySelector("[data-currency-count]").textContent=localizedNumber(count)+" / "+localizedNumber(8)+" "+bilingual("selected","انتخاب‌شده");
-   inputs.forEach(input=>input.disabled=!input.checked && count>=8);
-   const words=normalize(search.value).split(" ").filter(Boolean);
-   let shown=0;
-   for(const tile of form.querySelectorAll("[data-currency-text]")){
-    tile.hidden=!words.every(word=>normalize(tile.dataset.currencyText).includes(word));
-    if(!tile.hidden)shown++;
-   }
-   form.querySelector(".currency-picker-empty").hidden=shown>0;
-   fitTiles();
-  };
-  search.oninput=update;form.onchange=update;
-  search.onkeydown=event=>{if(event.key==="Enter")event.preventDefault();};
-  form.onsubmit=event=>{
-   event.preventDefault();
-   if(this.scope!==owner){dialog.close();return;}
-   const symbols=[...form.querySelectorAll('input[name="symbols"]:checked')].map(input=>input.value).join(",");
-   if(!validMarketSymbols(symbols)){form.querySelector('[role="alert"]').textContent=bilingual("Choose 1 to 8 currencies.","بین ۱ تا ۸ ارز انتخاب کن.");return;}
-   this.patch(id,{symbols});dialog.close();callbacks.render();
-  };
-  update();search.focus();
- }
-
     if(action==="choose-tools"){
       const owner=this.scope,items=shortcutGroups.tools,
         selected=Array.isArray(state.toolIds) ? state.toolIds : items.map(item=>item.id);

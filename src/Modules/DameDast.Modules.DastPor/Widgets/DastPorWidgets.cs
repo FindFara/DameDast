@@ -4,7 +4,14 @@ namespace DameDast.Modules.DastPor;
 
 public sealed class DastPorWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
-    public override IReadOnlyList<string> DefaultWidgets => Defaults("net-worth", "accounts", "investments", "monthly-income", "monthly-expenses", "cash-flow", "installments", "budget", "recent-transactions");
+    public override IReadOnlyList<string> DefaultWidgets => Defaults("year-income", "year-expenses", "year-balance", "category-expenses");
+
+    public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
+        new Dictionary<string, (int X, int Y)>
+        {
+            ["dastpor.year-income"] = (0, 0), ["dastpor.year-expenses"] = (6, 0),
+            ["dastpor.year-balance"] = (0, 4), ["dastpor.category-expenses"] = (6, 4)
+        };
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     new WidgetDefinition[]
@@ -27,3 +34,4 @@ public sealed class DastPorWidgets() : ProductWidgets(ModuleRegistration.Key)
         ? definition with { ConfigurationSchema = new Dictionary<string,string> { ["title"]="string", ["chartType"]="enum:bar,line,area,horizontal,pie" } }
         : definition).ToArray();
 }
+

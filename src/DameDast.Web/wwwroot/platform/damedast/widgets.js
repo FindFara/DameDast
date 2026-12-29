@@ -1,3 +1,4 @@
+import googleSearch from "./components/google-search.js";
 import randomNumber from "./components/random-number.js";
 import password from "./components/password.js";
 import uuid from "./components/uuid.js";
@@ -20,6 +21,7 @@ export { shiftDeskCalendar } from "./components/shared/month-calendar.js";
 export { shortcutGroups, toolGridShape, serviceGroupMarkup } from "./components/tools.js";
 export { translatorMarkup };
 const components = Object.freeze({
+ "google-search":googleSearch,
  "random-number":randomNumber, password, uuid, "jwt-decoder":jwtDecoder, network, bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
  calendar:calendarPersian, "gregorian-calendar":calendarGregorian, tools, prices,
  translator:c=>translatorMarkup(c.draft),

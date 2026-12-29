@@ -5,7 +5,7 @@ namespace DameDast.Modules.Workspace;
 public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 {
     public override IReadOnlyList<string> DefaultWidgets =>
-        Defaults("prices", "digital-clock", "calendar", "tools");
+        Defaults("prices", "digital-clock", "calendar", "tools", "google-search");
 
     public override IReadOnlyList<string> RetiredWidgets =>
         Defaults("clock", "banking", "search", "games", "key-generator", "calculator", "json-formatter", "timestamp");
@@ -13,13 +13,15 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
     public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
         new Dictionary<string, (int X, int Y)>
         {
-            ["damedast.prices"] = (0, 0),
+            ["damedast.prices"] = (0, 0), ["damedast.google-search"] = (0, 8),
             ["damedast.digital-clock"] = (12, 0), ["damedast.quick-links"] = (3, 1),
             ["damedast.calendar"] = (12, 3), ["damedast.tools"] = (9, 3)
         };
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
+        Define("google-search", "Google search", "Search Google with Enter", "search", width: 4, height: 1) with
+            { MinimumSize = new(4, 1), MaximumSize = new(8, 1) },
         Define("random-number", "Random number", "Generate an integer in a range", "dev-random", width: 5, height: 1) with
             { MinimumSize = new(4, 1), MaximumSize = new(5, 1) },
         Define("password", "Password generator", "Generate a password with character options", "dev-password", width: 5, height: 2) with

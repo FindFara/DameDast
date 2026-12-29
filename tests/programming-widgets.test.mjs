@@ -183,7 +183,7 @@ test('Generator sizes stay compact and retired tools disappear from saved layout
 test('Components opt into shared action glyphs and expose only their own actions', {skip:!vm.SourceTextModule},async()=>{
  const stubs={
   'finance.js':{escapeHtml},'i18n.js':{t:x=>x,localizedNumber:String},'platform/shared/text.js':{bilingual},
-  'desk-markets.js':{deskMarketQuote:()=>null,marketMark:()=>'',defaultMarketSymbols:[]},'market-catalog.js':{instruments:[]},
+  'desk-markets.js':{deskMarketQuote:()=>null,marketMark:()=>'',defaultMarketSymbols:[],marketChoices:[],groupMarketSymbols:()=>[]},'market-catalog.js':{instruments:[]},
   'google-services.js':{googleServices:[],googleServiceIcon:()=>''},'platform/damedast/bookmarks.js':{bookmarkUrl:()=>null}
  };
  const shared=await linkedModule('platform/shared/widget-button.js',stubs);
@@ -193,9 +193,8 @@ test('Components opt into shared action glyphs and expose only their own actions
  assert.match(widgetButton('<script>','add','plus'),/&lt;script&gt;/);
  const prices=await linkedModule('platform/damedast/components/prices.js',stubs);
  const priceMarkup=prices.namespace.default({marketSymbols:[],marketData:{}});
- assert.equal((priceMarkup.match(/class="widget-chrome"/g)||[]).length,1);
- assert.equal((priceMarkup.match(/data-desk-action=/g)||[]).length,2);
- assert.match(priceMarkup,/data-desk-action="choose-prices"/);assert.match(priceMarkup,/data-desk-action="edit-prices"/);
+ assert.match(priceMarkup,/class="prices-heading"/);assert.match(priceMarkup,/class="prices-menu"/);assert.match(priceMarkup,/data-price-open/);
+ assert.doesNotMatch(priceMarkup,/data-desk-action=|class="widget-chrome"/);
  assert.match(priceMarkup,/fi-rr-menu-dots/);assert.match(priceMarkup,/fi-rr-plus/);
  const tools=await linkedModule('platform/damedast/components/tools.js',stubs);
  const toolMarkup=tools.namespace.default({toolIds:[],widgetSize:{width:3,height:3}});
