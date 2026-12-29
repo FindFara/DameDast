@@ -149,3 +149,5 @@ html body[data-module-navigation][data-workspace-editing="true"] main { padding:
 .fi-rr-user::before { content:"\f3a9"; }
 .fi-rr-wallet::before { content:"\f45f"; }
 .fi-rr-wifi::before { content:"\f4ac"; }
+
+.fi-rr-plus-small::before { content:"\ee82"; }

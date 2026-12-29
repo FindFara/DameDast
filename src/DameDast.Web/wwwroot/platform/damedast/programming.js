@@ -15,7 +15,7 @@ export class ProgrammingTools {
    for(const [key,property] of fields){const field=node.querySelector(`[data-dev-${key}]`);if(field)field[property]=state[key];}
    this.paint(node,state);
    node.oninput=node.onchange=()=>{this.read(node,state);state.output='';state.message='';state.error=false;state.copied=false;this.paint(node,state);};
-   node.onclick=event=>{const button=event.target.closest('[data-dev-action]');if(!button || !node.contains(button))return;event.preventDefault();this.run(button.dataset.devAction,node,state);};
+   node.onclick=event=>{const button=event.target.closest('[data-dev-action]');if(!button || !node.contains(button))return;event.preventDefault();event.stopPropagation();if(button.disabled || (button.dataset.devAction==='copy' && !state.output))return;this.run(button.dataset.devAction,node,state);};
    node.onkeydown=event=>{if((event.ctrlKey || event.metaKey) && event.key==='Enter' && !event.isComposing){event.preventDefault();this.run(defaultActions[node.dataset.programmingWidget],node,state);}};
   }
  }
@@ -29,6 +29,7 @@ export class ProgrammingTools {
   copy.setAttribute?.('aria-label',copy.title);
  }
  async run(action,root,state) {
+  if(action==='copy' && !state.output)return;
   this.read(root,state);state.message='';state.error=false;state.copied=false;
   if(action==='copy') {
    const output=state.output,scope=this.scope,id=root.dataset.devId;

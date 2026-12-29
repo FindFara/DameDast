@@ -57,4 +57,11 @@ html body[data-product][data-platform-page="workspace"] .desk-generator-tool .de
 html body[data-product][data-platform-page="workspace"] .desk-generator-tool[data-programming-widget="random-number"] input,
 html body[data-product][data-platform-page="workspace"] .desk-generator-tool [data-dev-length] {text-align:center;font-weight:650;}
 
-html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-output-field button[data-copied="true"] {color:var(--positive);}
+/* Flaticon UIcons 3.0.0, single solid Copy glyph for successful clipboard feedback. */
+@font-face {font-family:"uicons-copy-solid";src:url("/fonts/uicons-copy-solid.woff") format("woff");font-display:block;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-copy .fi-sr-copy {display:none;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-copy .fi-sr-copy::before {font-family:"uicons-copy-solid";content:"\e53c";font-weight:normal;font-style:normal;line-height:1;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-copy[data-copied="true"] .fi-rr-copy {display:none;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-copy[data-copied="true"] .fi-sr-copy {display:block;color:var(--positive);}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-copy:disabled {cursor:default;}
+

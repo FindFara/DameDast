@@ -88,7 +88,7 @@ test('Compact generators share one output/copy row and no visible headings or su
   if(name==='jwt-decoder'){assert.match(markup,/امضا بررسی نمی‌شود/);assert.match(markup,/<h3>/);continue;}
   assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea|<h[1-6]\b/);assert.match(markup,/class="uuid-controls"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);
   assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(new RegExp(`data-dev-action="${name}"`,'g'))||[]).length,1);
-  assert.match(markup,/fi-rr-copy/);assert.match(markup,/data-dev-status class="uuid-status"/);
+  assert.match(markup,/fi-rr-copy/);assert.match(markup,/fi-sr-copy/);assert.match(markup,/data-dev-status class="uuid-status"/);
   if(name==='random-number'){assert.match(markup,/data-dev-minimum/);assert.match(markup,/data-dev-maximum/);}
   if(name==='password')for(const field of ['length','numbers','uppercase','symbols'])assert.match(markup,new RegExp(`data-dev-${field}`));
  }
@@ -189,7 +189,7 @@ test('Components opt into shared action glyphs and expose only their own actions
  const shared=await linkedModule('platform/shared/widget-button.js',stubs);
  const {widgetButton,widgetControls}=shared.namespace;
  assert.equal(widgetControls(),'');assert.equal(widgetControls([]),'');
- assert.match(widgetButton('Add','add','＋'),/fi-rr-plus/);assert.match(widgetButton('More','more','⋯'),/fi-rr-menu-dots/);
+ assert.match(widgetButton('Add','add','＋'),/fi-rr-plus-small/);assert.match(widgetButton('More','more','⋯'),/fi-rr-menu-dots/);
  assert.match(widgetButton('<script>','add','plus'),/&lt;script&gt;/);
  const prices=await linkedModule('platform/damedast/components/prices.js',stubs);
  const priceMarkup=prices.namespace.default({marketSymbols:[],marketData:{}});
@@ -218,5 +218,18 @@ test('UUID, random and password copy indicators reset for new output and ignore 
   const pending=controller.run('copy',root,state);controller.attach({querySelectorAll:()=>[root]},'account-b');finishCopy();await pending;
   assert.equal(fields['[data-dev-action="copy"]'].dataset.copied,'false');assert.equal(fields['[data-dev-output]'].value,'');
   navigator.clipboard.writeText=async()=>{};
+ }
+});
+
+test('Empty copy is a complete no-op for UUID, random numbers and passwords', {skip:!vm.SourceTextModule},async()=>{
+ let copies=0;
+ const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':tools},vm.createContext({navigator:{clipboard:{writeText:async()=>{copies++;}}},crypto:webcrypto}));
+ for(const type of ['uuid','random-number','password']){
+  const fields={'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true,dataset:{devAction:'copy'}}};
+  const root={dataset:{devId:type,programmingWidget:type},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};
+  const controller=new entry.namespace.ProgrammingTools();controller.attach({querySelectorAll:()=>[root]},'account-a');const state=controller.states.get(type),before=JSON.stringify(state);
+  await controller.run('copy',root,state);assert.equal(JSON.stringify(state),before);assert.equal(copies,0);
+  let stopped=0;root.onclick({target:{closest:()=>fields['[data-dev-action="copy"]']},preventDefault(){},stopPropagation(){stopped++;}});
+  assert.equal(stopped,1);assert.equal(copies,0);assert.equal(fields['[data-dev-action="copy"]'].disabled,true);assert.equal(fields['[data-dev-action="copy"]'].dataset.copied,'false');assert.equal(fields['[data-dev-status]'].textContent,'');
  }
 });
