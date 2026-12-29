@@ -321,3 +321,8 @@ html[dir="rtl"] select {
 /* Keep the rounded menu edge clear while retaining touch, wheel and keyboard scrolling. */
 #app-sidebar { scrollbar-width:none; overscroll-behavior-y:contain; }
 #app-sidebar::-webkit-scrollbar { display:none; width:0; height:0; }
+
+/* The legacy shell stays hidden until the first product route has been resolved. */
+html body:not([data-platform-page]) :is(.mobile-page-header,#app-sidebar,#app-nav-backdrop,#global-create,#mobile-navigation) {
+  display:none !important;
+}
