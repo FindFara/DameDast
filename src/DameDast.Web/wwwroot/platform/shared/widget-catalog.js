@@ -7,7 +7,7 @@ export const widgetCategories=Object.freeze([
 ].map(Object.freeze));
 const timeWidgets=new Set(['damedast.clock','damedast.analog-clock','damedast.digital-clock','damedast.tall-clock','damedast.flip-clock','damedast.dot-clock','damedast.calendar','damedast.gregorian-calendar','damedast.day-calendar','damedast.gregorian-day-calendar','damedast.stopwatch','damedast.timer','sarosamoon.reminders','sarzaboon.study-calendar']);
 const techWidgets=new Set(['damedast.network','damedast.tools']);
-const programmingWidgets=new Set(['damedast.json-formatter','damedast.timestamp','damedast.uuid','damedast.jwt-decoder']);
+const programmingWidgets=new Set(['damedast.random-number','damedast.password','damedast.uuid','damedast.jwt-decoder']);
 export function widgetLibraryGroup(key) {
  if(programmingWidgets.has(key))return 'programming';
  if(timeWidgets.has(key))return 'time';

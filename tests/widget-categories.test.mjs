@@ -6,14 +6,14 @@ test('widget categories follow the requested order and classify existing widget 
  assert.deepEqual(widgetCategories.map(category=>category.persian),['همه','زمان و تاریخ','ابزار و تک','اطلاعات و رسانه','برنامه‌نویسی']);
  for(const key of ['damedast.digital-clock','damedast.calendar','damedast.day-calendar','damedast.stopwatch','damedast.timer'])assert.equal(widgetLibraryGroup(key),'time');
  for(const key of ['damedast.network','damedast.tools'])assert.equal(widgetLibraryGroup(key),'tech');
- for(const key of ['damedast.json-formatter','damedast.timestamp','damedast.uuid','damedast.jwt-decoder'])assert.equal(widgetLibraryGroup(key),'programming');
+ for(const key of ['damedast.random-number','damedast.password','damedast.uuid','damedast.jwt-decoder'])assert.equal(widgetLibraryGroup(key),'programming');
  for(const key of ['damedast.bookmark','damedast.prices','dastpor.accounts'])assert.equal(widgetLibraryGroup(key),'information');
  for(const key of ['sarosamoon.tasks','sarosamoon.habits','sarzaboon.flashcards'])assert.equal(widgetLibraryGroup(key),'lifestyle');
  assert.equal(widgetLibraryGroup('future.widget'),'information');
 });
 
 test('category counters count available unique definitions and every widget belongs to exactly one category',()=>{
- const definitions=['damedast.digital-clock','damedast.calendar','damedast.network','damedast.json-formatter','damedast.bookmark','damedast.prices','sarosamoon.tasks','sarzaboon.flashcards','damedast.prices'].map(key=>({key}));
+ const definitions=['damedast.digital-clock','damedast.calendar','damedast.network','damedast.random-number','damedast.bookmark','damedast.prices','sarosamoon.tasks','sarzaboon.flashcards','damedast.prices'].map(key=>({key}));
  assert.deepEqual(countWidgetCategories(definitions),{all:8,time:2,tech:1,information:2,lifestyle:2,programming:1});
  assert.deepEqual(countWidgetCategories([]),{all:0,time:0,tech:0,information:0,lifestyle:0,programming:0});
  const counts=countWidgetCategories([{key:'damedast.network'}]);assert.equal(counts.time,0);assert.equal(counts.lifestyle,0);
@@ -21,10 +21,10 @@ test('category counters count available unique definitions and every widget belo
 });
 
 test('All searches the whole current catalog and category search stays scoped',()=>{
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','all',' json '),true);
+ assert.equal(matchesWidgetLibrary('damedast.random-number','عدد تصادفی','all',' تصادفی '),true);
  assert.equal(matchesWidgetLibrary('damedast.network','شبکه','all','شبک'),true);
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','programming','JSON'),true);
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','time','JSON'),false);
+ assert.equal(matchesWidgetLibrary('damedast.random-number','عدد تصادفی','programming','تصادفی'),true);
+ assert.equal(matchesWidgetLibrary('damedast.random-number','عدد تصادفی','time','تصادفی'),false);
  assert.equal(matchesWidgetLibrary('damedast.network','شبکه','tech','timestamp'),false);
 });
 

@@ -5,7 +5,7 @@ export const maximumWidgets=maximumColumns*maxRows;
 export let columns=minimumColumns;
 
 // Keep cached catalogs and stored guest layouts consistent with retired server widgets.
-const retiredWidgets=new Set(["damedast.banking","damedast.search","damedast.games","damedast.key-generator","damedast.calculator"]);
+const retiredWidgets=new Set(["damedast.banking","damedast.search","damedast.games","damedast.key-generator","damedast.calculator","damedast.json-formatter","damedast.timestamp"]);
 export const isRetiredWidget=key=>retiredWidgets.has(key);
 export function activeCatalog(catalog) {
   return catalog.map(app=>({...app,widgets:app.widgets.filter(widget=>!isRetiredWidget(widget.key)),
@@ -89,7 +89,8 @@ export function suggestedSizes(definition) {
   const {key,defaultSize:d,minimumSize:min,maximumSize:max}=definition;
   const presets=key==="damedast.bookmark" ? [[1,1]] :
     key==="damedast.network" ? [[4,2]] :
-    key==="damedast.uuid" ? [[4,1],[5,1]] :
+    ["damedast.uuid","damedast.random-number"].includes(key) ? [[4,1],[5,1]] :
+    key==="damedast.password" ? [[4,2],[5,2]] :
     key==="damedast.prices" ? [[3,2],[3,4],[3,6]] :
     key==="damedast.tools" ? [[3,3],[3,6],[2,4],[2,6]] :
     ["damedast.stopwatch","damedast.timer"].includes(key) ? [[2,2]] :

@@ -5,8 +5,8 @@ export const productName = definition => bilingual(definition.displayName, defin
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
-  "JSON formatter":"مرتب‌ساز JSON", "Format and minify JSON":"مرتب‌سازی و فشرده‌سازی JSON",
-  "Timestamp converter":"تبدیل Timestamp", "Convert Unix timestamps and dates":"تبدیل تاریخ و Unix timestamp",
+  "Random number":"عدد تصادفی", "Generate an integer in a range":"ساخت عدد صحیح در بازهٔ دلخواه",
+  "Password generator":"سازندهٔ رمز عبور", "Generate a password with character options":"ساخت رمز با طول و نویسه‌های دلخواه",
   "UUID generator":"سازندهٔ UUID", "Generate random UUID v4 identifiers":"ساخت شناسه‌های تصادفی UUID v4",
   "JWT decoder":"خواندن محتوای JWT", "Read JWT header and payload":"نمایش Header و Payload بدون بررسی امضا",
   "Network": "شبکه", "Network connection": "وضعیت اتصال شبکه",

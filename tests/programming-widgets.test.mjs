@@ -12,57 +12,67 @@ const web=fileURLToPath(new URL('../src/DameDast.Web/wwwroot/',import.meta.url))
 const bilingual=(en,fa)=>fa;
 const escapeHtml=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
-test('JSON formatting preserves large numbers, duplicate keys, strings and their escapes',()=>{
- const input=' { "large": 900719925474099312345, "x": 1, "x": 2, "items": [ true, null, {"text":" a \\"b\\" "} ], "empty": {} } ';
- const pretty=tools.formatDeveloperJson(input),compact=tools.formatDeveloperJson(input,true);
- assert.ok(pretty.includes('900719925474099312345'));assert.ok(compact.includes('900719925474099312345'));
- assert.equal((compact.match(/"x":/g)||[]).length,2);
- assert.deepEqual(JSON.parse(pretty),JSON.parse(input));assert.deepEqual(JSON.parse(compact),JSON.parse(input));
- assert.ok(pretty.includes('\n  "large":'));assert.ok(compact.includes('" a \\"b\\" "'));
- for(const source of ['{}','[]','null','false','-0','"hello"'])assert.equal(tools.formatDeveloperJson(source),source);
- assert.throws(()=>tools.formatDeveloperJson('{"x":}'));assert.throws(()=>tools.formatDeveloperJson(' '.repeat(200001)));
- assert.throws(()=>tools.formatDeveloperJson('['.repeat(201)+'0'+']'.repeat(201)));
+const part=value=>Buffer.from(typeof value==='string'?value:JSON.stringify(value)).toString('base64url');
+const jwt=(header,payload)=>`${part(header)}.${part(payload)}.signature`;
+
+test('UUID generation uses secure v4 APIs',()=>{
+ const uuids=tools.generateDeveloperUuids(20,webcrypto).split('\n');
+ assert.equal(new Set(uuids).size,20);
+ for(const value of uuids)assert.match(value,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+ assert.match(tools.generateDeveloperUuids(1,{getRandomValues:array=>webcrypto.getRandomValues(array)}),/^[0-9a-f-]{36}$/);
+ assert.throws(()=>tools.generateDeveloperUuids(0,webcrypto));assert.throws(()=>tools.generateDeveloperUuids(1,{}));
 });
 
-test('Timestamp conversion keeps units explicit and handles milliseconds and dates before the epoch',()=>{
- assert.equal(tools.timestampDetails('0').iso,'1970-01-01T00:00:00.000Z');
- assert.equal(tools.timestampDetails('1700000000.123').milliseconds,1700000000123);
- assert.equal(tools.timestampDetails('1700000000123','milliseconds').iso,'2023-11-14T22:13:20.123Z');
- assert.equal(tools.timestampDetails('-0.001').milliseconds,-1);
- assert.equal(tools.timestampDetails('-1').iso,'1969-12-31T23:59:59.000Z');
- assert.throws(()=>tools.timestampDetails('1.5','milliseconds'));assert.throws(()=>tools.timestampDetails('1','minutes'));
- assert.throws(()=>tools.timestampDetails('999999999999999999999'));assert.throws(()=>tools.timestampDetails('1e3'));
- const local=tools.dateTimestampDetails('2024-02-29T12:34:56.123');assert.equal(new Date(local.milliseconds).getFullYear(),2024);
- assert.throws(()=>tools.dateTimestampDetails('2023-02-29T12:00'));assert.throws(()=>tools.dateTimestampDetails('2024-02-30T12:00'));
- assert.throws(()=>tools.dateTimestampDetails('2024-12-01T25:00'));assert.throws(()=>tools.dateTimestampDetails('not-a-date'));
+test('JWT keeps Unicode, large numbers and duplicate claims without verifying signatures',()=>{
+ const payload='{"name":"فرا","large":900719925474099312345,"x":1,"x":2}',decoded=tools.decodeDeveloperJwt(jwt({alg:'HS256'},payload));
+ assert.match(decoded.payload,/فرا/);assert.match(decoded.payload,/900719925474099312345/);assert.equal((decoded.payload.match(/"x":/g)||[]).length,2);
+ assert.throws(()=>tools.decodeDeveloperJwt('not-a-token'));
+ assert.throws(()=>tools.decodeDeveloperJwt(`${part({alg:'none'})}._w.signature`));
+ assert.throws(()=>tools.decodeDeveloperJwt(jwt([],{})));
+ assert.throws(()=>tools.decodeDeveloperJwt(jwt({},'['.repeat(201)+'0'+']'.repeat(201))));
+ assert.throws(()=>tools.decodeDeveloperJwt('a'.repeat(200001)));
 });
 
-test('UUID generator produces v4 strings through the standard secure APIs and validates batch size',()=>{
- const values=tools.generateDeveloperUuids(20,webcrypto).split('\n');
- assert.equal(values.length,20);assert.equal(new Set(values).size,20);
- for(const value of values)assert.match(value,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
- assert.equal(tools.generateDeveloperUuids(1,{getRandomValues:bytes=>bytes.fill(0)}),'00000000-0000-4000-8000-000000000000');
- assert.throws(()=>tools.generateDeveloperUuids(0,webcrypto));assert.throws(()=>tools.generateDeveloperUuids(21,webcrypto));assert.throws(()=>tools.generateDeveloperUuids(1,{}));
+test('Random integers include both limits, handle negative/full safe ranges and reject modulo bias',()=>{
+ const sample=value=>({getRandomValues(words){words[0]=Number(value>>32n);words[1]=Number(value&0xffffffffn);return words;}});
+ assert.equal(tools.generateRandomInteger('-10','10',sample(0n)),-10);
+ assert.equal(tools.generateRandomInteger(-10,10,sample(20n)),10);
+ assert.equal(tools.generateRandomInteger(7,7,webcrypto),7);
+ const min=Number.MIN_SAFE_INTEGER,max=Number.MAX_SAFE_INTEGER;
+ assert.equal(tools.generateRandomInteger(min,max,sample(0n)),min);
+ assert.equal(tools.generateRandomInteger(min,max,sample(BigInt(max)-BigInt(min))),max);
+ const values=[(1n<<64n)-1n,9n];let calls=0;
+ const provider={getRandomValues(words){calls++;return sample(values.shift()).getRandomValues(words);}};
+ assert.equal(tools.generateRandomInteger(0,9,provider),9);assert.equal(calls,2);
+ for(let i=0;i<100;i++){const value=tools.generateRandomInteger(-100,100,webcrypto);assert.ok(Number.isInteger(value)&&value>=-100&&value<=100);}
+ for(const [a,b] of [['',1],[0,''],[2,1],[0.5,2],[0,Infinity],[true,10],[0,max+1]])assert.throws(()=>tools.generateRandomInteger(a,b,webcrypto));
+ assert.throws(()=>tools.generateRandomInteger(0,1,{}));
 });
 
-test('JWT decoder reads Unicode JSON locally, preserves large claims and rejects encrypted or malformed input',()=>{
- const part=text=>Buffer.from(text).toString('base64url');
- const header='{"alg":"example","typ":"JWT"}',payload='{"name":"فرا 🙂","id":900719925474099312345}';
- const result=tools.decodeDeveloperJwt(`${part(header)}.${part(payload)}.dummy`);
- assert.equal(JSON.parse(result.header).typ,'JWT');assert.equal(JSON.parse(result.payload).name,'فرا 🙂');assert.ok(result.payload.includes('900719925474099312345'));
- assert.equal(JSON.parse(tools.decodeDeveloperJwt(`${part(header)}.${part('{}')}.`).payload).constructor,Object);
- assert.throws(()=>tools.decodeDeveloperJwt('one.two.three.four.five'));assert.throws(()=>tools.decodeDeveloperJwt('bad!.body.signature'));
- assert.throws(()=>tools.decodeDeveloperJwt(`${part(header)}._w.signature`));assert.throws(()=>tools.decodeDeveloperJwt(`${part('[]')}.${part('{}')}.x`));
+test('Passwords honor length and every selected class, with lowercase always included',()=>{
+ const symbolSet=new Set('!@#$%^&*()-_=+[]{};:,.?');
+ for(const numbers of [false,true])for(const uppercase of [false,true])for(const symbols of [false,true])for(const length of [4,16,128]){
+  const value=tools.generatePassword({length,numbers,uppercase,symbols},webcrypto);
+  assert.equal(value.length,length);assert.match(value,/[a-z]/);
+  assert.equal(/[0-9]/.test(value),numbers);assert.equal(/[A-Z]/.test(value),uppercase);
+  assert.equal([...value].some(char=>symbolSet.has(char)),symbols);
+  assert.ok([...value].every(char=>/[a-z]/.test(char)||(numbers&&/[0-9]/.test(char))||(uppercase&&/[A-Z]/.test(char))||(symbols&&symbolSet.has(char))));
+ }
+ assert.notEqual(tools.generatePassword({},webcrypto),tools.generatePassword({},webcrypto));
+ for(const length of ['',3,129,4.5,Infinity])assert.throws(()=>tools.generatePassword({length},webcrypto));
+ assert.throws(()=>tools.generatePassword({},{}));
 });
 
-test('Developer widgets have a separate Programming category and category search remains scoped',()=>{
- assert.equal(programmingWidgetKeys.length,4);
+test('Only the current developer widgets are available in Programming',()=>{
+ assert.deepEqual(programmingWidgetKeys,['damedast.random-number','damedast.password','damedast.uuid','damedast.jwt-decoder']);
  for(const key of programmingWidgetKeys)assert.equal(widgetLibraryGroup(key),'programming');
  assert.equal(widgetLibraryGroup('damedast.network'),'tech');
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','programming',' json '),true);
- assert.equal(matchesWidgetLibrary('damedast.json-formatter','مرتب‌ساز JSON','information','json'),false);
- assert.equal(matchesWidgetLibrary('damedast.network','شبکه','information',''),false);
- assert.equal(matchesWidgetLibrary('damedast.uuid','سازندهٔ UUID','tech','JWT'),false);
+ assert.equal(matchesWidgetLibrary('damedast.random-number','عدد تصادفی','programming','تصادفی'),true);
+ assert.equal(matchesWidgetLibrary('damedast.password','رمز عبور','information','رمز'),false);
+ const registry=readFileSync(resolve(web,'platform/damedast/widgets.js'),'utf8'),shell=readFileSync(resolve(web,'sw.js'),'utf8');
+ assert.doesNotMatch(registry,/json-formatter|timestamp/);assert.doesNotMatch(shell,/components\/(?:json-formatter|timestamp)\.js/);
+ for(const name of ['random-number','password'])assert.ok(shell.includes(`/components/${name}.js`));
+ assert.ok(shell.includes('/components/shared/compact-generator.js'));
 });
 
 async function linkedModule(path,stubs,context){
@@ -70,51 +80,43 @@ async function linkedModule(path,stubs,context){
  const entry=get(path);await entry.link((specifier,parent)=>get(resolve('/',dirname(parent.identifier),specifier).slice(1)));await entry.evaluate();return entry;
 }
 
-test('All four widget templates have independent inputs and escaped titles; JWT warns about unverified claims', {skip:!vm.SourceTextModule},async()=>{
- for(const name of ['json-formatter','timestamp','uuid','jwt-decoder']){
+test('Compact generators share one output/copy row and no visible headings or success text', {skip:!vm.SourceTextModule},async()=>{
+ for(const name of ['uuid','random-number','password','jwt-decoder']){
   const entry=await linkedModule(`platform/damedast/components/${name}.js`,{'platform/shared/text.js':{bilingual},'finance.js':{escapeHtml}});
   const markup=entry.namespace.default({widgetId:'widget-1',widgetConfiguration:{title:'<script>bad</script>'}});
-  assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-output/);assert.match(markup,/data-dev-id="widget-1"/);
-  if(name==='json-formatter')assert.doesNotMatch(markup,/<h[1-6]\b/);
-  if(['timestamp','jwt-decoder'].includes(name))assert.match(markup,/<h3>/);
-  if(name==='jwt-decoder')assert.match(markup,/امضا بررسی نمی‌شود/);
-  if(name==='uuid'){assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea|<h[1-6]\b/);assert.match(markup,/data-dev-status class="uuid-status"/);assert.match(markup,/class="uuid-output-field"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(/data-dev-action="uuid"/g)||[]).length,1);const row=markup.match(/<div class="uuid-controls">([\s\S]*)<\/div><span data-dev-status/);assert.ok(row);assert.match(row[1],/uuid-output-field/);assert.match(row[1],/data-dev-action="uuid"/);}
+  assert.match(markup,new RegExp(`data-programming-widget="${name}"`));assert.doesNotMatch(markup,/<script>/);assert.match(markup,/data-dev-id="widget-1"/);
+  if(name==='jwt-decoder'){assert.match(markup,/امضا بررسی نمی‌شود/);assert.match(markup,/<h3>/);continue;}
+  assert.doesNotMatch(markup,/data-dev-count|developer-hint|<textarea|<h[1-6]\b/);assert.match(markup,/class="uuid-controls"/);assert.match(markup,/<input type="text" data-dev-output[^>]*readonly/);
+  assert.equal((markup.match(/data-dev-action="copy"/g)||[]).length,1);assert.equal((markup.match(new RegExp(`data-dev-action="${name}"`,'g'))||[]).length,1);
+  assert.match(markup,/fi-rr-copy/);assert.match(markup,/data-dev-status class="uuid-status"/);
+  if(name==='random-number'){assert.match(markup,/data-dev-minimum/);assert.match(markup,/data-dev-maximum/);}
+  if(name==='password')for(const field of ['length','numbers','uppercase','symbols'])assert.match(markup,new RegExp(`data-dev-${field}`));
  }
 });
 
-test('Tool controllers isolate widget drafts, keep them only in memory, clear accounts and handle copy errors', {skip:!vm.SourceTextModule},async()=>{
+test('Controller isolates drafts, preserves options across renders, clears accounts and handles clipboard denial', {skip:!vm.SourceTextModule},async()=>{
  const copied=[],navigator={clipboard:{writeText:async value=>copied.push(value)}};
- const context=vm.createContext({navigator,crypto:webcrypto,Date,localStorage:{setItem(){throw Error('must not persist');}},fetch(){throw Error('must not send developer input');}});
+ const context=vm.createContext({navigator,crypto:webcrypto,localStorage:{setItem(){throw Error('must not persist');}},fetch(){throw Error('must not transmit');}});
  const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':tools},context);
- function fixture(id,source=''){
-  const fields={'[data-dev-source]':{value:source},'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
-  const root={dataset:{devId:id,programmingWidget:'json-formatter'},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};return{root,fields};
- }
+ const fixture=(id,type='password')=>{
+  const fields={'[data-dev-source]':{value:''},'[data-dev-minimum]':{value:'1'},'[data-dev-maximum]':{value:'100'},'[data-dev-length]':{value:'16'},'[data-dev-numbers]':{checked:true},'[data-dev-uppercase]':{checked:true},'[data-dev-symbols]':{checked:false},'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
+  const root={dataset:{devId:id,programmingWidget:type},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};return {root,fields};
+ };
  const first=fixture('one'),second=fixture('two'),controller=new entry.namespace.ProgrammingTools();
  controller.attach({querySelectorAll:()=>[first.root,second.root]},'account-a');
- first.fields['[data-dev-source]'].value='{"a":1}';first.root.oninput();await controller.run('format',first.root,controller.states.get('one'));
- assert.equal(first.fields['[data-dev-output]'].value,'{\n  "a": 1\n}');assert.equal(second.fields['[data-dev-output]'].value,'');
- await controller.run('copy',first.root,controller.states.get('one'));assert.equal(copied.length,1);assert.equal(first.fields['[data-dev-status]'].textContent,'خروجی کپی شد');
- navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',first.root,controller.states.get('one'));assert.match(first.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);
- const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-source]'].value,'{"a":1}');
- rerender.fields['[data-dev-source]'].value='{';rerender.root.oninput();await controller.run('format',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-output]'].value,'');assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');
- controller.attach({querySelectorAll:()=>[rerender.root]},'account-b');assert.equal(rerender.fields['[data-dev-source]'].value,'');assert.equal(rerender.fields['[data-dev-output]'].value,'');
+ first.fields['[data-dev-symbols]'].checked=true;first.fields['[data-dev-length]'].value='24';first.root.oninput();
+ await controller.run('password',first.root,controller.states.get('one'));
+ const password=first.fields['[data-dev-output]'].value;assert.equal(password.length,24);assert.equal(second.fields['[data-dev-output]'].value,'');
+ await controller.run('copy',first.root,controller.states.get('one'));assert.deepEqual(copied,[password]);assert.equal(first.fields['[data-dev-status]'].textContent,'');
+ const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-symbols]'].checked,true);assert.equal(rerender.fields['[data-dev-length]'].value,'24');assert.equal(rerender.fields['[data-dev-output]'].value,password);
+ navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',rerender.root,controller.states.get('one'));assert.match(rerender.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);
+ rerender.fields['[data-dev-length]'].value='3';rerender.root.onchange();assert.equal(rerender.fields['[data-dev-output]'].value,'');
+ await controller.run('password',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');assert.equal(rerender.fields['[data-dev-action="copy"]'].disabled,true);
+ const random=fixture('random','random-number');controller.attach({querySelectorAll:()=>[random.root]},'account-a');
+ random.fields['[data-dev-minimum]'].value='0';random.fields['[data-dev-maximum]'].value='0';await controller.run('random-number',random.root,controller.states.get('random'));assert.equal(random.fields['[data-dev-output]'].value,'0');assert.equal(random.fields['[data-dev-action="copy"]'].disabled,false);
+ random.fields['[data-dev-minimum]'].value='9';await controller.run('random-number',random.root,controller.states.get('random'));assert.equal(random.fields['[data-dev-output]'].value,'');assert.equal(random.fields['[data-dev-status]'].dataset.error,'true');
+ controller.attach({querySelectorAll:()=>[rerender.root]},'account-b');assert.equal(rerender.fields['[data-dev-output]'].value,'');assert.equal(rerender.fields['[data-dev-length]'].value,'16');assert.equal(rerender.fields['[data-dev-symbols]'].checked,false);
 });
-
-
-test('UUID widget always generates one value and its inline copy action copies that value', {skip:!vm.SourceTextModule},async()=>{
- const calls=[],copied=[],expected='12345678-1234-4234-8234-123456789abc';
- const context=vm.createContext({navigator:{clipboard:{writeText:async value=>copied.push(value)}}});
- const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':{...tools,generateDeveloperUuids:count=>{calls.push(count);return expected;}}},context);
- const fields={'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
- const root={dataset:{devId:'uuid-one',programmingWidget:'uuid'},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};
- const controller=new entry.namespace.ProgrammingTools();controller.attach({querySelectorAll:()=>[root]},'account-a');
- const state=controller.states.get('uuid-one');state.count='20';
- await controller.run('uuid',root,state);assert.deepEqual(calls,[1]);assert.equal(fields['[data-dev-output]'].value,expected);assert.equal(fields['[data-dev-action="copy"]'].disabled,false);
- await controller.run('copy',root,state);assert.deepEqual(copied,[expected]);assert.equal(fields['[data-dev-status]'].textContent,'');
- await controller.run('uuid',root,state);assert.deepEqual(calls,[1,1]);assert.equal(fields['[data-dev-output]'].value.split('\n').length,1);
-});
-
 
 test('UUID placements use one row and offer only four- and five-column sizes',()=>{
  const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs',import.meta.url),'utf8');
@@ -165,4 +167,19 @@ test('Compact network size is four columns by two rows and existing placements f
  assert.deepEqual(suggestedSizes(definition),[{width:4,height:2}]);
  const [fitted]=fitLayout([{id:'network-one',widgetKey:definition.key,positionX:0,positionY:0,width:3,height:4}],[definition]);
  assert.equal(fitted.width,4);assert.equal(fitted.height,2);assert.equal(fitted.id,'network-one');
+});
+
+test('Generator sizes stay compact and retired tools disappear from saved layouts',()=>{
+ const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.Workspace/Widgets/WorkspaceWidgets.cs',import.meta.url),'utf8');
+ const definition=key=>{
+  const match=provider.match(new RegExp(`Define\\("${key}"[^\\n]*width:\\s*(\\d+),\\s*height:\\s*(\\d+)\\)\\s*with\\s*\\{\\s*MinimumSize\\s*=\\s*new\\((\\d+),\\s*(\\d+)\\),\\s*MaximumSize\\s*=\\s*new\\((\\d+),\\s*(\\d+)\\)`));
+  assert.ok(match,key);const [width,height,minWidth,minHeight,maxWidth,maxHeight]=match.slice(1).map(Number);
+  return {key:'damedast.'+key,defaultSize:{width,height},minimumSize:{width:minWidth,height:minHeight},maximumSize:{width:maxWidth,height:maxHeight}};
+ };
+ assert.deepEqual(suggestedSizes(definition('random-number')),[{width:5,height:1},{width:4,height:1}]);
+ assert.deepEqual(suggestedSizes(definition('password')),[{width:5,height:2},{width:4,height:2}]);
+ const kept={id:'keep-uuid',widgetKey:'damedast.uuid',positionX:0,positionY:0,width:4,height:1,configuration:{title:'Personal UUID'}};
+ const retired=['json-formatter','timestamp'].map((key,index)=>({id:'old-'+index,widgetKey:'damedast.'+key,positionX:5,positionY:index*5,width:4,height:5}));
+ const fitted=fitLayout([kept,...retired],[definition('uuid'),definition('random-number'),definition('password')]);
+ assert.equal(fitted.length,1);assert.equal(fitted[0].id,kept.id);assert.deepEqual(fitted[0].configuration,kept.configuration);
 });

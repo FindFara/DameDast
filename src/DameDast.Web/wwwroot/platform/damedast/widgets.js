@@ -1,5 +1,5 @@
-import jsonFormatter from "./components/json-formatter.js";
-import timestamp from "./components/timestamp.js";
+import randomNumber from "./components/random-number.js";
+import password from "./components/password.js";
 import uuid from "./components/uuid.js";
 import jwtDecoder from "./components/jwt-decoder.js";
 import network from "./components/network.js";
@@ -20,7 +20,7 @@ export { shiftDeskCalendar } from "./components/shared/month-calendar.js";
 export { shortcutGroups, toolGridShape, serviceGroupMarkup } from "./components/tools.js";
 export { translatorMarkup };
 const components = Object.freeze({
- "json-formatter":jsonFormatter, timestamp, uuid, "jwt-decoder":jwtDecoder, network, bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
+ "random-number":randomNumber, password, uuid, "jwt-decoder":jwtDecoder, network, bookmark, bookmarks, "quick-links":quickLinks, stopwatch, timer,
  calendar:calendarPersian, "gregorian-calendar":calendarGregorian, tools, prices,
  translator:c=>translatorMarkup(c.draft),
  ...Object.fromEntries(["analog-clock","digital-clock","tall-clock","flip-clock","dot-clock"].map(key=>[key,c=>workspaceClockMarkup(key,new Date(),numberLocale())])),

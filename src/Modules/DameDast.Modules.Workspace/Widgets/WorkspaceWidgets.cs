@@ -8,7 +8,7 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
         Defaults("prices", "digital-clock", "calendar", "tools");
 
     public override IReadOnlyList<string> RetiredWidgets =>
-        Defaults("clock", "banking", "search", "games", "key-generator", "calculator");
+        Defaults("clock", "banking", "search", "games", "key-generator", "calculator", "json-formatter", "timestamp");
 
     public override IReadOnlyDictionary<string, (int X, int Y)> DefaultPositions { get; } =
         new Dictionary<string, (int X, int Y)>
@@ -20,10 +20,10 @@ public sealed class WorkspaceWidgets() : ProductWidgets(ModuleRegistration.Key)
 
     public override IReadOnlyList<WidgetDefinition> GetWidgets() =>
     [
-        Define("json-formatter", "JSON formatter", "Format and minify JSON", "dev-json", width: 4, height: 5) with
-            { MinimumSize = new(3, 4), MaximumSize = new(8, 8) },
-        Define("timestamp", "Timestamp converter", "Convert Unix timestamps and dates", "dev-timestamp", width: 4, height: 5) with
-            { MinimumSize = new(3, 4), MaximumSize = new(8, 8) },
+        Define("random-number", "Random number", "Generate an integer in a range", "dev-random", width: 5, height: 1) with
+            { MinimumSize = new(4, 1), MaximumSize = new(5, 1) },
+        Define("password", "Password generator", "Generate a password with character options", "dev-password", width: 5, height: 2) with
+            { MinimumSize = new(4, 2), MaximumSize = new(5, 2) },
         Define("uuid", "UUID generator", "Generate random UUID v4 identifiers", "dev-uuid", width: 4, height: 1) with
             { MinimumSize = new(4, 1), MaximumSize = new(5, 1) },
         Define("jwt-decoder", "JWT decoder", "Read JWT header and payload", "dev-jwt", width: 4, height: 5) with

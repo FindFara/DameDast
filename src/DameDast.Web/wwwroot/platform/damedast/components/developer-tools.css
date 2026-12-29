@@ -13,7 +13,6 @@ html body[data-product][data-platform-page="workspace"] .desk-developer-tool .de
 .desk-developer-tool .developer-result-bar [data-dev-status] {font-size:10px;line-height:1.3;overflow-wrap:anywhere;min-width:0;}
 .desk-developer-tool [data-dev-status][data-error="true"] {color:var(--negative);}
 .desk-developer-tool .developer-hint {margin:0;font-size:10px;line-height:1.5;color:var(--platform-muted);flex:none;}
-.desk-developer-tool .developer-timestamp-input {display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:5px;flex:none;}
 
 /* Compact single-value UUID field with its copy action inside. */
 .desk-uuid-tool {justify-content:center;gap:0;container-type:inline-size;}
@@ -30,4 +29,21 @@ html body[data-product][data-platform-page="workspace"] .desk-uuid-tool .uuid-ou
 .desk-uuid-tool .uuid-controls .developer-actions {flex:0 0 auto;align-items:stretch;}
 html body[data-product][data-platform-page="workspace"] .desk-uuid-tool .uuid-controls .developer-actions button {min-height:32px;border-radius:10px;padding:5px 9px;white-space:nowrap;}
 
-html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card)[data-widget-type="damedast.uuid"] {padding:4px 8px;min-height:0;}
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card):is([data-widget-type="damedast.uuid"],[data-widget-type="damedast.random-number"],[data-widget-type="damedast.password"]) {padding:4px 8px;min-height:0;}
+
+/* Compact generators share UUID's output/copy row. */
+.desk-generator-tool {gap:5px;}
+.desk-generator-tool .uuid-copy .fi {font-size:14px;}
+.desk-generator-tool .developer-actions .fi {font-size:16px;}
+.desk-generator-tool .generator-range {display:flex;align-items:center;gap:4px;flex:0 1 43%;min-width:0;}
+.desk-generator-tool .generator-range label {flex-direction:row;align-items:center;gap:3px;flex:1;min-width:0;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .generator-range input {width:100%;height:32px;min-height:32px;padding:3px;font-size:11px;}
+.desk-generator-tool .generator-length {flex-direction:row;align-items:center;gap:4px;flex:none;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .generator-length input {width:47px;height:32px;min-height:32px;padding:3px;font-size:11px;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool :is([data-dev-minimum],[data-dev-maximum],[data-dev-length]) {appearance:textfield;-moz-appearance:textfield;}
+.desk-generator-tool input::-webkit-inner-spin-button,.desk-generator-tool input::-webkit-outer-spin-button {appearance:none;margin:0;}
+.desk-generator-tool .generator-options {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;}
+.desk-generator-tool .generator-options label {flex-direction:row;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .generator-options input {appearance:auto;width:13px;height:13px;min-height:13px;margin:0;padding:0;accent-color:var(--platform-accent);}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool:not([data-programming-widget="uuid"]) .uuid-output-field input {font-size:12px;}
+html body[data-product][data-platform-page="workspace"] .desk-generator-tool .uuid-output-field:has(input[title]:not([title=""])) {border-color:var(--negative);}
