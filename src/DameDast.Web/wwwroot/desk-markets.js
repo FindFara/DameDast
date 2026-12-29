@@ -1,4 +1,5 @@
 import { instruments } from './market-catalog.js';
+export const maximumMarketSymbols = 20;
 export const defaultMarketSymbols = ['BTC','GOLD','SILVER','USD'];
 export const marketChoices = [...defaultMarketSymbols,...instruments.map(i=>i.symbol).filter(s=>!defaultMarketSymbols.includes(s))];
 export function selectedMarketSymbols(options = {}) {
@@ -8,7 +9,7 @@ export function validMarketSymbols(value,{allowEmpty=false}={}) {
   if (typeof value !== 'string') return false;
   if(value==='')return allowEmpty;
   const symbols=value.split(',');
-  return symbols.length>=1 && symbols.length<=8 && new Set(symbols).size===symbols.length && symbols.every(symbol=>instruments.some(i=>i.symbol===symbol));
+  return symbols.length>=1 && symbols.length<=maximumMarketSymbols && new Set(symbols).size===symbols.length && symbols.every(symbol=>instruments.some(i=>i.symbol===symbol));
 }
 export const marketGroups=Object.freeze([
  {key:'fx',english:'Currencies',persian:'ارزهای رایج'},

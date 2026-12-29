@@ -23,13 +23,18 @@ test('Selected currencies group by their catalog nature, keep order within group
  assert.deepEqual(markets.selectedMarketSymbols({symbols:''}),[]);assert.deepEqual(markets.selectedMarketSymbols({}),markets.defaultMarketSymbols);
  assert.equal(markets.validMarketSymbols(''),false);assert.equal(markets.validMarketSymbols('',{allowEmpty:true}),true);
  assert.equal(markets.validMarketSymbols('BTC,USD'),true);assert.equal(markets.validMarketSymbols('BTC,BTC'),false);
- assert.equal(markets.validMarketSymbols('unknown'),false);assert.equal(markets.validMarketSymbols(markets.marketChoices.slice(0,9).join(',')),false);
+ assert.equal(markets.validMarketSymbols('unknown'),false);
+ assert.equal(markets.validMarketSymbols(markets.marketChoices.slice(0,9).join(',')),true);
+ const twenty=markets.marketChoices.slice(0,20).join(',');assert.equal(markets.validMarketSymbols(twenty),true);assert.equal(markets.selectedMarketSymbols({symbols:twenty}).length,20);
+ assert.equal(markets.validMarketSymbols(markets.marketChoices.slice(0,21).join(',')),false);
 });
 
 test('Price widget keeps its controls in the title row and all selection inside one grouped dropdown', {skip:!vm.SourceTextModule},async()=>{
  const renderer=await module('platform/damedast/components/prices.js');
  const markup=renderer.default({widgetId:'prices-one',widgetConfiguration:{title:'<script>bad</script>'},marketSymbols:['BTC','USD','GOLD'],marketData:{quotes:[]}});
- assert.doesNotMatch(markup,/<script>|edit-prices|remove-price|choose-prices|desk-price-remove/);
+ assert.doesNotMatch(markup,/<script>|edit-prices|remove-price|choose-prices|desk-price-remove|data-price-count|prices-selection-count/);
+ assert.match(markup,/<li data-market-symbol="[^"]+"><div class="desk-market-identity"><span class="desk-market-mark">/);
+ assert.match(markup,/<\/small><\/span><\/div><div class="desk-price-value"><strong/);
  assert.match(markup,/<header class="prices-heading">/);assert.match(markup,/<details class="prices-menu">/);assert.match(markup,/popover="manual"/);assert.match(markup,/data-price-open/);assert.match(markup,/fi-rr-plus-small/);
  assert.equal((markup.match(/data-price-form/g)||[]).length,1);assert.equal((markup.match(/data-market-symbol=/g)||[]).length,3);
  for(const name of ['ارزهای رایج','رمزارزها','طلا و فلزات'])assert.ok(markup.includes(name));
@@ -37,13 +42,13 @@ test('Price widget keeps its controls in the title row and all selection inside 
 });
 
 function fixture(id,selected=['BTC'],preview=false){
- const symbols=markets.marketChoices.slice(0,10),inputs=symbols.map(value=>({value,checked:selected.includes(value),disabled:false}));
+ const symbols=markets.marketChoices.slice(0,21),inputs=symbols.map(value=>({value,checked:selected.includes(value),disabled:false}));
  const choices=symbols.map(symbol=>({dataset:{priceSearchText:symbol==='BTC'?'BTC Bitcoin بیت‌کوین':symbol+' ارز'},hidden:false}));
  const group={hidden:false,querySelectorAll:()=>choices};
  const search={value:'',focus(){this.focused=true;}},open={setAttribute(name,value){this[name]=value;}},summary={focus(){this.focused=true;}};
  const menu={open:false,querySelector:()=>summary,contains:()=>false,parentElement:{contains:()=>false}};
  const form={style:{},shown:false,inside:{},matches(selector){return selector===':popover-open'&&this.shown;},showPopover(){this.shown=true;},hidePopover(){this.shown=false;},contains(target){return target===this.inside;},querySelectorAll:selector=>selector==='input[name="symbols"]'?inputs:selector==='[data-price-search-text]'?choices:selector==='[data-price-option-group]'?[group]:[]};
- const fields={'.prices-menu':menu,'[data-price-form]':form,'[data-price-search]':search,'[data-price-open]':open,'[data-price-count]':{textContent:''},'[data-price-no-results]':{hidden:true},'[data-price-clear]':{},'[data-price-error]':{textContent:''}};
+ const fields={'.prices-menu':menu,'[data-price-form]':form,'[data-price-search]':search,'[data-price-open]':open,'[data-price-no-results]':{hidden:true},'[data-price-clear]':{},'[data-price-error]':{textContent:''}};
  const node={dataset:{deskId:id},querySelector:selector=>fields[selector],closest:selector=>selector==='[data-instance]'?{dataset:{instance:id}}:preview?{}:null};
  return{node,inputs,choices,group,fields,search,open,menu,form,summary};
 }
@@ -56,9 +61,11 @@ test('Dropdown adds/removes only its own widget, handles empty selections and re
  controller.attach({querySelectorAll:()=>[a.node,b.node]});a.open.onclick(event());assert.equal(a.menu.open,true);assert.equal(a.form.shown,true);assert.equal(a.search.focused,true);
  a.inputs.find(input=>input.value==='USD').checked=true;a.form.onsubmit(event());assert.deepEqual(saved,[{id:'a',symbols:'BTC,USD'}]);assert.equal(renders,1);assert.equal(a.form.shown,false);assert.equal(b.inputs.find(input=>input.value==='BTC').checked,false);
  a.fields['[data-price-clear]'].onclick(event());a.form.onsubmit(event());assert.deepEqual(saved.at(-1),{id:'a',symbols:''});
- a.inputs.slice(0,8).forEach(input=>input.checked=true);a.form.onchange();assert.equal(a.inputs[8].disabled,true);
- a.inputs[8].checked=true;a.form.onsubmit(event());assert.equal(saved.length,2);assert.match(a.fields['[data-price-error]'].textContent,/۸/);
- scope='b';b.form.onsubmit(event());assert.equal(saved.length,2);
+ a.inputs.slice(0,20).forEach(input=>input.checked=true);a.form.onchange();assert.equal(a.inputs[20].disabled,true);
+ assert.ok(a.inputs.slice(0,20).every(input=>!input.disabled));
+ a.form.onsubmit(event());assert.equal(saved.length,3);assert.equal(markets.selectedMarketSymbols({symbols:saved.at(-1).symbols}).length,20);
+ a.inputs[20].checked=true;a.form.onsubmit(event());assert.equal(saved.length,3);assert.match(a.fields['[data-price-error]'].textContent,/اضافه/);assert.doesNotMatch(a.fields['[data-price-error]'].textContent,/[0-9۰-۹]/);
+ scope='b';b.form.onsubmit(event());assert.equal(saved.length,3);
  const key=event();key.key='Escape';a.menu.onkeydown(key);assert.equal(a.menu.open,false);assert.equal(a.summary.focused,true);
  a.open.onclick(event());listeners.get('scroll')({target:a.form.inside});assert.equal(a.form.shown,true);listeners.get('scroll')({target:{}});assert.equal(a.form.shown,false);
  a.open.onclick(event());listeners.get('pointerdown')({target:{}});assert.equal(a.menu.open,false);assert.equal(a.form.shown,false);

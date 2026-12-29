@@ -1,6 +1,5 @@
 import { bilingual } from "../shared/text.js";
-import { localizedNumber } from "../../i18n.js";
-import { validMarketSymbols } from "../../desk-markets.js";
+import { validMarketSymbols, maximumMarketSymbols } from "../../desk-markets.js";
 export const normalizePriceSearch=value=>value.toLocaleLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();
 export function pricePopoverPosition(trigger,panel,viewport){
  const edge=8,gap=6,leftEdge=viewport.left+edge,rightEdge=viewport.left+viewport.width-edge;
@@ -34,8 +33,7 @@ export class PriceControls {
    const inputs=()=>[...form.querySelectorAll('input[name="symbols"]')];
    const update=()=>{
     const count=inputs().filter(input=>input.checked).length;
-    node.querySelector('[data-price-count]').textContent=localizedNumber(count)+' / '+localizedNumber(8);
-    inputs().forEach(input=>input.disabled=!input.checked&&count>=8);
+    inputs().forEach(input=>input.disabled=!input.checked&&count>=maximumMarketSymbols);
     const words=normalizePriceSearch(search.value).split(' ').filter(Boolean);let visible=0;
     for(const choice of form.querySelectorAll('[data-price-search-text]')){choice.hidden=!words.every(word=>normalizePriceSearch(choice.dataset.priceSearchText).includes(word));if(!choice.hidden)visible++;}
     for(const group of form.querySelectorAll('[data-price-option-group]'))group.hidden=![...group.querySelectorAll('[data-price-search-text]')].some(choice=>!choice.hidden);
@@ -49,7 +47,7 @@ export class PriceControls {
    form.onsubmit=event=>{
     event.preventDefault();event.stopPropagation();if(owner!==this.scope()){close();return;}
     const symbols=inputs().filter(input=>input.checked).map(input=>input.value).join(',');
-    if(!validMarketSymbols(symbols,{allowEmpty:true})){node.querySelector('[data-price-error]').textContent=bilingual('Choose up to 8 currencies.','حداکثر ۸ مورد انتخاب کن.');return;}
+    if(!validMarketSymbols(symbols,{allowEmpty:true})){node.querySelector('[data-price-error]').textContent=bilingual('Remove extra selections.','انتخاب‌های اضافه را حذف کن.');return;}
     const id=node.closest('[data-instance]')?.dataset.instance || node.dataset.deskId;
     if(!id)return;close();this.save(id,symbols);this.render();
    };

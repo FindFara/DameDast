@@ -51,3 +51,34 @@ body .prices-search input {background:var(--surface-nested);border-color:transpa
 /* Keep temporary editing, keyboard focus and validation feedback meaningful. */
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget:not(:focus-visible) {outline:1px dashed color-mix(in srgb,var(--accent) 35%,transparent);}
 html body[data-product][data-platform-page="workspace"] .uuid-output-field:has(input[title]:not([title=""])) {border-color:var(--negative)!important;}
+
+/* Compact search fields: the icon sits inside the input's left edge in either language. */
+html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) {position:relative;gap:0;}
+html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search)>.fi {position:absolute;left:8px;top:50%;transform:translateY(-50%);width:14px;height:14px;font-size:14px;line-height:1;pointer-events:none;color:var(--platform-muted);}
+html body[data-product][data-platform-page="workspace"] .desk-google-search input {box-sizing:border-box;height:32px;padding:4px 8px 4px 30px;border:0;border-radius:8px;background:transparent!important;box-shadow:none;font-size:13px;}
+html body[data-product][data-platform-page="workspace"] .prices-search {display:block;}
+html body[data-product][data-platform-page="workspace"] .prices-search input {box-sizing:border-box;height:30px;padding:4px 8px 4px 30px;border:0;border-radius:8px;font-size:12px;}
+/* Two aligned columns: identity stays together, with the amount directly opposite its name. */
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .desk-prices>li {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px;min-height:46px;padding:7px 4px;}
+html body[data-product][data-platform-page="workspace"] .desk-market-identity {display:flex;align-items:flex-start;gap:8px;min-width:0;}
+html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-mark {flex:none;margin-top:3px;}
+html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-mark :is(img,svg) {width:26px;height:26px;}
+html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {flex:1;min-width:0;gap:3px;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] :is(.desk-market-name b,.desk-price-value strong) {display:block;font-size:12px;line-height:18px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .desk-price-value {min-width:0;align-self:start;gap:3px;}
+html[dir="rtl"] body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {text-align:right;}
+html[dir="ltr"] body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {text-align:left;}
+/* The chooser keeps a thin, quiet scrollbar; the price list keeps its hidden one. */
+body .prices-choices {scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 28%,transparent) transparent;scrollbar-gutter:stable;}
+body .prices-choices:hover {scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent;}
+body .prices-choices::-webkit-scrollbar {width:4px;height:4px;background:transparent;}
+body .prices-choices::-webkit-scrollbar-track {background:transparent;}
+body .prices-choices::-webkit-scrollbar-thumb {border:0;border-radius:999px;background:color-mix(in srgb,var(--muted) 28%,transparent);}
+body .prices-choices:hover::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--muted) 45%,transparent);}
+body .prices-choices::-webkit-scrollbar-button {display:none;width:0;height:0;}
+body .prices-choices::-webkit-scrollbar-corner {background:transparent;}
+html body[data-product][data-platform-page="workspace"] .prices-search {height:30px;}
+html body[data-product][data-platform-page="workspace"] .prices-search input {display:block;}
+html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input {appearance:none;-webkit-appearance:none;}
+html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-decoration,
+html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-cancel-button {display:none;-webkit-appearance:none;}
