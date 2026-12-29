@@ -38,6 +38,10 @@ test('Price widget keeps its controls in the title row and all selection inside 
  assert.match(markup,/<header class="prices-heading">/);assert.match(markup,/<details class="prices-menu">/);assert.match(markup,/popover="manual"/);assert.match(markup,/data-price-open/);assert.match(markup,/fi-rr-plus-small/);
  assert.equal((markup.match(/data-price-form/g)||[]).length,1);assert.equal((markup.match(/data-market-symbol=/g)||[]).length,3);
  for(const name of ['ارزهای رایج','رمزارزها','طلا و فلزات'])assert.ok(markup.includes(name));
+ const display=markup.split('<div class="prices-groups">')[1];
+ assert.doesNotMatch(display,/<h4|prices-group"/);
+ assert.deepEqual([...display.matchAll(/data-market-symbol="([^"]+)"/g)].map(match=>match[1]),['BTC','USD','GOLD']);
+ assert.match(markup,/data-price-option-group/);
  const empty=renderer.default({marketSymbols:[],marketData:{quotes:[]}});assert.match(empty,/هنوز ارزی انتخاب نکردی/);assert.doesNotMatch(empty,/data-market-symbol=/);
 });
 
