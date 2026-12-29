@@ -20,12 +20,6 @@ export class WorkspaceGrid {
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
   return setColumns(columnsForViewport(width,height,gap,comfortable ? 84 : 0));
  }
- widgetChrome(item,title) {
-  const prices=item.widgetKey==="damedast.prices",tools=item.widgetKey==="damedast.tools";
-  const add=prices ? 'data-desk-action="choose-prices"' : tools ? 'data-desk-action="choose-tools"' : 'data-grid="add"';
-  const label=prices ? bilingual("Choose prices","انتخاب ارزها") : tools ? bilingual("Choose tools","انتخاب ابزارها") : bilingual("Add widget","افزودن ویجت");
-  return `<div class="widget-chrome"><details class="widget-options"><summary aria-label="${esc(bilingual("More","بیشتر"))} · ${title}" title="${esc(bilingual("More","بیشتر"))}">${this.icon("more")}</summary><div class="widget-options-menu">${prices ? `<button type="button" data-desk-action="edit-prices">${bilingual("Edit prices","ویرایش ارزها")}</button>` : ""}<button type="button" data-grid="edit">${bilingual("Arrange widgets","چیدمان")}</button><button type="button" data-grid="remove">${bilingual("Remove widget","حذف ویجت")}</button></div></details><button type="button" ${add} aria-label="${esc(label)}" title="${esc(label)}">${this.icon("plus")}</button></div>`;
- }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
   if(!layout) return '<section class="workspace-skeleton" aria-busy="true"><i></i><i></i><i></i></section>';
@@ -42,7 +36,6 @@ export class WorkspaceGrid {
     return `<article class="platform-card product-widget ${frameless ? "is-frameless" : ""}${clock ? " is-clock" : ""}${dayCalendar ? " is-day-calendar" : ""}${chronometer ? " is-chronometer" : ""}" aria-label="${title}" tabindex="0" ${editing ? 'aria-describedby="workspace-edit-instructions"' : ""} data-instance="${item.id}" data-widget-type="${esc(item.widgetKey)}" style="--widget-x:${item.positionX};--widget-y:${item.positionY};--widget-width:${item.width};--widget-compact-width:${Math.min(6,item.width)};--widget-height:${item.height};grid-column:${item.positionX+1}/span ${item.width};grid-row:${item.positionY+1}/span ${item.height}">
      ${frameless ? "" : `<header>${this.icon(definition.icon)}<h2>${title}</h2></header>`}
      <div class="product-widget-content" ${editing ? "inert" : ""}>${contents(item.widgetKey,item)}</div>
-     ${!editing ? this.widgetChrome(item,title) : ""}
      ${editing ? `<button type="button" class="widget-delete" data-grid="remove" aria-label="${esc(bilingual("Remove ","حذف "))+title}">${this.icon("close")}</button>` : ""}</article>`;
    }).join("")}</div>
    ${editing ? `<nav class="workspace-editbar" aria-label="${bilingual("Make it yours!","یه جوری بچینش!")}">

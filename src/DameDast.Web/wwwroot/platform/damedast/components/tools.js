@@ -3,7 +3,7 @@ import { t } from "../../../i18n.js";
 import { googleServices, googleServiceIcon } from "../../../google-services.js";
 import { bilingual } from "../../shared/text.js";
 import { bookmarkUrl } from "../bookmarks.js";
-import { widgetButton as btn } from "../../shared/widget-button.js";
+import { widgetButton as btn, widgetControls } from "../../shared/widget-button.js";
 
 const extraServices = [
   { id: "keep", name: "Keep", url: "https://keep.google.com/" },
@@ -42,7 +42,7 @@ export function serviceGroupMarkup(key, configured = {}, selected = null, size={
   if(key==="tools" && Array.isArray(selected))items=items.filter(item=>selected.includes(item.id));
   if(key==="tools")configured={};
   const shape=key==="tools" ? toolGridShape(items.length,size.width,size.height) : {columns:3,rows:Math.max(1,Math.ceil(items.length/3))};
-  return `${key==="tools" ? "" : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid ${key==="tools" ? "desk-tools-icon-grid" : ""}" style="--tool-cols:${shape.columns};--tool-rows:${shape.rows}">${items.map(item => {
+  return `${key==="tools" ? widgetControls([btn(bilingual("Choose tools","انتخاب ابزارها"),"choose-tools","plus")]) : `<div class="desk-links-heading">${btn(bilingual("Configure shortcuts", "تنظیم میان‌برها"), "configure-shortcuts", "⚙").replace('data-desk-action="configure-shortcuts"', 'data-desk-action="configure-shortcuts" data-shortcut-group="' + key + '"')}</div>`}<div class="desk-service-grid ${key==="tools" ? "desk-tools-icon-grid" : ""}" style="--tool-cols:${shape.columns};--tool-rows:${shape.rows}">${items.map(item => {
     const url = bookmarkUrl(configured[item.id || item.name] || item.url);
     const label = item.fa ? bilingual(item.name, item.fa) : t(item.name);
     const content = `<i aria-hidden="true">${toolMark(item)}</i>${key==="tools" ? "" : `<span>${esc(label)}</span>`}`;

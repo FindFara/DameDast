@@ -99,7 +99,7 @@ test('Controller isolates drafts, preserves options across renders, clears accou
  const context=vm.createContext({navigator,crypto:webcrypto,localStorage:{setItem(){throw Error('must not persist');}},fetch(){throw Error('must not transmit');}});
  const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':tools},context);
  const fixture=(id,type='password')=>{
-  const fields={'[data-dev-source]':{value:''},'[data-dev-minimum]':{value:'1'},'[data-dev-maximum]':{value:'100'},'[data-dev-length]':{value:'16'},'[data-dev-numbers]':{checked:true},'[data-dev-uppercase]':{checked:true},'[data-dev-symbols]':{checked:false},'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true}};
+  const fields={'[data-dev-source]':{value:''},'[data-dev-minimum]':{value:'1'},'[data-dev-maximum]':{value:'100'},'[data-dev-length]':{value:'16'},'[data-dev-numbers]':{checked:true},'[data-dev-uppercase]':{checked:true},'[data-dev-symbols]':{checked:false},'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true,dataset:{}}};
   const root={dataset:{devId:id,programmingWidget:type},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};return {root,fields};
  };
  const first=fixture('one'),second=fixture('two'),controller=new entry.namespace.ProgrammingTools();
@@ -107,9 +107,9 @@ test('Controller isolates drafts, preserves options across renders, clears accou
  first.fields['[data-dev-symbols]'].checked=true;first.fields['[data-dev-length]'].value='24';first.root.oninput();
  await controller.run('password',first.root,controller.states.get('one'));
  const password=first.fields['[data-dev-output]'].value;assert.equal(password.length,24);assert.equal(second.fields['[data-dev-output]'].value,'');
- await controller.run('copy',first.root,controller.states.get('one'));assert.deepEqual(copied,[password]);assert.equal(first.fields['[data-dev-status]'].textContent,'');
+ await controller.run('copy',first.root,controller.states.get('one'));assert.deepEqual(copied,[password]);assert.equal(first.fields['[data-dev-status]'].textContent,'');assert.equal(first.fields['[data-dev-action="copy"]'].dataset.copied,'true');
  const rerender=fixture('one');controller.attach({querySelectorAll:()=>[rerender.root]},'account-a');assert.equal(rerender.fields['[data-dev-symbols]'].checked,true);assert.equal(rerender.fields['[data-dev-length]'].value,'24');assert.equal(rerender.fields['[data-dev-output]'].value,password);
- navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',rerender.root,controller.states.get('one'));assert.match(rerender.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);
+ navigator.clipboard.writeText=async()=>{throw Error('denied');};await controller.run('copy',rerender.root,controller.states.get('one'));assert.match(rerender.fields['[data-dev-status]'].textContent,/خروجی را انتخاب کن/);assert.equal(rerender.fields['[data-dev-action="copy"]'].dataset.copied,'false');
  rerender.fields['[data-dev-length]'].value='3';rerender.root.onchange();assert.equal(rerender.fields['[data-dev-output]'].value,'');
  await controller.run('password',rerender.root,controller.states.get('one'));assert.equal(rerender.fields['[data-dev-status]'].dataset.error,'true');assert.equal(rerender.fields['[data-dev-action="copy"]'].disabled,true);
  const random=fixture('random','random-number');controller.attach({querySelectorAll:()=>[random.root]},'account-a');
@@ -130,7 +130,7 @@ test('UUID placements use one row and offer only four- and five-column sizes',()
  const presets=suggestedSizes(definition);assert.ok(presets.length>0);assert.deepEqual(presets,[{width:4,height:1},{width:5,height:1}]);
 });
 
-test('Every provider widget receives the same controls and edit mode keeps content inert', {skip:!vm.SourceTextModule},async()=>{
+test('Workspace does not inject generic controls and edit mode keeps content inert', {skip:!vm.SourceTextModule},async()=>{
  const entry=await linkedModule('platform/shared/workspace.js',{
   'finance.js':{escapeHtml},'i18n.js':{t:x=>x,localizedNumber:String},
   'platform/shared/text.js':{bilingual,platformText:x=>x},
@@ -144,12 +144,8 @@ test('Every provider widget receives the same controls and edit mode keeps conte
  const definitions=keys.map(key=>({key,displayName:key,icon:'notes',defaultSize:{width:1,height:1},minimumSize:{width:1,height:1},maximumSize:{width:2,height:2}}));
  const layout={widgets:keys.map((widgetKey,index)=>({id:'item-'+index,widgetKey,positionX:index,positionY:0,width:1,height:1}))};
  const markup=grid.markup(layout,definitions,()=>'<span>content</span>');
- assert.equal((markup.match(/class="widget-chrome"/g)||[]).length,keys.length);
- assert.equal((markup.match(/class="widget-options"/g)||[]).length,keys.length);
- assert.equal((markup.match(/fi-rr-menu-dots/g)||[]).length,keys.length);
- assert.equal((markup.match(/fi-rr-plus/g)||[]).length,keys.length);
- assert.equal((markup.match(/data-desk-action="choose-prices"/g)||[]).length,1);
- assert.equal((markup.match(/data-desk-action="choose-tools"/g)||[]).length,1);
+ assert.doesNotMatch(markup,/widget-chrome|widget-options|fi-rr-menu-dots|fi-rr-plus/);
+ assert.doesNotMatch(markup,/data-desk-action="choose-prices"|data-desk-action="choose-tools"|data-grid="add"/);
  assert.doesNotMatch(markup,/class="widget-delete"/);
  grid.editing=true;
  const editing=grid.markup(layout,definitions,()=>'<span>content</span>');
@@ -182,4 +178,45 @@ test('Generator sizes stay compact and retired tools disappear from saved layout
  const retired=['json-formatter','timestamp'].map((key,index)=>({id:'old-'+index,widgetKey:'damedast.'+key,positionX:5,positionY:index*5,width:4,height:5}));
  const fitted=fitLayout([kept,...retired],[definition('uuid'),definition('random-number'),definition('password')]);
  assert.equal(fitted.length,1);assert.equal(fitted[0].id,kept.id);assert.deepEqual(fitted[0].configuration,kept.configuration);
+});
+
+test('Components opt into shared action glyphs and expose only their own actions', {skip:!vm.SourceTextModule},async()=>{
+ const stubs={
+  'finance.js':{escapeHtml},'i18n.js':{t:x=>x,localizedNumber:String},'platform/shared/text.js':{bilingual},
+  'desk-markets.js':{deskMarketQuote:()=>null,marketMark:()=>'',defaultMarketSymbols:[]},'market-catalog.js':{instruments:[]},
+  'google-services.js':{googleServices:[],googleServiceIcon:()=>''},'platform/damedast/bookmarks.js':{bookmarkUrl:()=>null}
+ };
+ const shared=await linkedModule('platform/shared/widget-button.js',stubs);
+ const {widgetButton,widgetControls}=shared.namespace;
+ assert.equal(widgetControls(),'');assert.equal(widgetControls([]),'');
+ assert.match(widgetButton('Add','add','＋'),/fi-rr-plus/);assert.match(widgetButton('More','more','⋯'),/fi-rr-menu-dots/);
+ assert.match(widgetButton('<script>','add','plus'),/&lt;script&gt;/);
+ const prices=await linkedModule('platform/damedast/components/prices.js',stubs);
+ const priceMarkup=prices.namespace.default({marketSymbols:[],marketData:{}});
+ assert.equal((priceMarkup.match(/class="widget-chrome"/g)||[]).length,1);
+ assert.equal((priceMarkup.match(/data-desk-action=/g)||[]).length,2);
+ assert.match(priceMarkup,/data-desk-action="choose-prices"/);assert.match(priceMarkup,/data-desk-action="edit-prices"/);
+ assert.match(priceMarkup,/fi-rr-menu-dots/);assert.match(priceMarkup,/fi-rr-plus/);
+ const tools=await linkedModule('platform/damedast/components/tools.js',stubs);
+ const toolMarkup=tools.namespace.default({toolIds:[],widgetSize:{width:3,height:3}});
+ assert.equal((toolMarkup.match(/data-desk-action=/g)||[]).length,1);assert.match(toolMarkup,/data-desk-action="choose-tools"/);
+ assert.match(toolMarkup,/fi-rr-plus/);assert.doesNotMatch(toolMarkup,/fi-rr-menu-dots/);
+ assert.doesNotMatch(priceMarkup+toolMarkup,/data-grid="(?:add|edit|remove)"/);
+});
+
+test('UUID, random and password copy indicators reset for new output and ignore stale clipboard completion', {skip:!vm.SourceTextModule},async()=>{
+ let finishCopy;const navigator={clipboard:{writeText:async()=>{}}};
+ const entry=await linkedModule('platform/damedast/programming.js',{'platform/shared/text.js':{bilingual},'platform/damedast/programming-data.js':tools},vm.createContext({navigator,crypto:webcrypto}));
+ for(const type of ['uuid','random-number','password']){
+  const fields={'[data-dev-output]':{value:''},'[data-dev-status]':{textContent:'',dataset:{}},'[data-dev-action="copy"]':{disabled:true,dataset:{}}};
+  const root={dataset:{devId:type,programmingWidget:type},isConnected:true,closest:()=>null,contains:()=>true,querySelector:selector=>fields[selector]||null};
+  const controller=new entry.namespace.ProgrammingTools();controller.attach({querySelectorAll:()=>[root]},'account-a');const state=controller.states.get(type);
+  await controller.run(type,root,state);await controller.run('copy',root,state);
+  assert.equal(fields['[data-dev-action="copy"]'].dataset.copied,'true');assert.equal(fields['[data-dev-status]'].textContent,'');
+  await controller.run(type,root,state);assert.equal(fields['[data-dev-action="copy"]'].dataset.copied,'false');
+  navigator.clipboard.writeText=()=>new Promise(resolve=>finishCopy=resolve);
+  const pending=controller.run('copy',root,state);controller.attach({querySelectorAll:()=>[root]},'account-b');finishCopy();await pending;
+  assert.equal(fields['[data-dev-action="copy"]'].dataset.copied,'false');assert.equal(fields['[data-dev-output]'].value,'');
+  navigator.clipboard.writeText=async()=>{};
+ }
 });

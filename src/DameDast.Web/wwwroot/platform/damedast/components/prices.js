@@ -4,9 +4,12 @@ import { deskMarketQuote, marketMark, defaultMarketSymbols } from "../../../desk
 import { instruments } from "../../../market-catalog.js";
 import { bilingual } from "../../shared/text.js";
 
+import { widgetButton as btn, widgetControls } from "../../shared/widget-button.js";
+
 export default function pricesMarkup(c) {
   const selected=c.marketSymbols || defaultMarketSymbols;
-  return `<div class="desk-links-heading desk-prices-tools"><strong>${esc(c.widgetConfiguration?.title || bilingual("Markets","ویجت ارز"))}</strong></div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol=>{
+  const controls=widgetControls([btn(t("Edit"),"edit-prices","more"),btn(bilingual("Choose prices","انتخاب ارزها"),"choose-prices","plus")]);
+  return `${controls}<div class="desk-links-heading desk-prices-tools"><strong>${esc(c.widgetConfiguration?.title || bilingual("Markets","ویجت ارز"))}</strong></div><ul class="desk-prices ${c.priceEditing ? "is-editing" : ""}">${selected.map(symbol=>{
     const item=instruments.find(item=>item.symbol===symbol);if(!item)return "";
     const quote=deskMarketQuote(symbol,c.marketData,c.now),label=item.nameFa;
     const unit=quote?.unit || (item.unit.startsWith("USD") ? "USD" : "toman");
