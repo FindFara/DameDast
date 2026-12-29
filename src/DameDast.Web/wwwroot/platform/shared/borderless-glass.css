@@ -83,10 +83,20 @@ html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-decoration,
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) input::-webkit-search-cancel-button {display:none;-webkit-appearance:none;}
 
-/* Fully matte popup backdrops: legacy dialog overlays must not override this layer. */
+/* Frost the page behind popups while retaining its wallpaper colors. */
 html body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
- background:rgb(1 7 15)!important;
- backdrop-filter:none;
- -webkit-backdrop-filter:none;
+ background:rgb(8 18 30 / .20)!important;
+ backdrop-filter:blur(36px) saturate(110%)!important;
+ -webkit-backdrop-filter:blur(36px) saturate(110%)!important;
 }
 html body[data-product][data-platform-page="workspace"] .prices-dropdown[popover]::backdrop {pointer-events:none;}
+html[data-transparency="reduced"] body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+ html body[data-product] :is(#platform-dialog,#workspace-settings-dialog,dialog,[popover])::backdrop {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+ }
+}
