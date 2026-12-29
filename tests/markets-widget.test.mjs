@@ -30,7 +30,7 @@ test('Price widget keeps its controls in the title row and all selection inside 
  const renderer=await module('platform/damedast/components/prices.js');
  const markup=renderer.default({widgetId:'prices-one',widgetConfiguration:{title:'<script>bad</script>'},marketSymbols:['BTC','USD','GOLD'],marketData:{quotes:[]}});
  assert.doesNotMatch(markup,/<script>|edit-prices|remove-price|choose-prices|desk-price-remove/);
- assert.match(markup,/<header class="prices-heading">/);assert.match(markup,/<details class="prices-menu">/);assert.match(markup,/data-price-open/);assert.match(markup,/fi-rr-plus-small/);
+ assert.match(markup,/<header class="prices-heading">/);assert.match(markup,/<details class="prices-menu">/);assert.match(markup,/popover="manual"/);assert.match(markup,/data-price-open/);assert.match(markup,/fi-rr-plus-small/);
  assert.equal((markup.match(/data-price-form/g)||[]).length,1);assert.equal((markup.match(/data-market-symbol=/g)||[]).length,3);
  for(const name of ['ارزهای رایج','رمزارزها','طلا و فلزات'])assert.ok(markup.includes(name));
  const empty=renderer.default({marketSymbols:[],marketData:{quotes:[]}});assert.match(empty,/هنوز ارزی انتخاب نکردی/);assert.doesNotMatch(empty,/data-market-symbol=/);
@@ -42,7 +42,7 @@ function fixture(id,selected=['BTC'],preview=false){
  const group={hidden:false,querySelectorAll:()=>choices};
  const search={value:'',focus(){this.focused=true;}},open={setAttribute(name,value){this[name]=value;}},summary={focus(){this.focused=true;}};
  const menu={open:false,querySelector:()=>summary,contains:()=>false,parentElement:{contains:()=>false}};
- const form={style:{},querySelectorAll:selector=>selector==='input[name="symbols"]'?inputs:selector==='[data-price-search-text]'?choices:selector==='[data-price-option-group]'?[group]:[]};
+ const form={style:{},shown:false,inside:{},matches(selector){return selector===':popover-open'&&this.shown;},showPopover(){this.shown=true;},hidePopover(){this.shown=false;},contains(target){return target===this.inside;},querySelectorAll:selector=>selector==='input[name="symbols"]'?inputs:selector==='[data-price-search-text]'?choices:selector==='[data-price-option-group]'?[group]:[]};
  const fields={'.prices-menu':menu,'[data-price-form]':form,'[data-price-search]':search,'[data-price-open]':open,'[data-price-count]':{textContent:''},'[data-price-no-results]':{hidden:true},'[data-price-clear]':{},'[data-price-error]':{textContent:''}};
  const node={dataset:{deskId:id},querySelector:selector=>fields[selector],closest:selector=>selector==='[data-instance]'?{dataset:{instance:id}}:preview?{}:null};
  return{node,inputs,choices,group,fields,search,open,menu,form,summary};
@@ -53,14 +53,15 @@ test('Dropdown adds/removes only its own widget, handles empty selections and re
  const listeners=new Map(),document={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);}};
  const {PriceControls}=await module('platform/damedast/price-controls.js',document);let scope='a',renders=0;const saved=[];
  const a=fixture('a'),b=fixture('b',['USD']),controller=new PriceControls({scope:()=>scope,save:(id,symbols)=>saved.push({id,symbols}),render:()=>renders++});
- controller.attach({querySelectorAll:()=>[a.node,b.node]});a.open.onclick(event());assert.equal(a.menu.open,true);assert.equal(a.search.focused,true);
- a.inputs.find(input=>input.value==='USD').checked=true;a.form.onsubmit(event());assert.deepEqual(saved,[{id:'a',symbols:'BTC,USD'}]);assert.equal(renders,1);assert.equal(b.inputs.find(input=>input.value==='BTC').checked,false);
+ controller.attach({querySelectorAll:()=>[a.node,b.node]});a.open.onclick(event());assert.equal(a.menu.open,true);assert.equal(a.form.shown,true);assert.equal(a.search.focused,true);
+ a.inputs.find(input=>input.value==='USD').checked=true;a.form.onsubmit(event());assert.deepEqual(saved,[{id:'a',symbols:'BTC,USD'}]);assert.equal(renders,1);assert.equal(a.form.shown,false);assert.equal(b.inputs.find(input=>input.value==='BTC').checked,false);
  a.fields['[data-price-clear]'].onclick(event());a.form.onsubmit(event());assert.deepEqual(saved.at(-1),{id:'a',symbols:''});
  a.inputs.slice(0,8).forEach(input=>input.checked=true);a.form.onchange();assert.equal(a.inputs[8].disabled,true);
  a.inputs[8].checked=true;a.form.onsubmit(event());assert.equal(saved.length,2);assert.match(a.fields['[data-price-error]'].textContent,/۸/);
  scope='b';b.form.onsubmit(event());assert.equal(saved.length,2);
  const key=event();key.key='Escape';a.menu.onkeydown(key);assert.equal(a.menu.open,false);assert.equal(a.summary.focused,true);
- a.menu.open=true;listeners.get('pointerdown')({target:{}});assert.equal(a.menu.open,false);
+ a.open.onclick(event());listeners.get('scroll')({target:a.form.inside});assert.equal(a.form.shown,true);listeners.get('scroll')({target:{}});assert.equal(a.form.shown,false);
+ a.open.onclick(event());listeners.get('pointerdown')({target:{}});assert.equal(a.menu.open,false);assert.equal(a.form.shown,false);
  controller.attach({querySelectorAll:()=>[fixture('preview',[],true).node]});assert.equal(listeners.size,0);
 });
 
@@ -95,4 +96,13 @@ test('Google search is one input with no visible heading and has exactly 4x1 and
  const [width,height,minWidth,minHeight,maxWidth,maxHeight]=size.slice(1).map(Number),definition={key:'damedast.google-search',defaultSize:{width,height},minimumSize:{width:minWidth,height:minHeight},maximumSize:{width:maxWidth,height:maxHeight}};
  assert.deepEqual(suggestedSizes(definition),[{width:4,height:1},{width:8,height:1}]);
  const [fitted]=fitLayout([{id:'search',widgetKey:definition.key,positionX:0,positionY:0,width:8,height:2}],[definition]);assert.equal(fitted.width,8);assert.equal(fitted.height,1);
+});
+
+test('Price popover placement uses viewport coordinates and opens above low widgets without crossing side edges', {skip:!vm.SourceTextModule},async()=>{
+ const {pricePopoverPosition}=await module('platform/damedast/price-controls.js');
+ const viewport={left:0,top:0,width:800,height:600},panel={width:290,height:400};
+ const top=pricePopoverPosition({left:30,top:40,bottom:62},panel,viewport);assert.equal(top.left,30);assert.equal(top.top,68);assert.equal(top.maxHeight,480);
+ const low=pricePopoverPosition({left:750,top:550,bottom:572},panel,viewport);assert.equal(low.left,502);assert.ok(low.top<550);assert.ok(low.top+Math.min(panel.height,low.maxHeight)<=550-6);
+ const left=pricePopoverPosition({left:-3,top:250,bottom:272},panel,viewport);assert.equal(left.left,8);
+ const shifted=pricePopoverPosition({left:490,top:480,bottom:502},panel,{left:100,top:200,width:400,height:350});assert.ok(shifted.left>=108);assert.ok(shifted.left+panel.width<=492);assert.ok(shifted.top>=208);
 });

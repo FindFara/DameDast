@@ -1400,14 +1400,15 @@ html body[data-product][data-platform-page="workspace"] [data-widget-type="damed
 .desk-prices-widget {display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;flex:1;}
 .prices-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;flex:none;margin-bottom:6px;}
 .prices-heading>strong {font-size:12px;line-height:24px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.prices-heading-actions {display:flex;align-items:center;direction:ltr;gap:2px;opacity:0;visibility:hidden;}
+.prices-heading-actions {display:flex;align-items:center;direction:ltr;gap:8px;opacity:0;visibility:hidden;}
 .product-widget:is(:hover,:focus-within) .prices-heading-actions,.prices-heading-actions:has(details[open]) {opacity:1;visibility:visible;}
 html body[data-product][data-platform-page="workspace"] .prices-heading-actions :is(.desk-icon-control,summary) {display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--platform-muted);line-height:1;cursor:pointer;box-shadow:none;list-style:none;}
-.prices-heading-actions .fi {font-size:13px;width:13px;height:13px;}
+html body[data-product][data-platform-page="workspace"] .prices-heading-actions .fi {font-size:13px;width:13px;height:13px;}
+html body[data-product][data-platform-page="workspace"] .prices-heading-actions .fi-rr-menu-dots {font-size:11px;width:11px;height:11px;}
 .prices-menu summary::-webkit-details-marker {display:none;}
 .prices-menu {position:relative;}
-.prices-menu:not([open]) .prices-dropdown {display:none;}
-.prices-dropdown {position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:min(290px,calc(100vw - 72px));max-height:min(480px,65dvh);display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--platform-border);border-radius:14px;background:var(--surface-solid);box-shadow:0 10px 28px #0003;direction:rtl;}
+.prices-dropdown[popover]:not(:popover-open) {display:none;}
+.prices-dropdown {box-sizing:border-box;position:fixed;inset:auto;margin:0;z-index:40;width:min(290px,calc(100vw - 72px));max-height:min(480px,65dvh);display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--platform-border);border-radius:14px;background:var(--surface-solid);box-shadow:0 10px 28px #0003;direction:rtl;}
 html body[data-product][data-platform-page="workspace"] .product-widget:has(.prices-menu[open]) {z-index:40;}
 .prices-search {display:flex;align-items:center;gap:6px;min-width:0;flex:none;}
 html body[data-product][data-platform-page="workspace"] .prices-search input {width:100%;min-width:0;height:30px;font:inherit;font-size:11px;padding:4px 6px;}
