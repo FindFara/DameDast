@@ -29,7 +29,7 @@ export class ModuleNavigation {
     // Named groups collapse by default; the group holding the active page stays open.
     const mainMenu = `${groups.map(([en, fa, links]) => {
       const collapsed = !!en && !links.some(([route]) => route === page);
-      const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></h2>` : "";
+      const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>` : "";
       return `<div class="module-nav-group">${header}<div class="module-nav-links" ${collapsed ? "hidden" : ""}>${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div></div>`;
     }).join("")}`;
     const utilities = `<div class="module-nav-group module-settings-links" data-module-main-utilities><h2>${label("General", "عمومی")}</h2>${settings}${back}</div>`;
