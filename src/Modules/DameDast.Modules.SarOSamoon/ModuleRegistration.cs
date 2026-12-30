@@ -11,7 +11,7 @@ public static class ModuleRegistration
 
     public static IServiceCollection AddSarOSamoonModule(this IServiceCollection services, Func<IServiceProvider, string> connection)
     {
-        services.AddSingleton(new ApplicationDefinition(Key, "SarOSamoon", "سروسامون",
+        services.AddSingleton(new ApplicationDefinition(Key, "DastBeKar", "دست‌به‌کار",
             "Plan and track your day", "برنامه‌ریزی و پیگیری روزمره", "tasks", "/sarosamoon", "blue", 2,
             ["tasks", "notes", "routines", "goals", "calendar", "organizer", "habits", "reminders", "projects"]));
         services.RegisterWorkspace<SarOSamoonDbContext, SarOSamoonWidgets>(connection, Schema, Key);

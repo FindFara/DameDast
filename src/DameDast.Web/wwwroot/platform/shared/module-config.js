@@ -16,7 +16,7 @@ const configs = {
     mobile: ["moduleHome", "transactions", "accounts"], notifications: ["installments", "goals", "checks"],
   },
   sarosamoon: {
-    home: "moduleHome", homeHref: "#home", icon: "tasks", title: ["SarOSamoon", "سر و سامان"], caption: ["Plan and track your day", "برنامه‌ریزی و پیگیری روزمره"],
+    home: "moduleHome", homeHref: "#home", icon: "tasks", title: ["DastBeKar", "دست‌به‌کار"], caption: ["Plan and track your day", "برنامه‌ریزی و پیگیری روزمره"],
     groups: [
       ["", "", [["moduleHome", "overview", "Overview", "نمای کلی"]]],
       ["Daily planning", "برنامه‌ریزی روزانه", [["tasks", "tasks", "Tasks", "کارها"], ["calendar", "calendar", "Calendar", "تقویم"], ["reminders", "reminders", "Reminders", "یادآوری‌ها"]]],

@@ -17,7 +17,7 @@ export class ModuleNavigation {
     const session = this.callbacks.session?.() || {};
     const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${esc(title)}</span></a>`;
     const profile = `<a href="#profile" class="module-profile" data-module-page="moduleProfile" ${page === "moduleProfile" ? 'aria-current="page"' : ""}>${accountAvatarMarkup(session)}<span><strong dir="auto">${esc(session.name || label("Personal account", "حساب شخصی"))}</strong><small>${session.authenticated ? label("Your account", "حساب شما") : label("Guest", "مهمان")}</small></span></a>`;
-    const back = `<a href="/" class="module-back">${icon("home")}<span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;
+    const back = `<a href="/" class="module-back">${icon("home")}<span>${label("Your DameDast", "دم دستت")}</span></a>`;
     // Named groups collapse by default; the group holding the active page stays open.
     const mainMenu = `${groups.map(([en, fa, links]) => {
       const collapsed = !!en && !links.some(([route]) => route === page);

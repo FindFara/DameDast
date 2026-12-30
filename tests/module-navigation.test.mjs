@@ -54,7 +54,7 @@ test('finance navigation has one return action, a final avatar destination and a
   assert.equal(sidebar.querySelector('a[href="#settings"], .module-settings-entry'), null);
   assert.equal(sidebar.querySelector('.module-settings-links h2'), null);
   const utilities = sidebar.querySelector('[data-module-main-utilities]');
-  assert.equal(utilities.textContent.trim(), 'Back to workspace');
+  assert.equal(utilities.textContent.trim(), 'Your DameDast');
   const footer = sidebar.querySelector('.module-sidebar-footer');
   assert.equal(footer.firstElementChild, utilities);
   assert.equal(footer.lastElementChild, sidebar.querySelector('.module-sidebar-account'));

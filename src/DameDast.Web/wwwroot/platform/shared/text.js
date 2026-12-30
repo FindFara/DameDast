@@ -1,7 +1,11 @@
 import { getLanguage, t } from "../../i18n.js";
+import { moduleConfig } from "./module-config.js";
 
 export const bilingual = (english, persian) => getLanguage() === "fa" ? persian : english;
-export const productName = definition => bilingual(definition.displayName, definition.persianName);
+export const productName = definition => {
+  const title = moduleConfig(definition.key)?.title;
+  return title ? bilingual(...title) : bilingual(definition.displayName, definition.persianName);
+};
 export const productDescription = definition => bilingual(definition.description, definition.persianDescription);
 
 const translations = {
