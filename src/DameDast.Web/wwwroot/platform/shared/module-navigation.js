@@ -24,7 +24,6 @@ export class ModuleNavigation {
     };
     const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${navIcon(route, glyph)}<span>${esc(title)}</span></a>`;
     const profile = `<a href="#profile" class="module-profile" data-module-page="moduleProfile" ${page === "moduleProfile" ? 'aria-current="page"' : ""}>${accountAvatarMarkup(session)}<span><strong dir="auto">${esc(session.name || label("Personal account", "حساب شخصی"))}</strong><small>${session.authenticated ? label("Your account", "حساب شما") : label("Guest", "مهمان")}</small></span></a>`;
-    const settings = navLink("moduleSettings", "#settings", "settings", t("Settings"), "module-settings-entry");
     const back = `<a href="/" class="module-back"><i class="fi fi-rr-home" aria-hidden="true"></i><span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;
     // Named groups collapse by default; the group holding the active page stays open.
     const mainMenu = `${groups.map(([en, fa, links]) => {
@@ -32,7 +31,7 @@ export class ModuleNavigation {
       const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>` : "";
       return `<div class="module-nav-group">${header}<div class="module-nav-links" ${collapsed ? "hidden" : ""}>${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div></div>`;
     }).join("")}`;
-    const utilities = `<div class="module-nav-group module-settings-links" data-module-main-utilities><h2>${label("General", "عمومی")}</h2>${settings}${back}</div>`;
+    const utilities = `<div class="module-nav-group module-settings-links" data-module-main-utilities>${back}</div>`;
     const settingsMenu = `<div class="module-nav-group"><h2>${t("Settings")}</h2>${moduleSettingsSections(key).map(([id, glyph, title]) => `<a href="#settings/${id}" data-module-page="moduleSettings" data-module-settings-section="${id}">${icon(glyph)}<span>${t(title)}</span></a>`).join("")}</div>`;
     const footer = `<div data-module-menu-context="main">${profile}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div>`;
     return `<aside class="module-sidebar" aria-label="${esc(label(...config.title)) + " · " + t("Menu")}">
