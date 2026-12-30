@@ -1,3 +1,4 @@
+import { companionCatalog } from "./companion-presets.js";
 export const minimumColumns=15;
 export const maximumColumns=64;
 export const maxRows=10;
@@ -8,7 +9,7 @@ export let columns=minimumColumns;
 const retiredWidgets=new Set(["damedast.banking","damedast.search","damedast.games","damedast.key-generator","damedast.calculator","damedast.json-formatter","damedast.timestamp"]);
 export const isRetiredWidget=key=>retiredWidgets.has(key);
 export function activeCatalog(catalog) {
-  return catalog.map(app=>({...app,widgets:app.widgets.filter(widget=>!isRetiredWidget(widget.key)),
+  return catalog.map(companionCatalog).map(app=>({...app,widgets:app.widgets.filter(widget=>!isRetiredWidget(widget.key)),
     defaults:app.defaults.filter(item=>!isRetiredWidget(item.widgetKey))}));
 }
 

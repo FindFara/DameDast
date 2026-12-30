@@ -1,4 +1,4 @@
-import { refreshFinanceDefaults } from "../dastpor/defaults.js";
+import { refreshCompanionDefaults } from "./companion-defaults.js";
 import { workspaceIcon } from "./workspace-icons.js";
 import { DeskController } from "../damedast/controller.js";
 import { Routines } from "../sarosamoon/routines.js";
@@ -49,7 +49,7 @@ const write = (key, value) => {
 
 // Preserve stable IDs and reuse positions from the local legacy board when they fit the new grid.
 function importGuestLayout(app, records) {
-  if(app.definition.key==="dastpor")return instantiate(app.defaults);
+  if(["dastpor","sarosamoon","sarzaboon"].includes(app.definition.key))return instantiate(app.defaults);
   const keys = { stopwatch: "damedast.stopwatch", googleServices: "damedast.tools", markets: "damedast.prices", clock: "damedast.clock", plainCalendar: "damedast.calendar",
     summary: "dastpor.net-worth", accounts: "dastpor.accounts", installments: "dastpor.installments",
     assets: "dastpor.investments", allocation: "dastpor.budget", goals: "dastpor.savings-goals",
@@ -300,7 +300,7 @@ export class ProductPlatform {
     const c = { ...context, today: today(), records: this.scopedRecords(context.records), routineWidgets: key => this.routines.widget(key) };
     const controls = key === "dastpor" ? action(c.amountsVisible ? bilingual("Hide amounts", "پنهان‌کردن مبالغ") : bilingual("Show amounts", "نمایش مبالغ"), "privacy") : "";
     this.grid.previewReady = node => { if (key === "damedast") refreshDeskClocks(node); };
-    this.grid.measure(root);
+    this.grid.measure(root,layout);
     root.innerHTML = this.grid.markup(layout, app.widgets, (widget, item) => renderers[key](widget.slice(key.length + 1), { ...this.desk.context(c, item), widgetPreview:item.preview===true }), controls);
     this.grid.attach(root, layout, app.widgets);
     this.desk.attach(root, c);
@@ -362,10 +362,10 @@ export class ProductPlatform {
         id: crypto.randomUUID(), revision: 0, widgets: importGuestLayout(app, records)
       };
       if (scope !== this.scope) return;
-      const financePreset=refreshFinanceDefaults(layout,app);
-      if(financePreset!==layout){
-        if(!read(localKey+":before-finance-defaults",null))write(localKey+":before-finance-defaults",layout);
-        layout=this.authenticated ? await this.request(`/${app.definition.key}/workspace`,"PUT",{revision:layout.revision,widgets:financePreset.widgets}) : financePreset;
+      const companionPreset=refreshCompanionDefaults(layout,app);
+      if(companionPreset!==layout){
+        if(!read(localKey+":before-companion-defaults-v2",null))write(localKey+":before-companion-defaults-v2",layout);
+        layout=this.authenticated ? await this.request(`/${app.definition.key}/workspace`,"PUT",{revision:layout.revision,widgets:companionPreset.widgets}) : companionPreset;
         if(scope!==this.scope)return;
       }
       if(app.definition.key==="damedast"){

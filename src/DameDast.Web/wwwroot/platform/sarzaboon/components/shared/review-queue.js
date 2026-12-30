@@ -1,6 +1,7 @@
 
 
 export function reviewQueue(c) {
+  c={...c,records:c.records.filter(row=>!row.deleted)};
   const reviews = new Map(c.records.filter(row => row.kind === "languageReview")
     .map(row => [JSON.stringify([row.data.vocabularyId, row.data.term]), row]));
   return c.records.filter(row => row.kind === "languageVocabulary").sort((a, b) => b.data.date.localeCompare(a.data.date))

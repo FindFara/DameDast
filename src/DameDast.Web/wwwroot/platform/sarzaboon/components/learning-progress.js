@@ -1,10 +1,8 @@
-import { localizedNumber, t } from "../../../i18n.js";
-import { action } from "../../shared/widgets.js";
+import { localizedNumber } from "../../../i18n.js";
 import { bilingual } from "../../shared/text.js";
+import { progressRing, companionAction } from "../../shared/companion-ui.js";
 import { languageContext } from "./shared/context.js";
-
 export default function render(c) {
-const {kind,todayWords,words}=languageContext(c);
-const goal = kind("languageGoal")[0]?.data.dailyWords || 10;
-      return `<dl class="widget-metrics"><div><dt>${bilingual("Words", "لغت‌ها")}</dt><dd>${localizedNumber(words.length)}</dd></div><div><dt>${t("Daily essays")}</dt><dd>${localizedNumber(kind("languageEssay").length)}</dd></div></dl><p>${localizedNumber(todayWords.length)} / ${localizedNumber(goal)} ${bilingual("daily words", "هدف لغت امروز")}</p><progress max="${goal}" value="${todayWords.length}" aria-label="${bilingual("Daily goal", "هدف روزانه")}"></progress>${action(bilingual("Daily goal", "هدف روزانه"), "learning-goal")}`;
+ const {kind,todayWords}=languageContext(c),value=Number(kind('languageGoal')[0]?.data.dailyWords),goal=Number.isFinite(value)&&value>0?Math.min(5000,value):10;
+ return `<div class="companion-summary">${progressRing(todayWords.length/goal*100,bilingual('Daily word goal','هدف واژه‌های امروز'))}<span><strong>${localizedNumber(todayWords.length)} <small>/ ${localizedNumber(goal)}</small></strong><small>${bilingual('today’s word goal','هدف واژهٔ امروز')}</small></span>${companionAction('learning-goal',bilingual('Change daily goal','تغییر هدف روزانه'),'edit')}</div>`;
 }

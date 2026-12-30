@@ -1,6 +1,7 @@
 import { taskEntries } from "../../../../notebook.js";
 
 export function productivityContext(c) {
+  c={...c,records:c.records.filter(row=>!row.deleted)};
   const kind = name => c.records.filter(row => row.kind === name);
   const tasks = taskEntries(c.records, c.now).map(row => ({ data: row }));
   const done = row => row.data.done;

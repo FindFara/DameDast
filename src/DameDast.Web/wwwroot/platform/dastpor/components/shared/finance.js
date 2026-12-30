@@ -15,7 +15,7 @@ export function cashForAccount(account, movements) {
 }
 
 export const integerAmount = (value, c) => amount(localizedNumber(value), c.amountsVisible);
-export const assetAmount = (value, c) => amount(decimalText(value, 2), c.amountsVisible);
+export const assetAmount = (value, c) => amount(localizedNumber(decimalText(value, 2), 2), c.amountsVisible);
 export const rows = records => [...records].sort((a, b) => b.data.date?.localeCompare(a.data.date));
 
 

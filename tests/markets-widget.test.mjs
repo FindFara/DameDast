@@ -85,13 +85,13 @@ test('Search normalizes Persian/Arabic text and updates empty category visibilit
  item.search.value='missing symbol';item.search.oninput();assert.equal(item.group.hidden,true);assert.equal(item.fields['[data-price-no-results]'].hidden,false);
 });
 
-test('Finance presets use the current independent charts and migrate only an untouched original layout',()=>{
+test('Finance presets use mixed summaries and independent widgets and migrate only an untouched original layout',()=>{
  const provider=readFileSync(new URL('../src/Modules/DameDast.Modules.DastPor/Widgets/DastPorWidgets.cs',import.meta.url),'utf8');
  const selected=provider.match(/DefaultWidgets => Defaults\(([^)]+)\)/)[1].match(/"[^"]+"/g).map(key=>'dastpor.'+JSON.parse(key));assert.deepEqual(selected,currentFinanceDefaults);
- const positions=[[0,0],[6,0],[0,4],[6,4]],defaults=currentFinanceDefaults.map((widgetKey,index)=>({widgetKey,positionX:positions[index][0],positionY:positions[index][1],width:6,height:4}));
+ const specs=[[10,0,5,2],[5,0,5,2],[0,0,5,2],[0,2,9,4],[9,2,6,7],[0,6,9,3]],defaults=currentFinanceDefaults.map((widgetKey,index)=>({widgetKey,positionX:specs[index][0],positionY:specs[index][1],width:specs[index][2],height:specs[index][3]}));
  const oldKeys=['net-worth','accounts','investments','monthly-income','monthly-expenses','cash-flow','installments','budget','recent-transactions'],oldPositions=[[0,0],[8,0],[0,2],[4,2],[8,2],[0,4],[4,4],[8,4],[0,6]];
  const layout={id:'finance',revision:0,widgets:oldKeys.map((key,index)=>({id:'old-'+index,widgetKey:'dastpor.'+key,configuration:null,width:index===0?8:4,height:2,positionX:oldPositions[index][0],positionY:oldPositions[index][1]}))};
- const app={definition:{key:'dastpor'},defaults};const updated=refreshFinanceDefaults(layout,app);assert.notEqual(updated,layout);assert.equal(updated.id,layout.id);assert.equal(updated.widgets.length,4);
+ const app={definition:{key:'dastpor'},defaults};const updated=refreshFinanceDefaults(layout,app);assert.notEqual(updated,layout);assert.equal(updated.id,layout.id);assert.equal(updated.widgets.length,6);
  const definitions=currentFinanceDefaults.map(key=>({key,defaultSize:{width:6,height:4},minimumSize:{width:3,height:2},maximumSize:{width:15,height:10}}));
  assert.deepEqual(fitLayout(updated.widgets,definitions,15),updated.widgets);
  assert.equal(refreshFinanceDefaults({...layout,revision:1},app).revision,1);

@@ -1,10 +1,8 @@
-import { dateText } from "../../../finance.js";
-import { localizedNumber, t } from "../../../i18n.js";
-import { link } from "../../shared/widgets.js";
+import { localizedNumber } from "../../../i18n.js";
 import { bilingual } from "../../shared/text.js";
 import { productivityContext } from "./shared/context.js";
-
 export default function render(c) {
-const {tasks,done,date,due,current}=productivityContext(c);
-return `<strong class="widget-value">${dateText(c.today, true)}</strong><p>${localizedNumber(current.filter(row => !done(row)).length)} ${bilingual("tasks today", "کار امروز")} · ${localizedNumber(due.filter(row => date(row) < c.today && !done(row)).length)} ${bilingual("overdue", "عقب‌افتاده")}</p>${link(t("Calendar"), "calendar")}`;
+ const {current,done}=productivityContext(c),date=new Date(`${c.today}T12:00:00Z`),locale=bilingual('en-US','fa-IR');
+ const part=options=>new Intl.DateTimeFormat(locale,{...options,timeZone:'Asia/Tehran'}).format(date);
+ return `<a class="companion-day" href="#calendar"><strong>${part({day:'numeric'})}</strong><span><b>${part({weekday:'long'})}</b><small>${part({month:'long',year:'numeric'})}</small><small>${localizedNumber(current.filter(row=>!done(row)).length)} ${bilingual('tasks ahead','کار پیش رو')}</small></span></a>`;
 }

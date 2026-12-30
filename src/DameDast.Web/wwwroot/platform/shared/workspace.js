@@ -1,3 +1,4 @@
+import { usesCompanionGrid } from "./companion-presets.js";
 import { workspaceIcon } from "./workspace-icons.js";
 import { programmingWidgetKeys } from "../damedast/programming-catalog.js";
 import { widgetCategories, widgetLibraryGroup, countWidgetCategories, matchesWidgetLibrary, nextWidgetCategory } from "./widget-catalog.js";
@@ -12,20 +13,20 @@ import { bilingual, platformText } from "./text.js";
 
 export class WorkspaceGrid {
  constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon:workspaceIcon,error,bookmarks,scope});}
- measure(root) {
+ measure(root,layout=this.viewLayout) {
   const style=getComputedStyle(root),gap=Math.min(8,Math.max(2,innerWidth*.005));
   const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
     height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
   const comfortable = document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
-  return setColumns(columnsForViewport(width,height,gap,comfortable ? 84 : 0));
+  return setColumns(usesCompanionGrid(layout) ? 15 : columnsForViewport(width,height,gap,comfortable ? 84 : 0));
  }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
   if(!layout) return '<section class="workspace-skeleton" aria-busy="true"><i></i><i></i><i></i></section>';
   layout={...layout,widgets:fitLayout(layout.widgets,definitions)};this.viewLayout=layout;
   const editing=!!this.editing,unplaced=layout.widgets.filter(item=>item.positionX<0);
-  return `<section class="product-workspace">${!editing && unplaced.length ? `<button type="button" class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
+  return `<section class="product-workspace ${usesCompanionGrid(layout) ? "is-companion-board" : ""}">${!editing && unplaced.length ? `<button type="button" class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
    <div class="product-grid ${editing ? "is-editing" : ""}" style="--workspace-columns:${columns}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
     const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
     const title=esc(item.configuration?.title || platformText(definition.displayName));
