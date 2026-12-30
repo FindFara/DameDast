@@ -5,6 +5,7 @@ import { ModuleNavigation } from '../src/DameDast.Web/wwwroot/platform/shared/mo
 import { moduleProfilePage, moduleSettingsPage } from '../src/DameDast.Web/wwwroot/platform/shared/module-settings.js';
 import { setLanguage } from '../src/DameDast.Web/wwwroot/i18n.js';
 import { usesModuleNavigation, moduleConfig } from '../src/DameDast.Web/wwwroot/platform/shared/module-config.js';
+import { workspaceIcon } from '../src/DameDast.Web/wwwroot/platform/shared/workspace-icons.js';
 const icon = () => '<svg aria-hidden="true"></svg>';
 const context = { space:'guest', product:'dastpor', records:[], session:{authenticated:false, passwordLogin:true} };
 
@@ -24,12 +25,12 @@ test('finance navigation has one return action, a final avatar destination and a
   const {document} = parseHTML(dashboard.markup('dastpor','moduleProfile'));
   const sidebar = document.querySelector('.module-sidebar');
   assert.equal(sidebar.querySelectorAll('a[href="/"]').length,1);
-  for (const [route,file] of Object.entries(moduleConfig('dastpor').navArtwork)) {
+  for (const [route,glyph] of moduleConfig('dastpor').groups.flatMap(([, , links]) => links)) {
     const link = sidebar.querySelector(`a[data-module-page="${route}"]`);
     assert.ok(link, `finance section ${route} is listed`);
-    assert.equal(link.querySelector('.module-nav-artwork img')?.getAttribute('src'), file, `section ${route} shows its artwork icon`);
+    assert.equal(link.firstElementChild.outerHTML, workspaceIcon(glyph), `section ${route} uses the shared widget icon`);
   }
-  assert.equal(sidebar.querySelector('a[data-module-page="moduleHome"] .module-nav-artwork'), null);
+  assert.equal(sidebar.querySelector('.module-side-navigation img, .module-side-navigation svg'), null);
   // Named groups are collapsed by default and expand on demand.
   const toggles = [...sidebar.querySelectorAll('[data-module-nav-toggle]')];
   assert.equal(toggles.length, 4);
@@ -132,6 +133,73 @@ test('productivity and learning menus keep account and settings inline with modu
       assert.ok(settings('notes').querySelector('[data-note-preference="view"]'));
       assert.deepEqual([...settings('calendar').querySelectorAll('[data-calendar-item]')].map(el=>el.dataset.calendarItem),['event','task','reminder']);
     }
+  }
+});
+
+test('all companion menus share widget glyphs, collapsed groups and footer order in both languages', () => {
+  for (const language of ['fa','en']) {
+    setLanguage(language);
+    for (const product of ['dastpor','sarosamoon','sarzaboon']) {
+      const config=moduleConfig(product);
+      const navigation=new ModuleNavigation({icon:()=>{throw Error('Legacy icon renderer used');},session:()=>context.session});
+      const {document}=parseHTML(navigation.markup(product,config.home));
+      for(const menu of document.querySelectorAll('.module-side-navigation')) {
+        for(const [route,glyph] of config.groups.flatMap(([, , links])=>links)) {
+          const link=menu.querySelector(`[data-module-page="${route}"]`);
+          assert.equal(link.firstElementChild.outerHTML,workspaceIcon(glyph),`${product}.${route}`);
+          assert.notEqual(link.firstElementChild.outerHTML,workspaceIcon('missing'),`Missing glyph for ${glyph}`);
+        }
+        assert.equal(menu.querySelector('img,svg'),null);
+        const home=menu.querySelector(`[data-module-page="${config.home}"]`);
+        assert.equal(home.closest('.module-nav-links').hidden,false);
+        assert.equal(home.closest('.module-nav-group').querySelector('[data-module-nav-toggle]'),null);
+        for(const toggle of menu.querySelectorAll('[data-module-nav-toggle]')) {
+          assert.equal(toggle.getAttribute('aria-expanded'),'false');
+          assert.equal(toggle.closest('.module-nav-group').querySelector('.module-nav-links').hidden,true);
+        }
+      }
+      for(const shell of [document.querySelector('.module-sidebar'),document.querySelector('#module-menu')]) {
+        const footer=shell.querySelector('.module-sidebar-footer');
+        assert.equal(footer.firstElementChild.querySelector('.module-back').getAttribute('href'),'/');
+        assert.equal(footer.lastElementChild.querySelector('.module-profile').getAttribute('href'),'#profile');
+        assert.equal(shell.querySelector('a[href="#settings"], .module-settings-entry'),null);
+      }
+    }
+  }
+});
+
+test('productivity and language active groups open on route changes in both sidebar and mobile drawer', () => {
+  setLanguage('fa');
+  for(const product of ['sarosamoon','sarzaboon']) {
+    const navigation=new ModuleNavigation({icon,session:()=>context.session});
+    const {document}=parseHTML(navigation.markup(product));
+    const config=moduleConfig(product);
+    assert.ok(config.groups.filter(([name])=>name).every(([, ,links])=>links.length<=3));
+    for(const [route] of config.groups.flatMap(([, ,links])=>links)) {
+      navigation.updateNavigation(document,route);
+      for(const menu of document.querySelectorAll('.module-side-navigation')) {
+        const active=menu.querySelector('[aria-current="page"]');
+        assert.equal(active.dataset.modulePage,route);
+        assert.equal(active.closest('.module-nav-links').hidden,false);
+        const toggle=active.closest('.module-nav-group').querySelector('[data-module-nav-toggle]');
+        if(toggle) assert.equal(toggle.getAttribute('aria-expanded'),'true');
+      }
+    }
+    const drawer=document.querySelector('#module-menu');
+    let closed=false;drawer.close=()=>{closed=true;};
+    const toggle=drawer.querySelector('[data-module-nav-toggle]');
+    navigation.handle({target:toggle});
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(closed,false,'Expanding a group must keep the drawer open');
+    navigation.handle({target:toggle});
+    assert.equal(toggle.getAttribute('aria-expanded'),'true');
+    navigation.updateNavigation(document,'moduleSettings','appearance');
+    for(const menu of document.querySelectorAll('.module-side-navigation')) {
+      assert.equal(menu.getAttribute('aria-label'),'تنظیمات');
+      assert.equal(menu.querySelector('[aria-current="page"]').dataset.moduleSettingsSection,'appearance');
+    }
+    navigation.updateNavigation(document,config.home);
+    for(const menu of document.querySelectorAll('.module-side-navigation')) assert.equal(menu.querySelector('[aria-current="page"]').dataset.modulePage,config.home);
   }
 });
 

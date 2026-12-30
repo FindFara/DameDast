@@ -43,7 +43,7 @@ export class WorkspaceGrid {
     <button class="platform-button platform-action" data-grid="add">${this.icon("plus")}${bilingual("Add widget","افزودن ویجت")}</button>
     <button class="platform-button" data-grid="reset">${this.icon("workbench")}${bilingual("Default layout","چیدمان پیش‌فرض")}</button>
     ${unplaced.length ? `<button class="platform-button" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}
-    <button class="platform-button" data-grid="edit">✓ ${bilingual("Done","پایان")}</button>
+    <button class="platform-button" data-grid="edit">${this.icon("check")} ${bilingual("Done","پایان")}</button>
     <span class="sr-only" id="workspace-edit-instructions">${bilingual("Drag any part of a card or use arrow keys to move. Delete removes it.","هر قسمت کارت را بکش یا با کلیدهای جهت جابه‌جا کن. کلید Delete کارت را حذف می‌کند.")}</span>
    </nav>` : ""}</section>`;
  }
@@ -82,7 +82,7 @@ export class WorkspaceGrid {
  }
  dialog(title,body) {
   const dialog=document.querySelector("#platform-dialog");dialog.onclick=null;
-  dialog.innerHTML=`<header><h2>${title}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">×</button></form></header>${body}`;
+  dialog.innerHTML=`<header><h2>${title}</h2><form method="dialog"><button class="platform-icon" aria-label="${t("Close")}">${this.icon("close")}</button></form></header>${body}`;
   if(!dialog.open)dialog.showModal();return dialog;
  }
  addDialog(layout,definitions) {

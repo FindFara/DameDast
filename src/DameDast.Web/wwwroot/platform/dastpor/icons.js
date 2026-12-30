@@ -1,22 +1,23 @@
 import { escapeHtml as esc } from "../../finance.js";
 import { bilingual } from "../shared/text.js";
+import { workspaceIcon } from "../shared/workspace-icons.js";
 
-// Original artwork is used only in the overview shortcut carousel.
+// Section shortcuts use the same glyphs as widget selection and module menus.
 const sections = [
-  ["transactions", "transactions.svg", "Transactions", "تراکنش‌ها"],
-  ["accounts", "accounts-hd.svg", "Accounts", "حساب‌ها"],
-  ["installments", "Agsat.svg", "Installments", "اقساط"],
-  ["savings", "Hadaf.svg", "Financial goals", "اهداف مالی"],
-  ["budgets", "Bodje.svg", "Budgets", "بودجه‌بندی"],
-  ["assets", "Sarmaye-gozari.svg", "Investments", "سرمایه‌گذاری"],
-  ["market", "Bazar.svg", "Market", "بازار"],
-  ["reports", "analytics-hd.svg", "Reports", "گزارش‌ها"],
+  ["transactions", "transactions", "Transactions", "تراکنش‌ها"],
+  ["accounts", "accounts", "Accounts", "حساب‌ها"],
+  ["installments", "installments", "Installments", "اقساط"],
+  ["savings", "savings", "Financial goals", "اهداف مالی"],
+  ["budgets", "budgets", "Budgets", "بودجه‌بندی"],
+  ["assets", "assets", "Investments", "سرمایه‌گذاری"],
+  ["market", "market", "Market", "بازار"],
+  ["reports", "reports", "Reports", "گزارش‌ها"],
 ];
 
 export function financeShortcuts(pages) {
   return `<div class="dastpor-shortcut-carousel"><nav class="dastpor-shortcuts" dir="rtl" aria-label="${bilingual("Finance sections", "بخش‌های مالی")}">
-    ${sections.filter(([key]) => pages.includes(key)).map(([key, file, en, fa]) => `<a href="#${key}"><img src="/DastPor/icons/${file}" width="88" height="88" alt="" decoding="async"><span>${esc(bilingual(en, fa))}</span></a>`).join("")}
-    </nav><button type="button" class="dastpor-shortcut-arrow dastpor-shortcut-next" aria-label="${bilingual("More finance sections", "نمایش بخش‌های مالی بیشتر")}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" class="dastpor-shortcut-arrow dastpor-shortcut-previous" aria-label="${bilingual("Previous finance sections", "نمایش بخش‌های مالی قبلی")}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div>`;
+    ${sections.filter(([key]) => pages.includes(key)).map(([key, glyph, en, fa]) => `<a href="#${key}">${workspaceIcon(glyph)}<span>${esc(bilingual(en, fa))}</span></a>`).join("")}
+    </nav><button type="button" class="dastpor-shortcut-arrow dastpor-shortcut-next" aria-label="${bilingual("More finance sections", "نمایش بخش‌های مالی بیشتر")}" hidden>${workspaceIcon("chevronLeft")}</button><button type="button" class="dastpor-shortcut-arrow dastpor-shortcut-previous" aria-label="${bilingual("Previous finance sections", "نمایش بخش‌های مالی قبلی")}" hidden>${workspaceIcon("chevronRight")}</button></div>`;
 }
 
 export function attachFinanceShortcuts(root) {

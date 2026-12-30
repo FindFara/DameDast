@@ -5,6 +5,7 @@ import { bilingual as label } from "./text.js";
 import { moduleConfig, moduleSettingsSections, resolveModuleSettingsSection } from "./module-config.js";
 
 import { moduleIcon } from "./module-icons.js";
+import { workspaceIcon as icon } from "./workspace-icons.js";
 
 export class ModuleNavigation {
   constructor(callbacks) { this.callbacks = callbacks; }
@@ -13,22 +14,14 @@ export class ModuleNavigation {
     const config = moduleConfig(key);
     this.key = key;
     const groups = config.groups;
-    const { icon } = this.callbacks;
     const session = this.callbacks.session?.() || {};
-    // Module artwork (e.g. DastPor finance icons) replaces the generic glyph in the sidebar.
-    const navIcon = (route, glyph) => {
-      const file = config.navArtwork?.[route];
-      return file
-        ? `<i class="module-nav-artwork"><img src="${file}" alt="" aria-hidden="true" decoding="async"></i>`
-        : icon(glyph);
-    };
-    const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${navIcon(route, glyph)}<span>${esc(title)}</span></a>`;
+    const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${esc(title)}</span></a>`;
     const profile = `<a href="#profile" class="module-profile" data-module-page="moduleProfile" ${page === "moduleProfile" ? 'aria-current="page"' : ""}>${accountAvatarMarkup(session)}<span><strong dir="auto">${esc(session.name || label("Personal account", "حساب شخصی"))}</strong><small>${session.authenticated ? label("Your account", "حساب شما") : label("Guest", "مهمان")}</small></span></a>`;
-    const back = `<a href="/" class="module-back"><i class="fi fi-rr-home" aria-hidden="true"></i><span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;
+    const back = `<a href="/" class="module-back">${icon("home")}<span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;
     // Named groups collapse by default; the group holding the active page stays open.
     const mainMenu = `${groups.map(([en, fa, links]) => {
       const collapsed = !!en && !links.some(([route]) => route === page);
-      const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>` : "";
+      const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<span class="module-nav-chevron">${icon("chevronDown")}</span></button></h2>` : "";
       return `<div class="module-nav-group">${header}<div class="module-nav-links" ${collapsed ? "hidden" : ""}>${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div></div>`;
     }).join("")}`;
     const settingsMenu = `<div class="module-nav-group"><h2>${t("Settings")}</h2>${moduleSettingsSections(key).map(([id, glyph, title]) => `<a href="#settings/${id}" data-module-page="moduleSettings" data-module-settings-section="${id}">${icon(glyph)}<span>${t(title)}</span></a>`).join("")}</div>`;
@@ -72,10 +65,13 @@ export class ModuleNavigation {
       nav.setAttribute("aria-label", context === "settings" ? t("Settings") : label("Companion sections", "بخش‌های هم‌دست"));
       if (previous !== context) nav.scrollTop = this.menuScroll[scrollKey(context)] || 0;
     }
-    const activeGroup = nav?.querySelector('.module-nav-links [aria-current="page"]')?.closest(".module-nav-links");
-    if (activeGroup) {
-      activeGroup.hidden = false;
-      activeGroup.parentElement.querySelector("[data-module-nav-toggle]")?.setAttribute("aria-expanded", "true");
+    for (const menu of root.querySelectorAll(".module-side-navigation")) {
+      menu.setAttribute("aria-label", context === "settings" ? t("Settings") : label("Companion sections", "بخش‌های هم‌دست"));
+      const activeGroup = menu.querySelector('.module-nav-links [aria-current="page"]')?.closest(".module-nav-links");
+      if (activeGroup) {
+        activeGroup.hidden = false;
+        activeGroup.parentElement.querySelector("[data-module-nav-toggle]")?.setAttribute("aria-expanded", "true");
+      }
     }
   }
 

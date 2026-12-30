@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { parseHTML } from 'linkedom';
+import { workspaceIcon } from '../src/DameDast.Web/wwwroot/platform/shared/workspace-icons.js';
 import { overviewData, SarosamoonDashboard } from '../src/DameDast.Web/wwwroot/platform/sarosamoon/dashboard.js';
 import { moduleConfig } from '../src/DameDast.Web/wwwroot/platform/shared/module-config.js';
 const now = new Date('2026-12-25T09:00:00Z');
@@ -20,10 +22,14 @@ test('upcoming reminders follow their repeat schedule and omit completed reminde
   const data=overviewData([reminder('later','2026-12-27'),reminder('first','2026-12-26'),reminder('past','2026-12-24'),reminder('done','2026-12-26',true)],now);
   assert.deepEqual(data.reminders.map(row=>row.id),['first','later']);
 });
-test('overview escapes titles, shows six artwork links, retains extra sections and workspace', () => {
+test('overview escapes titles, uses six shared section icons, retains extra sections and workspace', () => {
   const root={innerHTML:'',querySelector:()=>null};
   new SarosamoonDashboard().render(root,{records:[note('today',[{id:'x',text:'<script>unsafe</script>',dueDate:'2026-12-25'}])],now},['notes','tasks','calendar','routines','goals','reminders','projects','habits']);
-  assert.equal((root.innerHTML.match(/<img /g)||[]).length,6);
+  const { document }=parseHTML(root.innerHTML);
+  const shortcuts=[...document.querySelectorAll('.dastpor-shortcuts > a')];
+  assert.equal(shortcuts.length,6);
+  assert.equal(document.querySelector('.dastpor-shortcuts img, .dastpor-shortcuts svg'),null);
+  for(const link of shortcuts) assert.equal(link.firstElementChild.outerHTML,workspaceIcon(link.getAttribute('href').slice(1)));
   assert.ok(root.innerHTML.includes('&lt;script&gt;unsafe&lt;/script&gt;'));
   for(const name of ['projects','habits','workspace']) assert.ok(root.innerHTML.includes(`href="#${name}"`));
   assert.equal(moduleConfig('sarosamoon').home,'moduleHome');

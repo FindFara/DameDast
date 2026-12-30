@@ -76,8 +76,7 @@ function importGuestLayout(app, records) {
 
 export class ProductPlatform {
   constructor(callbacks) {
-    const originalIcon=callbacks.icon;
-    callbacks={...callbacks,icon:(name,...args)=>document.body.dataset.platformPage==="workspace" ? workspaceIcon(name) : originalIcon(name,...args)};
+    callbacks={...callbacks,icon:workspaceIcon};
     this.callbacks = callbacks;
     this.catalog = activeCatalog(read(catalogKey, []));
     this.workspaces = new Map();
