@@ -8,8 +8,10 @@ const configs = {
     home: "moduleHome", homeHref: "#home", icon: "wallet", title: ["DastPor", "دست‌پر"], caption: ["Your finances, at a glance", "دستیار مالی شما"],
     groups: [
       ["", "", [["moduleHome", "overview", "Overview", "نمای کلی"]]],
-      ["Financial management", "مدیریت مالی", [["transactions", "transactions", "Transactions", "تراکنش‌ها"], ["accounts", "accounts", "Accounts", "حساب‌ها"], ["installments", "installments", "Installments", "اقساط"], ["budgets", "budgets", "Budgets", "بودجه‌بندی"]]],
-      ["Assets and planning", "دارایی و برنامه‌ریزی", [["savings", "goals", "Financial goals", "اهداف مالی"], ["assets", "assets", "Investments", "سرمایه‌گذاری"], ["market", "market", "Market", "بازار"], ["reports", "reports", "Reports", "گزارش‌ها"]]],
+      ["Financial management", "مدیریت مالی", [["transactions", "transactions", "Transactions", "تراکنش‌ها"], ["accounts", "accounts", "Accounts", "حساب‌ها"], ["installments", "installments", "Installments", "اقساط"]]],
+      ["Assets and planning", "دارایی و برنامه‌ریزی", [["budgets", "budgets", "Budgets", "بودجه‌بندی"], ["savings", "goals", "Financial goals", "اهداف مالی"], ["assets", "assets", "Investments", "سرمایه‌گذاری"]]],
+      ["Market", "بازار", [["market", "market", "Market", "بازار"]]],
+      ["Reports", "گزارش‌ها", [["reports", "reports", "Reports", "گزارش‌ها"]]],
     ],
     mobile: ["moduleHome", "transactions", "accounts"], notifications: ["installments", "goals", "checks"],
     navArtwork: {
