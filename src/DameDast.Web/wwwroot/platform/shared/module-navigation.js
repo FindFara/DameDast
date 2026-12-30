@@ -26,7 +26,12 @@ export class ModuleNavigation {
     const profile = `<a href="#profile" class="module-profile" data-module-page="moduleProfile" ${page === "moduleProfile" ? 'aria-current="page"' : ""}>${accountAvatarMarkup(session)}<span><strong dir="auto">${esc(session.name || label("Personal account", "حساب شخصی"))}</strong><small>${session.authenticated ? label("Your account", "حساب شما") : label("Guest", "مهمان")}</small></span></a>`;
     const settings = navLink("moduleSettings", "#settings", "settings", t("Settings"), "module-settings-entry");
     const back = `<a href="/" class="module-back"><i class="fi fi-rr-home" aria-hidden="true"></i><span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;
-    const mainMenu = `${groups.map(([en, fa, links]) => `<div class="module-nav-group">${en ? `<h2>${label(en, fa)}</h2>` : ""}${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div>`).join("")}`;
+    // Named groups collapse by default; the group holding the active page stays open.
+    const mainMenu = `${groups.map(([en, fa, links]) => {
+      const collapsed = !!en && !links.some(([route]) => route === page);
+      const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></h2>` : "";
+      return `<div class="module-nav-group">${header}<div class="module-nav-links" ${collapsed ? "hidden" : ""}>${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div></div>`;
+    }).join("")}`;
     const utilities = `<div class="module-nav-group module-settings-links" data-module-main-utilities><h2>${label("General", "عمومی")}</h2>${settings}${back}</div>`;
     const settingsMenu = `<div class="module-nav-group"><h2>${t("Settings")}</h2>${moduleSettingsSections(key).map(([id, glyph, title]) => `<a href="#settings/${id}" data-module-page="moduleSettings" data-module-settings-section="${id}">${icon(glyph)}<span>${t(title)}</span></a>`).join("")}</div>`;
     const footer = `<div data-module-menu-context="main">${profile}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div>`;
@@ -70,6 +75,11 @@ export class ModuleNavigation {
       nav.setAttribute("aria-label", context === "settings" ? t("Settings") : label("Companion sections", "بخش‌های هم‌دست"));
       if (previous !== context) nav.scrollTop = this.menuScroll[scrollKey(context)] || 0;
     }
+    const activeGroup = nav?.querySelector('.module-nav-links [aria-current="page"]')?.closest(".module-nav-links");
+    if (activeGroup) {
+      activeGroup.hidden = false;
+      activeGroup.parentElement.querySelector("[data-module-nav-toggle]")?.setAttribute("aria-expanded", "true");
+    }
   }
 
   handle(event) {
@@ -82,6 +92,13 @@ export class ModuleNavigation {
       return;
     }
     const target = control.dataset.moduleToggle;
+    const navToggle = control.closest("[data-module-nav-toggle]");
+    if (navToggle) {
+      const links = navToggle.closest(".module-nav-group").querySelector(".module-nav-links");
+      links.hidden = !links.hidden;
+      navToggle.setAttribute("aria-expanded", String(!links.hidden));
+      return;
+    }
     if (target) {
       const dialog = document.getElementById(`module-${target}`);
       dialog.showModal();

@@ -30,6 +30,18 @@ test('finance navigation has one return action, a final avatar destination and a
     assert.equal(link.querySelector('.module-nav-artwork img')?.getAttribute('src'), file, `section ${route} shows its artwork icon`);
   }
   assert.equal(sidebar.querySelector('a[data-module-page="moduleHome"] .module-nav-artwork'), null);
+  // Named groups are collapsed by default and expand on demand.
+  const toggles = [...sidebar.querySelectorAll('[data-module-nav-toggle]')];
+  assert.equal(toggles.length, 4);
+  assert.ok(toggles.every(toggle => toggle.getAttribute('aria-expanded') === 'false'));
+  assert.ok([...sidebar.querySelectorAll('.module-nav-links')].slice(1).every(links => links.hidden));
+  assert.equal(sidebar.querySelector('.module-nav-links').hidden, false);
+  dashboard.handle({target: toggles[0]});
+  assert.equal(toggles[0].getAttribute('aria-expanded'), 'true');
+  assert.equal(toggles[0].closest('.module-nav-group').querySelector('.module-nav-links').hidden, false);
+  const marketMarkup = parseHTML(dashboard.markup('dastpor','market')).document;
+  const marketToggle = marketMarkup.querySelector('[data-module-page="market"]').closest('.module-nav-group').querySelector('[data-module-nav-toggle]');
+  assert.equal(marketToggle.getAttribute('aria-expanded'), 'true');
   assert.equal(sidebar.querySelectorAll('a[href="/dastpor#workspace"]').length,0);
   const profile = sidebar.querySelector('.module-profile');
   assert.equal(profile.getAttribute('href'),'#profile');
