@@ -12,6 +12,16 @@ const configs = {
       ["Assets and planning", "دارایی و برنامه‌ریزی", [["savings", "goals", "Financial goals", "اهداف مالی"], ["assets", "assets", "Investments", "سرمایه‌گذاری"], ["market", "market", "Market", "بازار"], ["reports", "reports", "Reports", "گزارش‌ها"]]],
     ],
     mobile: ["moduleHome", "transactions", "accounts"], notifications: ["installments", "goals", "checks"],
+    navArtwork: {
+      transactions: "/DastPor/icons/transactions.svg",
+      accounts: "/DastPor/icons/accounts-hd.svg",
+      installments: "/DastPor/icons/Agsat.svg",
+      budgets: "/DastPor/icons/Bodje.svg",
+      savings: "/DastPor/icons/Hadaf.svg",
+      assets: "/DastPor/icons/Sarmaye-gozari.svg",
+      market: "/DastPor/icons/Bazar.svg",
+      reports: "/DastPor/icons/analytics-hd.svg",
+    },
   },
   sarosamoon: {
     home: "moduleHome", homeHref: "#home", icon: "tasks", title: ["SarOSamoon", "سر و سامان"], caption: ["Plan and track your day", "برنامه‌ریزی و پیگیری روزمره"],

@@ -32,6 +32,9 @@ html body[data-module-navigation] #platform-shell { display: contents; }
 .module-sidebar :is(a, button):hover, .module-mobile-menu :is(a, button):hover { background: var(--hover); }
 .module-sidebar :is(a, button)[aria-current="page"] { background: var(--selected); color: var(--accent-ink); box-shadow: inset -3px 0 var(--accent); font-weight: 700; }
 .module-sidebar svg, .module-mobile-menu svg { color: var(--accent-ink); width: 20px; height: 20px; }
+.module-nav-artwork { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; padding: 3px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.module-nav-artwork img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.module-nav-artwork svg { color: var(--accent-ink); width: 20px; height: 20px; }
 .module-brand svg { color: inherit; width: 28px; height: 28px; }
 .module-settings-links { border-block-start: 1px solid var(--border); margin-block-start: var(--space-2); padding-block-start: var(--space-2); }
 .module-sidebar-footer { flex-shrink: 0; margin-block-start: auto; border-block-start: 1px solid var(--border); padding-block-start: var(--space-3); display: grid; gap: var(--space-2); }

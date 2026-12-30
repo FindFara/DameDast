@@ -15,7 +15,14 @@ export class ModuleNavigation {
     const groups = config.groups;
     const { icon } = this.callbacks;
     const session = this.callbacks.session?.() || {};
-    const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${esc(title)}</span></a>`;
+    // Module artwork (e.g. DastPor finance icons) replaces the generic glyph in the sidebar.
+    const navIcon = (route, glyph) => {
+      const file = config.navArtwork?.[route];
+      return file
+        ? `<i class="module-nav-artwork"><img src="${file}" alt="" aria-hidden="true" decoding="async"></i>`
+        : icon(glyph);
+    };
+    const navLink = (route, href, glyph, title, className = "") => `<a class="${className}" href="${href}" data-module-page="${route}" ${page === route ? 'aria-current="page"' : ""}>${navIcon(route, glyph)}<span>${esc(title)}</span></a>`;
     const profile = `<a href="#profile" class="module-profile" data-module-page="moduleProfile" ${page === "moduleProfile" ? 'aria-current="page"' : ""}>${accountAvatarMarkup(session)}<span><strong dir="auto">${esc(session.name || label("Personal account", "حساب شخصی"))}</strong><small>${session.authenticated ? label("Your account", "حساب شما") : label("Guest", "مهمان")}</small></span></a>`;
     const settings = navLink("moduleSettings", "#settings", "settings", t("Settings"), "module-settings-entry");
     const back = `<a href="/" class="module-back"><i class="fi fi-rr-home" aria-hidden="true"></i><span>${label("Back to workspace", "بازگشت به میز کار")}</span></a>`;

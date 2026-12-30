@@ -24,6 +24,12 @@ test('finance navigation has one return action, a final avatar destination and a
   const {document} = parseHTML(dashboard.markup('dastpor','moduleProfile'));
   const sidebar = document.querySelector('.module-sidebar');
   assert.equal(sidebar.querySelectorAll('a[href="/"]').length,1);
+  for (const [route,file] of Object.entries(moduleConfig('dastpor').navArtwork)) {
+    const link = sidebar.querySelector(`a[data-module-page="${route}"]`);
+    assert.ok(link, `finance section ${route} is listed`);
+    assert.equal(link.querySelector('.module-nav-artwork img')?.getAttribute('src'), file, `section ${route} shows its artwork icon`);
+  }
+  assert.equal(sidebar.querySelector('a[data-module-page="moduleHome"] .module-nav-artwork'), null);
   assert.equal(sidebar.querySelectorAll('a[href="/dastpor#workspace"]').length,0);
   const profile = sidebar.querySelector('.module-profile');
   assert.equal(profile.getAttribute('href'),'#profile');
