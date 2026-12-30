@@ -47,14 +47,16 @@ test('finance navigation has one return action, a final avatar destination and a
   assert.equal(profile.getAttribute('href'),'#profile');
   assert.equal(profile.hasAttribute('aria-haspopup'),false);
   assert.equal(profile.hasAttribute('data-platform'),false);
-  assert.equal(sidebar.querySelector('.module-sidebar-footer [data-module-menu-context="main"]').lastElementChild,profile);
+  assert.equal(sidebar.querySelector('.module-sidebar-account').lastElementChild,profile);
   assert.equal(profile.getAttribute('aria-current'),'page');
   // Settings lives in the account page; the sidebar only keeps the workspace return action last.
   assert.equal(sidebar.querySelector('a[href="#settings"], .module-settings-entry'), null);
   assert.equal(sidebar.querySelector('.module-settings-links h2'), null);
   const utilities = sidebar.querySelector('[data-module-main-utilities]');
   assert.equal(utilities.textContent.trim(), 'Back to workspace');
-  assert.equal(sidebar.querySelector('.module-side-navigation').lastElementChild, utilities);
+  const footer = sidebar.querySelector('.module-sidebar-footer');
+  assert.equal(footer.firstElementChild, utilities);
+  assert.equal(footer.lastElementChild, sidebar.querySelector('.module-sidebar-account'));
   assert.equal(sidebar.querySelector('[data-platform="profile"],[data-module-settings]'),null);
   const sameSidebar = sidebar;
   dashboard.updateNavigation(document,'moduleSettings');

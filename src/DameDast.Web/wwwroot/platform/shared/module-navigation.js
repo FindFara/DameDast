@@ -31,15 +31,13 @@ export class ModuleNavigation {
       const header = en ? `<h2><button type="button" data-module-nav-toggle aria-expanded="${!collapsed}">${label(en, fa)}<svg class="module-nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>` : "";
       return `<div class="module-nav-group">${header}<div class="module-nav-links" ${collapsed ? "hidden" : ""}>${links.map(([route, glyph, english, persian]) => navLink(route, route === config.home ? config.homeHref : `#${route}`, glyph, label(english, persian))).join("")}</div></div>`;
     }).join("")}`;
-    const utilities = `<div class="module-nav-group module-settings-links" data-module-main-utilities>${back}</div>`;
     const settingsMenu = `<div class="module-nav-group"><h2>${t("Settings")}</h2>${moduleSettingsSections(key).map(([id, glyph, title]) => `<a href="#settings/${id}" data-module-page="moduleSettings" data-module-settings-section="${id}">${icon(glyph)}<span>${t(title)}</span></a>`).join("")}</div>`;
-    const footer = `<div data-module-menu-context="main">${profile}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div>`;
+    const footer = `<div class="module-sidebar-return" data-module-main-utilities data-module-menu-context="main">${back}</div><div data-module-menu-context="settings" hidden>${navLink(config.home, config.homeHref, "arrow", label("Back", "بازگشت"), "module-settings-back")}</div><div class="module-sidebar-account" data-module-menu-context="main">${profile}</div>`;
     return `<aside class="module-sidebar" aria-label="${esc(label(...config.title)) + " · " + t("Menu")}">
       <a class="module-brand" href="${config.homeHref}"><i>${moduleIcon(key, icon, config.icon)}</i><span><strong>${esc(label(...config.title))}</strong><small>${esc(label(...config.caption))}</small></span></a>
       <nav class="module-side-navigation" aria-label="${label("Companion sections", "بخش‌های هم‌دست")}">
         <div data-module-menu-context="main">${mainMenu}</div>
         <div data-module-menu-context="settings" hidden>${settingsMenu}</div>
-        ${utilities}
       </nav>
       <div class="module-sidebar-footer">${footer}</div>
     </aside>
