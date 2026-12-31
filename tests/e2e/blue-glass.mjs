@@ -24,7 +24,7 @@ try {
   // Resizing the shared shell recalculates tracks without writing the saved layout.
   await open('/'); await page.locator('.product-widget').first().waitFor();
   const savedLayouts=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(key=>key.startsWith('damedast:workspace:')).map(key=>[key,localStorage.getItem(key)])));
-  for(const size of [{width:1366,height:768,scale:.8625},{width:1440,height:900,scale:.9775},{width:1536,height:864,scale:.9775},{width:2560,height:1440,scale:1.15}]) {
+  for(const size of [{width:1366,height:768,scale:.6375},{width:1440,height:900,scale:.7225},{width:1536,height:864,scale:.7225},{width:2560,height:1440,scale:.85}]) {
     await page.setViewportSize({width:size.width,height:size.height});
     await page.waitForFunction(({scale})=>{
       const grid=document.querySelector('.product-grid');

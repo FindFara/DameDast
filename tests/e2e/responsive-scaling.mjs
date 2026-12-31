@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 const origin = process.env.DAMEDAST_UI_URL || 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ executablePath: process.env.DAMEDAST_CHROMIUM || undefined });
 const sizes = [
-  [1920, 1080, 1.15], [1600, 900, 1.035], [1440, 900, .9775], [1366, 768, .8625], [1024, 768, .8625],
+  [1920, 1080, .85], [1600, 900, .765], [1440, 900, .7225], [1366, 768, .6375], [1024, 768, .6375],
 ];
 const products = [
   ['', '', '#workbench'], ['dastpor', '#workspace', '#transactions'],
@@ -130,14 +130,14 @@ try {
     await page.goto(`${origin}/${product}?lang=en${internal}`, { waitUntil: 'domcontentloaded' });
     await page.locator('#view > *').first().waitFor();
     assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
-    assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - .8625) < .001);
+    assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - .6375) < .001);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     console.log(`Workspace and internal page passed at desktop scales for ${product || 'damedast'}`);
   }
 
   for (const width of [1919, 1599, 1439, 1023, 768, 390]) {
     await page.setViewportSize({ width, height: 1080 });
-    const expected = width >= 1600 ? 1.035 : width >= 1440 ? .9775 : width >= 1024 ? .8625 : 1;
+    const expected = width >= 1600 ? .765 : width >= 1440 ? .7225 : width >= 1024 ? .6375 : 1;
     assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - expected) < .001, String(width));
   }
   const tablet = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });

@@ -19,8 +19,8 @@ body { zoom: var(--ui-scale); }
   @media (width >= 1024px) and (not ((hover: none) and (pointer: coarse))) {
     :root {
       --ui-desktop-base-scale: 1;
-      --ui-desktop-enlargement: 1.15;
-      --ui-scale: calc(var(--ui-desktop-base-scale) * var(--ui-desktop-enlargement));
+      --ui-desktop-scale-factor: .85;
+      --ui-scale: calc(var(--ui-desktop-base-scale) * var(--ui-desktop-scale-factor));
       --ui-target-floor: calc(24px / var(--ui-scale));
       --ui-caption-floor: calc(10px / var(--ui-scale));
     }
