@@ -1,6 +1,7 @@
 import { closeIcon } from "./ui-icons.js";
 import { t, getLanguage } from "./i18n.js";
 import { escapeHtml as esc } from "./finance.js";
+import { layoutRect, layoutScale } from "./platform/shared/ui-scale.js";
 
 export const normalizeOptionText = value => String(value).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/ي/g,"ی").replace(/ك/g,"ک").toLocaleLowerCase().trim();
 export function filterOptions(options, query) {
@@ -35,12 +36,13 @@ export function installSelectSheet() {
   }
   function positionOptions() {
     if (!returnButton || dialog.hidden) return;
-    const anchor = returnButton.getBoundingClientRect();
-    const parent = returnButton.parentElement.getBoundingClientRect();
-    const width = Math.min(Math.max(anchor.width, 240), innerWidth - 24);
+    const anchor = layoutRect(returnButton);
+    const parent = layoutRect(returnButton.parentElement);
+    const viewportWidth = innerWidth / layoutScale(dialog);
+    const width = Math.min(Math.max(anchor.width, 240), viewportWidth - 24);
     const left = getLanguage() === "fa" ? anchor.right - width : anchor.left;
     dialog.style.width = `${width}px`;
-    dialog.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, left)) - parent.left}px`;
+    dialog.style.left = `${Math.max(12, Math.min(viewportWidth - width - 12, left)) - parent.left}px`;
     dialog.style.top = `${anchor.bottom - parent.top + 4}px`;
   }
   function open(select,error="") {

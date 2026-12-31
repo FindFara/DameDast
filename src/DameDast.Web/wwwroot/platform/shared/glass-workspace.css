@@ -479,18 +479,21 @@ html body[data-product][data-platform-page="workspace"] .product-widget .exercis
 
 /* One full-width, 10-row board with adaptive square columns. Blank space has no placeholder controls. */
 html body[data-product][data-platform-page="workspace"] {
-  height:100dvh;
+  height:var(--ui-viewport-height);
   min-height:0;
   overflow:clip;
 }
 html body[data-product][data-platform-page="workspace"] main {
-  height:100dvh;
+  height:var(--ui-viewport-height);
+  max-height:var(--workspace-max-height);
   min-height:0;
   overflow:clip;
 }
 html body[data-product][data-platform-page="workspace"] #view {
   height:100%;
   min-height:0;
+  max-width:var(--workspace-max-width);
+  margin-inline:auto;
   box-sizing:border-box;
   padding-block-start:24px;
   padding-inline:12px;
@@ -521,7 +524,7 @@ html body[data-product][data-platform-page="workspace"] .workspace-overflow {
 }
 html body[data-product][data-platform-page="workspace"] .product-grid,
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing {
-  --workspace-row-gap:clamp(2px,.5vw,8px);
+  --workspace-row-gap:clamp(2px,.5vw,var(--workspace-grid-gap));
   display:grid;
   grid-template-columns:repeat(var(--workspace-columns,15),minmax(0,1fr)) !important;
   grid-template-rows:repeat(10,minmax(0,1fr));
@@ -572,7 +575,7 @@ html body[data-product][data-platform-page="workspace"] .product-widget>header {
   margin-bottom:4px;
   min-height:20px;
 }
-html body[data-product][data-platform-page="workspace"] .product-widget>header h2 { font-size:clamp(10px,1vw,14px); }
+html body[data-product][data-platform-page="workspace"] .product-widget>header h2 { font-size:max(var(--ui-caption-floor),clamp(10px,1vw,14px)); }
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget>header {
   position:absolute;
   inset:2px 2px auto;
@@ -606,7 +609,7 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-widget {
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-heading,
 html body[data-product][data-platform-page="workspace"] .desk-calendar-heading button {
-  min-height:24px !important;
+  min-height:max(24px,var(--ui-target-floor)) !important;
   height:24px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { margin:0; font-size:9px; overflow:hidden; }
@@ -697,9 +700,9 @@ html body[data-product][data-platform-page="workspace"] .product-widget .desk-li
 }
 
 /* Leave a clear gap between the secondary date and weekday row. */
-html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:24px 18px minmax(0,1fr) auto; row-gap:6px; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:max(24px,var(--ui-target-floor)) 18px minmax(0,1fr) auto; row-gap:6px; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:not(:has(.desk-calendar-footer)) {
-  grid-template-rows:24px 18px minmax(0,1fr);
+  grid-template-rows:max(24px,var(--ui-target-floor)) 18px minmax(0,1fr);
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { border:0; padding:0; }
 
@@ -745,6 +748,7 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
 html body[data-product][data-platform-page="workspace"] .widget-delete {
  position:absolute;inset-block-start:5px;inset-inline-start:5px;z-index:15;
  display:grid;place-items:center;width:24px;height:24px;min-height:24px;
+ min-inline-size:var(--ui-target-floor);min-block-size:max(24px,var(--ui-target-floor));
  padding:0;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);
  cursor:pointer;font-size:19px;line-height:1;box-shadow:0 2px 6px color-mix(in srgb, var(--accent) 3%, transparent);
 }
@@ -894,7 +898,7 @@ html body[data-product]:is([data-platform-page="workspace"],[data-product="dastp
 }
 html body[data-product]:is([data-platform-page="workspace"],[data-product="dastpor"]) .workspace-dock :is(a,button):hover { background:var(--glass-hover);color:var(--dock-accent); }
 .workspace-dock svg { width:21px;height:21px;flex-shrink:0;stroke-linecap:round;stroke-linejoin:round; }
-.workspace-dock :is(a,button)>span { position:static;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px; }
+.workspace-dock :is(a,button)>span { position:static;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(10px,var(--ui-caption-floor)); }
 .workspace-dock-divider { flex:none;width:1px;background:var(--platform-border);margin:8px 2px; }
 html body[data-product][data-platform-page="workspace"][data-workspace-editing="true"] .workspace-dock-shell { display:none; }
 html body[data-product][data-platform-page="workspace"] #platform-dialog.workspace-module-dialog {
@@ -1402,7 +1406,7 @@ html body[data-product][data-platform-page="workspace"] [data-widget-type="damed
 .prices-heading>strong {font-size:12px;line-height:24px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .prices-heading-actions {display:flex;align-items:center;direction:ltr;gap:8px;opacity:0;visibility:hidden;}
 .product-widget:is(:hover,:focus-within) .prices-heading-actions,.prices-heading-actions:has(details[open]) {opacity:1;visibility:visible;}
-html body[data-product][data-platform-page="workspace"] .prices-heading-actions :is(.desk-icon-control,summary) {display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--platform-muted);line-height:1;cursor:pointer;box-shadow:none;list-style:none;}
+html body[data-product][data-platform-page="workspace"] .prices-heading-actions :is(.desk-icon-control,summary) {display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;min-width:max(22px,var(--ui-target-floor));min-height:max(22px,var(--ui-target-floor));padding:0;border:0;border-radius:4px;background:transparent;color:var(--platform-muted);line-height:1;cursor:pointer;box-shadow:none;list-style:none;}
 html body[data-product][data-platform-page="workspace"] .prices-heading-actions .fi {font-size:13px;width:13px;height:13px;}
 html body[data-product][data-platform-page="workspace"] .prices-heading-actions .fi-rr-menu-dots {font-size:11px;width:11px;height:11px;}
 .prices-menu summary::-webkit-details-marker {display:none;}
@@ -1435,13 +1439,13 @@ html body[data-product][data-platform-page="workspace"] .prices-dropdown footer 
 @media (hover:none) {.prices-heading-actions {opacity:1;visibility:visible;}}
 
 /* Existing widget headers share the prices header's typography and control scale. */
-html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) {--widget-heading-height:24px;--widget-heading-size:12px;}
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) {--widget-heading-height:24px;--widget-heading-size:max(12px,var(--ui-caption-floor));}
 html body[data-product][data-platform-page="workspace"] .product-widget>header,
 html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) :is(.prices-heading,.network-header,.timer-heading) {align-items:center;min-height:var(--widget-heading-height);gap:8px;margin-bottom:6px;border:0;background:transparent;color:var(--platform-ink);}
 html body[data-product][data-platform-page="workspace"] .product-widget>header h2,
 html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) :is(.prices-heading>strong,.network-header>h3,.timer-heading>span,.desk-developer-tool>h3,.desk-calendar-heading>strong) {margin:0;font-size:var(--widget-heading-size);font-weight:650;line-height:var(--widget-heading-height);color:var(--platform-ink);}
 html body[data-product][data-platform-page="workspace"] .product-widget>header :is(button,summary),
-html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) .desk-calendar-heading button {display:grid;place-items:center;min-width:22px;min-height:22px;width:22px;height:22px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--platform-muted);}
+html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card) .desk-calendar-heading button {display:grid;place-items:center;min-width:max(22px,var(--ui-target-floor));min-height:22px;width:22px;height:22px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--platform-muted);}
 html body[data-product][data-platform-page="workspace"] .product-widget:has(>header) .widget-chrome {inset-block-start:calc(clamp(4px,.6vw,10px) + 1px);}
 
 /* Finance widgets use the workspace's shared type, surfaces and action sizing. */

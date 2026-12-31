@@ -10,16 +10,19 @@ import { escapeHtml as esc } from "../../finance.js";
 import { t, localizedNumber } from "../../i18n.js";
 import { columns, maxRows, maximumWidgets, columnsForViewport, setColumns, fitLayout, firstPosition, suggestedSizes, moveWithReflow } from "./layout.js";
 import { bilingual, platformText } from "./text.js";
+import { layoutRect, layoutScale } from "./ui-scale.js";
 
 export class WorkspaceGrid {
  constructor({save,reset,render,icon,error,bookmarks,scope=()=>""}) {Object.assign(this,{save,reset,render,icon:workspaceIcon,error,bookmarks,scope});}
  measure(root,layout=this.viewLayout) {
-  const style=getComputedStyle(root),gap=Math.min(8,Math.max(2,innerWidth*.005));
+  const style=getComputedStyle(root),gap=Math.min(parseFloat(style.getPropertyValue("--workspace-grid-gap")) || 8,Math.max(2,innerWidth*.005));
   const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
     height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
-  const comfortable = document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
+  const scaled = layoutScale(root) < 1;
+  const comfortable = !scaled && document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
-  return setColumns(usesCompanionGrid(layout) ? 15 : columnsForViewport(width,height,gap,comfortable ? 84 : 0));
+  const occupied = scaled ? (layout?.widgets || []).reduce((right,item)=>item.positionX < 0 ? right : Math.max(right,item.positionX + item.width),0) : 0;
+  return setColumns(usesCompanionGrid(layout) ? 15 : Math.max(occupied,columnsForViewport(width,height,gap,comfortable ? 84 : 0)));
  }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
@@ -50,13 +53,14 @@ export class WorkspaceGrid {
  }
  attach(root,layout,definitions) {
   if(!layout)return;
+  const savedLayout=layout;
   layout=this.viewLayout || layout;
   this.boardObserver?.disconnect();
   const surface=root.querySelector(".product-workspace");
   if(typeof ResizeObserver==="function"){
    this.boardObserver=new ResizeObserver(()=>{
     if(!surface.isConnected)return;
-    if(this.measure(root)){
+    if(this.measure(root,savedLayout)){
      cancelAnimationFrame(this.resizeFrame);
      this.resizeFrame=requestAnimationFrame(()=>{if(surface.isConnected)this.render();});
     }
@@ -134,7 +138,7 @@ export class WorkspaceGrid {
     const item={...(placement || {positionX:0,positionY:0}),id:draft.id,widgetKey:definition.key,...draft.size,configuration};
     const cw=80,ch=80,gx=8,gy=8;
     const width=cw*item.width+gx*(item.width-1),height=ch*item.height+gy*(item.height-1);
-    const bounds=panel.querySelector(".widget-preview").getBoundingClientRect(),stage=panel.querySelector(".widget-preview-stage");
+    const bounds=layoutRect(panel.querySelector(".widget-preview")),stage=panel.querySelector(".widget-preview-stage");
     const scale=Math.min(1,Math.max(1,bounds.width-32)/width,Math.max(1,bounds.height-44)/height);
     stage.style.width=width+"px";stage.style.height=height+"px";stage.style.setProperty("--widget-preview-scale",scale);
     stage.innerHTML=`<article class="widget-preview-card${workspaceClockGroup.includes(definition.key) ? " is-clock" : ""}${calendarWidgetTypes.includes(definition.key) && calendarModel(definition.key)==="day" ? " is-day-calendar" : ""}${["damedast.stopwatch","damedast.timer"].includes(definition.key) ? " is-chronometer" : ""}" data-widget-type="${esc(definition.key)}"><div class="product-widget-content">${this.contents?.(definition.key,{...item,preview:true}) || ""}</div></article>`;
@@ -222,7 +226,8 @@ export class WorkspaceGrid {
  pointer(event,layout,definitions){
   if(!event.isPrimary || event.button!==0 || this.dragging || !this.editing)return;
   const card=event.currentTarget,grid=card.parentElement,item=layout.widgets.find(item=>item.id===card.dataset.instance),owner=this.scope(),style=getComputedStyle(grid);
-  const xStep=parseFloat(style.gridTemplateColumns)+parseFloat(style.columnGap),yStep=parseFloat(style.gridTemplateRows)+parseFloat(style.rowGap),direction=style.direction==="rtl" ? -1 : 1;
+  const scale=layoutScale(grid),xStep=(parseFloat(style.gridTemplateColumns)+parseFloat(style.columnGap))*scale,
+    yStep=(parseFloat(style.gridTemplateRows)+parseFloat(style.rowGap))*scale,direction=style.direction==="rtl" ? -1 : 1;
   const original=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,node.getAttribute("style")]));
   const viewport={width:innerWidth,height:innerHeight};let next=layout.widgets,moved=false,valid=true;
   this.dragging=true;event.preventDefault();card.setPointerCapture(event.pointerId);
@@ -243,12 +248,12 @@ export class WorkspaceGrid {
    const x=Math.max(0,Math.min(columns-item.width,item.positionX+Math.round((move.clientX-event.clientX)*direction/xStep)));
    const y=Math.max(0,Math.min(maxRows-item.height,item.positionY+Math.round((move.clientY-event.clientY)/yStep)));
    const candidate=moveWithReflow(layout.widgets,item.id,x,y,definitions);valid=!!candidate;card.classList.toggle("widget-obstructed",!valid);if(!candidate)return;
-   const previous=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,node.getBoundingClientRect()])),byId=new Map(candidate.map(item=>[item.id,item]));
+   const previous=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,layoutRect(node)])),byId=new Map(candidate.map(item=>[item.id,item]));
    for(const node of previous.keys())node.getAnimations?.().forEach(animation=>animation.cancel());
    for(const node of previous.keys())this.applyGeometry(node,byId.get(node.dataset.instance));
    if(!matchMedia("(prefers-reduced-motion:reduce)").matches)for(const [node,before] of previous){
-    if(node===card)continue;const after=node.getBoundingClientRect();
-    if(Math.abs(before.x-after.x)+Math.abs(before.y-after.y)>1)node.animate?.([{transform:"translate("+(before.x-after.x)+"px,"+(before.y-after.y)+"px)"},{transform:"translate(0,0)"}],{duration:140,easing:"ease-out"});
+    if(node===card)continue;const after=layoutRect(node),dx=before.left-after.left,dy=before.top-after.top;
+    if(Math.abs(dx)+Math.abs(dy)>1)node.animate?.([{transform:`translate(${dx}px,${dy}px)`},{transform:"translate(0,0)"}],{duration:140,easing:"ease-out"});
    }
    next=candidate;
   };

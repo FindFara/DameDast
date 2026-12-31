@@ -6,6 +6,7 @@ import { t } from "./i18n.js";
 import { preferences, savePreferences } from "./preferences.js";
 import { prepareDeskImage, MAX_DESK_IMAGES } from "./desk-tools.js";
 import { toolOptionFields, optionsFromForm } from "./desk-tool-ui.js";
+import { layoutScale } from "./platform/shared/ui-scale.js";
 
 export class WorkbenchController {
   constructor(callbacks) {
@@ -19,6 +20,7 @@ export class WorkbenchController {
     document.addEventListener("dragstart", event => { if(event.target.closest?.(".desk-card"))event.preventDefault(); });
     document.addEventListener("click", event => { if(Date.now()<this.suppressClickUntil && event.target.closest?.(".desk-card")){event.preventDefault();event.stopImmediatePropagation();} },true);
     window.addEventListener("blur", () => this.cancelPointer());
+    window.addEventListener("resize", () => this.cancelPointer());
     document.addEventListener("keydown", event => void this.keyDown(event));
     document.addEventListener("click", event => void this.click(event).catch(callbacks.error));
   }
@@ -46,7 +48,7 @@ export class WorkbenchController {
     const touch=event.pointerType==='touch';
     const base=this.current(),widget=base.layout.widgets.find(w=>w.id===card.dataset.deskId), device=this.board.dataset.device, view=deviceWorkbench(base.layout,device), shown=view.widgets.find(w=>w.id===widget.id);
     const css=getComputedStyle(this.board),gap=parseFloat(css.columnGap), row=parseFloat(css.gridTemplateRows);
-    this.gesture={base,device,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,edge:edge?.dataset.deskResize,columns:view.columns,viewRows:view.rows,gap,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,active:false,moved:false,touch};
+    this.gesture={base,device,id:widget.id,widget,shown,card,handle:edge||handle||card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,scrollY:window.scrollY,edge:edge?.dataset.deskResize,columns:view.columns,viewRows:view.rows,gap,cellX:(this.board.clientWidth+gap)/view.columns,cellY:row+gap,scale:layoutScale(this.board),active:false,moved:false,touch};
     if(touch&&!edge&&!handle){this.gesture.timer=setTimeout(()=>this.activatePointer(),450);}
     else if(edge||handle){event.preventDefault();this.activatePointer();}
   }
@@ -71,7 +73,7 @@ export class WorkbenchController {
     event.preventDefault();
     if(Math.hypot(g.x-g.startX,g.y-g.startY)>5)g.moved=true;
     if(g.edge){
-      const dx=Math.round((g.x-g.startX)/g.cellX)*(g.edge==='left'?-1:1),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
+      const dx=Math.round((g.x-g.startX)/(g.cellX*g.scale))*(g.edge==='left'?-1:1),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/(g.cellY*g.scale));
       let width=g.edge==='bottom'||dx===0?g.shown.width:Math.max(g.widget.type==='shortcut'?2:1,Math.min(g.columns,g.shown.width+dx));
       let height=['bottom','corner'].includes(g.edge)?Math.max(g.widget.type==='shortcut'?2:1,Math.min(12,g.shown.height+dy)):g.shown.height;
       if(g.widget.type==='shortcut'){const change=g.edge==='bottom'?dy:g.edge==='corner'?(Math.abs(dx)>Math.abs(dy)?dx:dy):dx;width=Math.max(2,Math.min(g.columns,12,g.shown.width+change));height=width;}
@@ -81,8 +83,9 @@ export class WorkbenchController {
     }else this.updateMove(g);
   }
   updateMove(g) {
-    g.card.style.transform=`translate(${g.x-g.startX}px,${g.y-g.startY+window.scrollY-g.scrollY}px)`;
-    const dx=Math.round((g.x-g.startX)/g.cellX),dy=Math.round((g.y-g.startY+window.scrollY-g.scrollY)/g.cellY);
+    const xOffset=(g.x-g.startX)/g.scale,yOffset=(g.y-g.startY+window.scrollY-g.scrollY)/g.scale;
+    g.card.style.transform=`translate(${xOffset}px,${yOffset}px)`;
+    const dx=Math.round(xOffset/g.cellX),dy=Math.round(yOffset/g.cellY);
     const x=Math.max(0,Math.min(g.columns-g.shown.width,g.shown.x+dx)),y=Math.max(0,Math.min(MAX_DESK_ROWS*(g.device==='desktop'?1:3)-g.shown.height,g.shown.y+dy));
     g.next=null;g.invalid=false;
     try{if(dx||dy)g.next=changeDeviceWorkbenchWidget(g.base.layout,g.device,g.id,{x,y});}

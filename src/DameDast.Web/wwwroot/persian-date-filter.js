@@ -1,6 +1,7 @@
 import { jalaliParts, fromJalali, monthOf, monthLabel, dateInMonth, daysInMonth, shiftMonth, validMonth, solarText, faMonths, enMonths } from './calendar.js';
 import { today, escapeHtml as esc } from './finance.js';
 import { t, getLanguage, localizedNumber } from './i18n.js';
+import { layoutRect, layoutScale } from './platform/shared/ui-scale.js';
 export function calendarFilterField(label,name,value='') {
   return `<div class="field range-date-field" data-range-date><label>${t(label)}</label><input type="hidden" name="${name}" value="${esc(value)}"><button type="button" data-range-date-trigger aria-label="${t(label)}" aria-haspopup="dialog" aria-expanded="false"><span>${value?solarText(value):t('Select Persian date')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg></button></div>`;
 }
@@ -16,11 +17,12 @@ export function installCalendarFilters() {
   const close=(restore=false)=>{const trigger=active?.querySelector('[data-range-date-trigger]');trigger?.setAttribute('aria-expanded','false');popup.hidden=true;active=null;if(restore&&trigger?.isConnected)trigger.focus({preventScroll:true});};
   const position=()=>{
     if(!active?.isConnected){close();return;}
-    const box=active.querySelector('button').getBoundingClientRect(), width=Math.min(320,innerWidth-24);popup.style.width=width+'px';
+    const scale=layoutScale(popup),viewportWidth=innerWidth/scale,viewportHeight=innerHeight/scale;
+    const box=layoutRect(active.querySelector('button')),width=Math.min(320,viewportWidth-24);popup.style.width=width+'px';
     const left=getLanguage()==='fa'?box.right-width:box.left;
-    popup.style.left=Math.max(12,Math.min(left,innerWidth-width-12))+'px';
+    popup.style.left=Math.max(12,Math.min(left,viewportWidth-width-12))+'px';
     const height=popup.offsetHeight;
-    popup.style.top=(box.bottom+8+height<=innerHeight-12?box.bottom+8:Math.max(12,box.top-height-8))+'px';
+    popup.style.top=(box.bottom+8+height<=viewportHeight-12?box.bottom+8:Math.max(12,box.top-height-8))+'px';
   };
   const render=()=>{
     const selected=active.querySelector('input').value,[year,number]=month.split('-').map(Number), names=getLanguage()==='fa'?faMonths:enMonths;

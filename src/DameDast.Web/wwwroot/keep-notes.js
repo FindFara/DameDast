@@ -1,5 +1,6 @@
 import {directionShortcut,textDirection} from './text-direction.js';
 import {contextHelp} from './context-help.js';
+import { layoutRect, layoutScale } from './platform/shared/ui-scale.js';
 import { showFeedback } from "./feedback.js";
 import { escapeHtml as e } from "./finance.js";
 import { getLanguage } from "./i18n.js";
@@ -1127,15 +1128,16 @@ export class NotePageController {
     this.pop.setAttribute("popover", "manual");
     (anchor.closest("dialog") || document.body).append(this.pop);
     this.pop.showPopover?.();
-    const rect = anchor.getBoundingClientRect(),
-      width = Math.min(320, innerWidth - 24);
+    const scale = layoutScale(this.pop), rect = layoutRect(anchor),
+      viewportWidth = innerWidth / scale, viewportHeight = innerHeight / scale,
+      width = Math.min(320, viewportWidth - 24);
     this.pop.style.width = width + "px";
     this.pop.style.left =
-      Math.max(12, Math.min(rect.left, innerWidth - width - 12)) + "px";
+      Math.max(12, Math.min(rect.left, viewportWidth - width - 12)) + "px";
     this.pop.style.top =
       Math.max(
         12,
-        Math.min(rect.bottom + 6, innerHeight - this.pop.offsetHeight - 12),
+        Math.min(rect.bottom + 6, viewportHeight - this.pop.offsetHeight - 12),
       ) + "px";
     this.pop.querySelector("input,button,select")?.focus();
   }

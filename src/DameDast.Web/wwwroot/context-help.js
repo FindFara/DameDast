@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { escapeHtml } from './finance.js';
+import { layoutRect, layoutScale } from './platform/shared/ui-scale.js';
 
 export function contextHelp(content, { label = t('More info'), html = false } = {}) {
   if (!content) return '';
@@ -40,7 +41,8 @@ export function installContextHelp(root) {
     (button.closest('dialog[open]') || doc.body).append(panel);
     active={button,panel};
     if(typeof panel.showPopover==='function')panel.showPopover();else panel.removeAttribute('popover');
-    const position=helpPosition(button.getBoundingClientRect(),panel.getBoundingClientRect(),view.innerWidth || 320,view.innerHeight || 640,doc.documentElement.dir!=='ltr');
+    const scale=layoutScale(panel);
+    const position=helpPosition(layoutRect(button),layoutRect(panel),(view.innerWidth || 320)/scale,(view.innerHeight || 640)/scale,doc.documentElement.dir!=='ltr');
     panel.style.left=`${position.left}px`;panel.style.top=`${position.top}px`;
     button.setAttribute('aria-expanded','true');button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-describedby',panel.id);
   };

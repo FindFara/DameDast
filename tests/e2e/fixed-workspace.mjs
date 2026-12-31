@@ -35,15 +35,15 @@ try {
  const geometry=async()=>{
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const result=await page.locator(".product-grid").evaluate(grid=>{
-   const style=getComputedStyle(grid),box=grid.getBoundingClientRect();
+   const style=getComputedStyle(grid),box=grid.getBoundingClientRect(),scale=grid.currentCSSZoom;
    const rows=style.gridTemplateRows.split(/\s+/).map(parseFloat),cols=style.gridTemplateColumns.split(/\s+/).map(parseFloat);
    const rg=parseFloat(style.rowGap),cg=parseFloat(style.columnGap);
    const wrong=[...grid.querySelectorAll(".product-widget")].flatMap(card=>{
     const s=card.style,h=Number(s.getPropertyValue("--widget-height")),w=Number(s.getPropertyValue("--widget-width")),x=Number(s.getPropertyValue("--widget-x")),y=Number(s.getPropertyValue("--widget-y")),b=card.getBoundingClientRect();
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
-    return Math.abs(b.height-eh)>1 || Math.abs(b.width-ew)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
+    return Math.abs(b.height-eh*scale)>1 || Math.abs(b.width-ew*scale)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {fullWidth:Math.abs(box.width-grid.parentElement.clientWidth)<1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   return {fullWidth:Math.abs(box.width-grid.parentElement.getBoundingClientRect().width)<1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
   assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fullWidth,JSON.stringify(result));assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
@@ -142,7 +142,7 @@ try {
    const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect();
    return {centered:Math.abs(box.left+box.width/2-innerWidth/2)<1,fits:box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight-8,
     noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:board.bottom<=box.top || document.body.dataset.workspaceDensity==="comfortable" && document.querySelector("#view").getBoundingClientRect().bottom<=box.top,
-    actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44 && b.height>=44;})};
+    actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44*el.currentCSSZoom-.1 && b.height>=44*el.currentCSSZoom-.1;})};
   });
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
   assert.equal(await page.locator(".workspace-dock a,.workspace-dock button").count(),7);

@@ -1,6 +1,7 @@
 import { refreshCompanionDefaults } from "./companion-defaults.js";
 import { workspaceIcon } from "./workspace-icons.js";
 import { DeskController } from "../damedast/controller.js";
+import { priceRowsMarkup } from "../damedast/components/prices.js";
 import { Routines } from "../sarosamoon/routines.js";
 import { escapeHtml as esc, today } from "../../finance.js";
 import { t } from "../../i18n.js";
@@ -17,6 +18,7 @@ import { openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAcc
 import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
+import { layoutScale } from "./ui-scale.js";
 import { action } from "./widgets.js";
 
 import { moduleIcon } from "./module-icons.js";
@@ -98,8 +100,9 @@ export class ProductPlatform {
     this.moduleNavigation = new ModuleNavigation(callbacks);
     const syncViewport = () => {
       const viewport = window.visualViewport;
-      document.documentElement.style.setProperty("--workspace-viewport-height", Math.round(viewport?.height || window.innerHeight) + "px");
-      document.documentElement.style.setProperty("--workspace-viewport-top", Math.max(0, Math.round(viewport?.offsetTop || 0)) + "px");
+      const scale = layoutScale(document.body);
+      document.documentElement.style.setProperty("--workspace-viewport-height", (Math.round(viewport?.height || window.innerHeight) / scale) + "px");
+      document.documentElement.style.setProperty("--workspace-viewport-top", (Math.max(0, Math.round(viewport?.offsetTop || 0)) / scale) + "px");
     };
     syncViewport();
     window.visualViewport?.addEventListener("resize", syncViewport, { passive: true });
@@ -317,7 +320,8 @@ export class ProductPlatform {
     const layout = this.workspaces.get(this.localKey("damedast"));
     for (const card of root.querySelectorAll('[data-widget-type="damedast.prices"]')) {
       const item = layout?.widgets.find(item => item.id === card.dataset.instance);
-      if (item) card.querySelector(".product-widget-content").innerHTML = deskWidgets("prices", this.desk.context(c, item));
+      const rows = card.querySelector(".prices-groups");
+      if (item && rows) rows.innerHTML = priceRowsMarkup(this.desk.context(c, item));
     }
   }
 

@@ -1,0 +1,30 @@
+/* Shared layout units for the workspace shell and all product pages. */
+:root {
+  --ui-scale: 1;
+  --ui-viewport-width: calc(100vw / var(--ui-scale));
+  --ui-viewport-height: calc(100dvh / var(--ui-scale));
+  --ui-target-floor: 0px;
+  --ui-caption-floor: 0px;
+  --workspace-design-width: 1920px;
+  --workspace-design-height: 1080px;
+  --workspace-grid-gap: 8px;
+  --workspace-max-width: none;
+  --workspace-max-height: none;
+}
+
+/* Zoom participates in layout, including Grid tracks and top-layer dialogs. */
+body { zoom: var(--ui-scale); }
+
+@supports (zoom: 1) {
+  @media (1024px <= width < 1920px) and (not ((hover: none) and (pointer: coarse))) {
+    :root {
+      --ui-scale: .9;
+      --workspace-max-width: var(--workspace-design-width);
+      --workspace-max-height: var(--workspace-design-height);
+      --ui-target-floor: calc(24px / var(--ui-scale));
+      --ui-caption-floor: calc(10px / var(--ui-scale));
+    }
+    @media (width < 1600px) { :root { --ui-scale: .85; } }
+    @media (width < 1440px) { :root { --ui-scale: .75; } }
+  }
+}

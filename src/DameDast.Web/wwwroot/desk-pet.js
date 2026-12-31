@@ -1,5 +1,6 @@
 import { drawVoxelPet } from "./desk-pet-renderer.js";
 import { t } from "./i18n.js";
+import { layoutRect, layoutScale } from "./platform/shared/ui-scale.js";
 export const petMoods = ["happy", "sad", "angry"];
 export const nextPetMood = current => petMoods[(petMoods.indexOf(current) + 1) % petMoods.length];
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
@@ -60,7 +61,7 @@ export class DeskPetController {
         if(root.classList.contains('workbench-editing'))return;
         const state=this.states.get(id);
         if(state.mode==='hidden'){
-          const home=this.homePosition(item);Object.assign(state,{...home,mode:'idle',pause:.6});
+          const {home}=this.roamingGeometry(item);Object.assign(state,{...home,mode:'idle',pause:.6});
           this.draw();this.schedule();
         }else this.goHome(item);
       },{signal:this.events.signal});
@@ -77,10 +78,12 @@ export class DeskPetController {
     return this.root?.isConnected&&!this.root.classList.contains('workbench-editing')&&!document.hidden&&!document.body.classList.contains('nav-open')&&!document.querySelector('dialog[open]');
   }
   active() { return this.available()&&!this.motion.matches&&this.items.some(item=>item.visible&&this.states.get(item.id)?.mode!=='hidden'); }
-  homePosition(item) {
-    const box=item.home.getBoundingClientRect(),width=innerWidth<600?66:88,height=width*96/88;
-    const bounds=petRoamingBounds(innerWidth,innerHeight,width,height);
-    return {x:clamp(box.left+box.width/2-width/2,bounds.minX,bounds.maxX),y:clamp(box.bottom-height-8,bounds.minY,bounds.maxY)};
+  roamingGeometry(item) {
+    const scale=layoutScale(item.home),width=innerWidth<600?66:88,height=width*96/88;
+    const bounds=petRoamingBounds(innerWidth/scale,innerHeight/scale,width,height);
+    const box=layoutRect(item.home);
+    const home={x:clamp(box.left+box.width/2-width/2,bounds.minX,bounds.maxX),y:clamp(box.bottom-height-8,bounds.minY,bounds.maxY)};
+    return {home,bounds};
   }
   goHome(item) {
     if(!this.available())return;
@@ -99,8 +102,8 @@ export class DeskPetController {
     const elapsed=(time-this.lastTime)/1000;
     if(elapsed>=.04){
       for(const item of this.items)if(item.visible){
-        const before=this.states.get(item.id),width=innerWidth<600?66:88;
-        const next=stepRoamingPet(before,this.homePosition(item),petRoamingBounds(innerWidth,innerHeight,width,width*96/88),elapsed);
+        const before=this.states.get(item.id),{home,bounds}=this.roamingGeometry(item);
+        const next=stepRoamingPet(before,home,bounds,elapsed);
         this.states.set(item.id,next);
         if(before.mode!=='hidden'&&next.mode==='hidden'&&document.activeElement===item.button)item.home.focus({preventScroll:true});
       }
@@ -110,8 +113,7 @@ export class DeskPetController {
   }
   draw() {
     for(const item of this.items){
-      const state=this.states.get(item.id),home=this.homePosition(item),width=innerWidth<600?66:88;
-      const bounds=petRoamingBounds(innerWidth,innerHeight,width,width*96/88);
+      const state=this.states.get(item.id),{home,bounds}=this.roamingGeometry(item);
       state.x=clamp(state.x??home.x,bounds.minX,bounds.maxX);state.y=clamp(state.y??home.y,bounds.minY,bounds.maxY);
       const hidden=state.mode==='hidden';item.element.dataset.petState=state.mode;
       item.home.setAttribute('aria-expanded',String(!hidden));item.home.setAttribute('aria-label',t(hidden?'Call Fandoghi outside':'Call Fandoghi home'));

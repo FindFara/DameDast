@@ -55,7 +55,7 @@ html body[data-product][data-platform-page="workspace"] .uuid-output-field:has(i
 /* Compact search fields: the icon sits inside the input's left edge in either language. */
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) {position:relative;gap:0;}
 html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search)>.fi {position:absolute;left:8px;top:50%;transform:translateY(-50%);width:14px;height:14px;font-size:14px;line-height:1;pointer-events:none;color:var(--platform-muted);}
-html body[data-product][data-platform-page="workspace"] .desk-google-search input {box-sizing:border-box;height:26px;min-height:26px;line-height:20px;padding:2px 8px 2px 30px;border:0;border-radius:8px;background:transparent!important;box-shadow:none;font-size:13px;}
+html body[data-product][data-platform-page="workspace"] .desk-google-search input {box-sizing:border-box;height:26px;min-height:max(26px,var(--ui-target-floor));line-height:20px;padding:2px 8px 2px 30px;border:0;border-radius:8px;background:transparent!important;box-shadow:none;font-size:max(13px,var(--ui-caption-floor));}
 html body[data-product][data-platform-page="workspace"] .prices-search {display:block;}
 html body[data-product][data-platform-page="workspace"] .prices-search input {box-sizing:border-box;height:24px;min-height:24px;line-height:18px;padding:2px 8px 2px 30px;border:0;border-radius:8px;font-size:12px;}
 /* Two aligned columns: identity stays together, with the amount directly opposite its name. */
@@ -64,7 +64,7 @@ html body[data-product][data-platform-page="workspace"] .desk-market-identity {d
 html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-mark {flex:none;margin-top:3px;}
 html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-mark :is(img,svg) {width:26px;height:26px;}
 html body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {flex:1;min-width:0;gap:3px;}
-html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] :is(.desk-market-name b,.desk-price-value strong) {display:block;font-size:12px;line-height:18px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] :is(.desk-market-name b,.desk-price-value strong) {display:block;font-size:max(12px,var(--ui-caption-floor));line-height:18px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.prices"] .desk-price-value {min-width:0;align-self:start;gap:3px;}
 html[dir="rtl"] body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {text-align:right;}
 html[dir="ltr"] body[data-product][data-platform-page="workspace"] .desk-market-identity .desk-market-name {text-align:left;}

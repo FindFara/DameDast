@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+
+const origin = process.env.DAMEDAST_UI_URL || 'http://127.0.0.1:3000';
+const browser = await chromium.launch({ executablePath: process.env.DAMEDAST_CHROMIUM || undefined });
+const sizes = [
+  [1920, 1080, 1], [1600, 900, .9], [1440, 900, .85], [1366, 768, .75], [1024, 768, .75],
+];
+const products = [
+  ['', '', '#workbench'], ['dastpor', '#workspace', '#transactions'],
+  ['sarosamoon', '#workspace', '#tasks'], ['sarzaboon', '#workspace', '#languageVocabulary'],
+];
+const bounds = async locator => {
+  await locator.waitFor();
+  const fits = await locator.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1;
+  });
+  assert.ok(fits, `Outside viewport: ${locator}`);
+};
+const savedLayouts = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
+  .filter(([key]) => key.startsWith('damedast:workspace:'))));
+const gridMetrics = page => page.locator('.product-grid').evaluate(grid => {
+  const view = document.querySelector('#view');
+  const style = getComputedStyle(grid), scale = Number(getComputedStyle(document.body).zoom);
+  const tracks = value => value.split(/\s+/).map(length => parseFloat(length) * scale);
+  const columns = tracks(style.gridTemplateColumns), rows = tracks(style.gridTemplateRows);
+  const span = (tracks, gap, start, count) => tracks.slice(start, start + count).reduce((sum, length) => sum + length, 0) + (count - 1) * parseFloat(gap) * scale;
+  const gridBox = grid.getBoundingClientRect(), viewBox = view.getBoundingClientRect();
+  const cards = [...grid.querySelectorAll('.product-widget')].map(card => {
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(key => Number(card.style.getPropertyValue(`--widget-${key}`)));
+    const box = card.getBoundingClientRect(), content = card.querySelector('.product-widget-content');
+    const fits = box.left >= gridBox.left - 1 && box.top >= gridBox.top - 1 && box.right <= gridBox.right + 1 && box.bottom <= Math.min(viewBox.bottom, innerHeight) + 1;
+    const matches = Math.abs(box.width - span(columns, style.columnGap, x, width)) < 1 && Math.abs(box.height - span(rows, style.rowGap, y, height)) < 1;
+    const clips = getComputedStyle(content).overflowY === 'hidden' && content.scrollHeight > content.clientHeight + 2;
+    return { id: card.dataset.instance, x, y, width, height, fits, matches, clips };
+  });
+  return { scale, columns, rows, cards, timeOrigin: performance.timeOrigin,
+    scrolls: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 || view.scrollHeight > view.clientHeight + 1 };
+});
+
+try {
+  const page = await browser.newPage({ reducedMotion: 'reduce', serviceWorkers: 'block', viewport: { width: 1920, height: 1080 } });
+  page.setDefaultTimeout(30000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  for (const [product, workspace, internal] of products) {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`${origin}/${product}?lang=fa${workspace}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.product-widget').first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await savedLayouts(page), initial = await gridMetrics(page);
+    const dock = page.locator('.workspace-dock');
+    const dockAtFullScale = await dock.boundingBox();
+    for (const [width, height, scale] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const result = await gridMetrics(page), label = `${product || 'damedast'} ${width}×${height}`;
+      assert.ok(Math.abs(result.scale - scale) < .001, label);
+      assert.equal(result.timeOrigin, initial.timeOrigin, label);
+      assert.equal(result.rows.length, 10, label);
+      assert.ok(result.columns.length >= 15, label);
+      assert.deepEqual(result.cards, initial.cards, label);
+      assert.ok(result.cards.every(card => card.fits && card.matches && !card.clips), `${label} ${JSON.stringify(result.cards)}`);
+      assert.equal(result.scrolls, false, label);
+      assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale) < 2, label);
+
+      await dock.locator('[data-platform="open-modules"]').click();
+      await bounds(page.locator('#workspace-modules-menu:popover-open'));
+      await page.keyboard.press('Escape');
+      await dock.locator('[data-platform="add-widget"]').click();
+      const picker = page.locator('#platform-dialog.widget-manager-dialog[open]');
+      await bounds(picker);
+      await picker.locator('[data-widget-search]').fill('a');
+      await picker.locator('header form[method="dialog"] button').first().press('Enter');
+      await picker.waitFor({ state: 'hidden' });
+      await dock.locator('[data-platform="profile"]').click();
+      const account = page.locator('#workspace-account-menu:popover-open');
+      await bounds(account);
+      await account.locator('[data-account-menu="appearance"]').click();
+      await bounds(page.locator('#workspace-settings-dialog[open]'));
+      await page.keyboard.press('Escape');
+      if (!product) {
+        const prices = page.locator('.product-grid [data-widget-type="damedast.prices"]');
+        await prices.hover();
+        await prices.locator('[data-price-open]').click();
+        const choices = prices.locator('[data-price-form]:popover-open');
+        await bounds(choices);
+        await choices.locator('[data-price-search]').press('Escape');
+        await choices.waitFor({ state: 'hidden' });
+      }
+      console.log(`${label} layout and dialogs passed`);
+    }
+    assert.deepEqual(await savedLayouts(page), before);
+    if (!product) {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await dock.locator('[data-platform="edit-layout"]').click();
+      const card = page.locator('.is-editing [data-widget-type="damedast.google-search"]');
+      await card.waitFor();
+      const box = await card.boundingBox();
+      const { y, step } = await card.evaluate(node => {
+        const style = getComputedStyle(node.parentElement);
+        return { y: Number(node.style.getPropertyValue('--widget-y')),
+          step: (parseFloat(style.gridTemplateRows) + parseFloat(style.rowGap)) * Number(getComputedStyle(document.body).zoom) };
+      });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - step * .62, { steps: 5 });
+      await page.mouse.up();
+      await page.waitForFunction(y => Number(document.querySelector('.is-editing [data-widget-type="damedast.google-search"]').style.getPropertyValue('--widget-y')) === y - 1, y);
+      await page.locator('.workspace-editbar [data-grid="edit"]').click();
+      assert.ok(Object.values(await savedLayouts(page)).some(value => JSON.parse(value).widgets.some(widget => widget.widgetKey === 'damedast.google-search' && widget.positionY === y - 1)));
+    }
+    await page.goto(`${origin}/${product}?lang=en${internal}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#view > *').first().waitFor();
+    assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
+    assert.equal(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)), .75);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    console.log(`Workspace and internal page passed at desktop scales for ${product || 'damedast'}`);
+  }
+
+  for (const width of [1919, 1599, 1439, 1023, 768, 390]) {
+    await page.setViewportSize({ width, height: 1080 });
+    const expected = width >= 1600 ? .9 : width >= 1440 ? .85 : width >= 1024 ? .75 : 1;
+    assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - expected) < .001, String(width));
+  }
+  const tablet = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+  await tablet.goto(origin, { waitUntil: 'domcontentloaded' });
+  assert.equal(await tablet.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)), 1);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

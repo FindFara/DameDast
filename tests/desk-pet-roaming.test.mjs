@@ -51,7 +51,7 @@ test('roaming portals are cleaned up and hidden state never crosses account scop
  const previous=Object.fromEntries(names.map(name=>[name,globalThis[name]]));
  Object.assign(globalThis,{document,window,innerWidth:390,innerHeight:740,matchMedia:()=>({matches:false,addEventListener(){}}),IntersectionObserver:class{observe(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
  t.after(()=>{for(const name of names)previous[name]===undefined?delete globalThis[name]:globalThis[name]=previous[name];});
- const controller=new DeskPetController();controller.homePosition=()=>({x:30,y:150});
+ const controller=new DeskPetController();
  const root=()=>{const el=document.createElement('section');el.innerHTML=petSceneMarkup({id:'same-pet',options:{petStyle:'dog'}});el.querySelector('canvas').getContext=()=>null;document.body.append(el);return el;};
  controller.attach(root(),'google:alice');controller.states.get('same-pet').mode='hidden';
  controller.attach(root(),'google:alice');assert.equal(controller.states.get('same-pet').mode,'hidden');

@@ -1,4 +1,5 @@
 import { bilingual } from "../shared/text.js";
+import { layoutRect, layoutScale } from "../shared/ui-scale.js";
 import { validMarketSymbols, maximumMarketSymbols } from "../../desk-markets.js";
 export const normalizePriceSearch=value=>value.toLocaleLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();
 export function pricePopoverPosition(trigger,panel,viewport){
@@ -34,11 +35,12 @@ export class PriceControls {
    };
    const place=()=>{
     if(!current()){close();return;}
-    const trigger=menu.getBoundingClientRect?.();if(!trigger)return;
-    const visual=globalThis.visualViewport,viewport={left:visual?.offsetLeft||0,top:visual?.offsetTop||0,width:visual?.width||globalThis.innerWidth,height:visual?.height||globalThis.innerHeight};
+    if(!menu.getBoundingClientRect)return;
+    const trigger=layoutRect(menu),scale=layoutScale(form),visual=globalThis.visualViewport;
+    const viewport={left:(visual?.offsetLeft||0)/scale,top:(visual?.offsetTop||0)/scale,width:(visual?.width||globalThis.innerWidth)/scale,height:(visual?.height||globalThis.innerHeight)/scale};
     if(!viewport.width||!viewport.height)return;
     form.style.maxWidth=Math.max(0,viewport.width-16)+'px';form.style.maxHeight='';
-    const point=pricePopoverPosition(trigger,form.getBoundingClientRect(),viewport);
+    const point=pricePopoverPosition(trigger,layoutRect(form),viewport);
     Object.assign(form.style,{left:point.left+'px',top:point.top+'px',maxHeight:point.maxHeight+'px'});
    };
    const reveal=()=>{

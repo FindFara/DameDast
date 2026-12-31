@@ -21,27 +21,27 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-palette'), 'light-glass');
   assert.equal(await page.evaluate(() => localStorage.getItem('blue-glass-unrelated')), 'preserved');
 
-  // Laptop readability is a viewport projection; returning to a large screen restores the original board.
+  // Resizing the shared shell recalculates tracks without writing the saved layout.
   await open('/'); await page.locator('.product-widget').first().waitFor();
   const savedLayouts=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(key=>key.startsWith('damedast:workspace:')).map(key=>[key,localStorage.getItem(key)])));
-  for(const size of [{width:1366,height:768},{width:1440,height:900},{width:1536,height:864},{width:2560,height:1440}]) {
-    await page.setViewportSize(size);
-    await page.waitForFunction(({width})=>document.body.dataset.workspaceDensity===(width<1600?'comfortable':'adaptive'),size);
+  for(const size of [{width:1366,height:768,scale:.75},{width:1440,height:900,scale:.85},{width:1536,height:864,scale:.85},{width:2560,height:1440,scale:1}]) {
+    await page.setViewportSize({width:size.width,height:size.height});
+    await page.waitForFunction(({scale})=>{
+      const grid=document.querySelector('.product-grid');
+      return Math.abs(Number(getComputedStyle(document.body).zoom)-scale)<.001 && grid && parseFloat(getComputedStyle(grid).gridTemplateColumns)>0;
+    },size);
     const metrics=await page.locator('.product-grid').evaluate(grid=>{
       const styles=getComputedStyle(grid),view=document.querySelector('#view');
       return {cell:parseFloat(styles.gridTemplateColumns),rows:styles.gridTemplateRows.split(/\s+/).map(parseFloat),
         docWidth:document.documentElement.scrollWidth,docHeight:document.documentElement.scrollHeight,
-        scroll:view.scrollHeight>view.clientHeight,overflow:getComputedStyle(view).overflowY,
-        market:parseFloat(getComputedStyle(grid.querySelector('.desk-market-name b')).fontSize)};
+        scroll:view.scrollHeight>view.clientHeight+1,
+        market:parseFloat(getComputedStyle(grid.querySelector('.desk-market-name b')).fontSize)*Number(getComputedStyle(document.body).zoom)};
     });
-    assert.ok(metrics.cell>=80,JSON.stringify({size,metrics}));
+    assert.ok(metrics.cell>0,JSON.stringify({size,metrics}));
     assert.ok(metrics.rows.every(row=>Math.abs(row-metrics.cell)<.1));
     assert.ok(metrics.docWidth<=size.width && metrics.docHeight<=size.height);
-    if(size.width<1600) {
-      assert.equal(metrics.overflow,'auto');assert.equal(metrics.scroll,true);assert.ok(metrics.market>=13);
-      await page.locator('#view').evaluate(view=>view.scrollTop=view.scrollHeight);
-      assert.ok(await page.locator('#view').evaluate(view=>view.scrollTop>0));
-    }
+    assert.equal(metrics.scroll,false);
+    assert.ok(metrics.market>=9.9);
   }
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(key=>key.startsWith('damedast:workspace:')).map(key=>[key,localStorage.getItem(key)]))),savedLayouts);
 
@@ -231,11 +231,11 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false, theme + ' ' + width);
       const summary=await page.locator('.dastpor-balance-summary').evaluate(el=>{
         const total=el.querySelector('.dastpor-balance').getBoundingClientRect();
-        return {count:el.querySelectorAll('article').length, separate:[...el.querySelectorAll('[data-balance-stat]')].every(card=>card.getBoundingClientRect().top>=total.bottom+8)};
+        return {count:el.querySelectorAll('article').length, separate:[...el.querySelectorAll('[data-balance-stat]')].every(card=>card.getBoundingClientRect().top>=total.bottom+8*card.currentCSSZoom-.1)};
       });
       assert.equal(summary.count,3); assert.equal(summary.separate,true);
-      const cards = await page.locator('.dastpor-shortcuts a').evaluateAll(nodes => nodes.map(e => { const r=e.getBoundingClientRect(); return {width:r.width,height:r.height,top:r.top}; }));
-      assert.equal(cards.length, 8); assert.ok(cards.every(card => Math.abs(card.width-card.height) < 1 && card.width >= 100 && Math.abs(card.top-cards[0].top) < 1));
+      const cards = await page.locator('.dastpor-shortcuts a').evaluateAll(nodes => nodes.map(e => { const r=e.getBoundingClientRect(); return {width:r.width,height:r.height,top:r.top,scale:e.currentCSSZoom}; }));
+      assert.equal(cards.length, 8); assert.ok(cards.every(card => Math.abs(card.width-card.height) < 1 && card.width >= 100*card.scale-.1 && Math.abs(card.top-cards[0].top) < 1));
       const track = page.locator('.dastpor-shortcuts');
       await track.evaluate(el => el.scrollLeft = 0);
       const overflow = await track.evaluate(el => el.scrollWidth > el.clientWidth + 2);

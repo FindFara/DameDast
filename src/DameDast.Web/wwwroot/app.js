@@ -2,6 +2,7 @@ import { hasModuleNavigation, usesModuleNavigation, moduleConfig, resolveModuleS
 import { editGoal, goalsPage } from "./platform/sarosamoon/goals.js";
 import { moduleProfilePage, moduleSettingsPage } from "./platform/shared/module-settings.js";
 import { ProductPlatform } from "./platform/shared/platform.js";
+import { layoutRect } from "./platform/shared/ui-scale.js";
 import { bilingual } from "./platform/shared/text.js";
 import {tehranParts} from './organizer.js';
 import {portfolioDayChanges,validatePortfolioDay,missingPortfolioDates,currentPortfolioPoint} from './portfolio-history-store.js';
@@ -215,7 +216,7 @@ let dashboardLayoutDraft = null;
 const noteLayout = new ResizeObserver(entries => {
   for (const { target } of entries) {
     const gap = parseFloat(getComputedStyle(target).marginBottom) || 0;
-    const span = `span ${Math.ceil(target.getBoundingClientRect().height + gap)}`;
+    const span = `span ${Math.ceil(layoutRect(target).height + gap)}`;
     if (target.style.gridRowEnd !== span) target.style.gridRowEnd = span;
   }
 });

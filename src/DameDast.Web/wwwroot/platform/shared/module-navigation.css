@@ -24,7 +24,7 @@ html body[data-module-navigation] #platform-shell { display: contents; }
 .module-side-navigation::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 8px; }
 .module-side-navigation [data-module-menu-context], .module-mobile-menu [data-module-menu-context] { display: grid; gap: var(--space-3); }
 .module-nav-group { display: grid; gap: var(--space-1); }
-.module-nav-group h2 { font-size: .75rem; color: var(--muted); font-weight: 600; padding: var(--space-2) var(--space-3); }
+.module-nav-group h2 { font-size: max(.75rem, var(--ui-caption-floor)); color: var(--muted); font-weight: 600; padding: var(--space-2) var(--space-3); }
 .module-nav-group h2:has([data-module-nav-toggle]) { padding: 0; }
 .module-sidebar .module-side-navigation [data-module-nav-toggle], .module-mobile-menu .module-side-navigation [data-module-nav-toggle] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font: inherit; font-size: .68rem; font-weight: 500; letter-spacing: .02em; text-align: start; cursor: pointer; }
 [data-module-nav-toggle]:hover { background: var(--hover); color: var(--ink); }

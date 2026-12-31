@@ -1,4 +1,5 @@
 @import url("/platform/shared/tokens.css");
+@import url("/platform/shared/responsive-scale.css");
 @import url("/platform/shared/components.css");
 @font-face {
   font-family: IRANSansX;
