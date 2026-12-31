@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 const origin = process.env.DAMEDAST_UI_URL || 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ executablePath: process.env.DAMEDAST_CHROMIUM || undefined });
 const sizes = [
-  [1920, 1080, 1], [1600, 900, .9], [1440, 900, .85], [1366, 768, .75], [1024, 768, .75],
+  [1920, 1080, 1.15], [1600, 900, 1.035], [1440, 900, .9775], [1366, 768, .8625], [1024, 768, .8625],
 ];
 const products = [
   ['', '', '#workbench'], ['dastpor', '#workspace', '#transactions'],
@@ -63,7 +63,17 @@ try {
       assert.deepEqual(result.cards, initial.cards, label);
       assert.ok(result.cards.every(card => card.fits && card.matches && !card.clips), `${label} ${JSON.stringify(result.cards)}`);
       assert.equal(result.scrolls, false, label);
-      assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale) < 2, label);
+      assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale / initial.scale) < 2, label);
+      if (!product) {
+        const highlights = page.locator('.product-grid .desk-calendar-days time:is([aria-current],.is-holiday)');
+        assert.ok(await highlights.count() > 1, label);
+        assert.ok(await highlights.evaluateAll(nodes => nodes.every(node => {
+          const marker = node.getBoundingClientRect(), number = node.firstElementChild.getBoundingClientRect();
+          return Math.abs(marker.width - marker.height) < .1 &&
+            Math.abs(marker.left + marker.right - number.left - number.right) < 1.5 &&
+            Math.abs(marker.top + marker.bottom - number.top - number.bottom) < 1.5;
+        })), label);
+      }
 
       await dock.locator('[data-platform="open-modules"]').click();
       await bounds(page.locator('#workspace-modules-menu:popover-open'));
@@ -71,6 +81,7 @@ try {
       await dock.locator('[data-platform="add-widget"]').click();
       const picker = page.locator('#platform-dialog.widget-manager-dialog[open]');
       await bounds(picker);
+      assert.equal(await picker.locator('.widget-create-form [name="title"]').count(), 0);
       await picker.locator('[data-widget-search]').fill('a');
       await picker.locator('header form[method="dialog"] button').first().press('Enter');
       await picker.waitFor({ state: 'hidden' });
@@ -95,6 +106,11 @@ try {
     if (!product) {
       await page.setViewportSize({ width: 1366, height: 768 });
       await dock.locator('[data-platform="edit-layout"]').click();
+      const deleteButtons = page.locator('.is-editing .widget-delete');
+      assert.ok(await deleteButtons.evaluateAll(nodes => nodes.every(node => {
+        const rect = node.getBoundingClientRect();
+        return Math.abs(rect.width - rect.height) < .1 && getComputedStyle(node).borderRadius === '50%';
+      })));
       const card = page.locator('.is-editing [data-widget-type="damedast.google-search"]');
       await card.waitFor();
       const box = await card.boundingBox();
@@ -114,14 +130,14 @@ try {
     await page.goto(`${origin}/${product}?lang=en${internal}`, { waitUntil: 'domcontentloaded' });
     await page.locator('#view > *').first().waitFor();
     assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
-    assert.equal(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)), .75);
+    assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - .8625) < .001);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     console.log(`Workspace and internal page passed at desktop scales for ${product || 'damedast'}`);
   }
 
   for (const width of [1919, 1599, 1439, 1023, 768, 390]) {
     await page.setViewportSize({ width, height: 1080 });
-    const expected = width >= 1600 ? .9 : width >= 1440 ? .85 : width >= 1024 ? .75 : 1;
+    const expected = width >= 1600 ? 1.035 : width >= 1440 ? .9775 : width >= 1024 ? .8625 : 1;
     assert.ok(Math.abs(await page.locator('body').evaluate(node => Number(getComputedStyle(node).zoom)) - expected) < .001, String(width));
   }
   const tablet = await browser.newPage({ hasTouch: true, viewport: { width: 1024, height: 768 } });

@@ -16,15 +16,22 @@
 body { zoom: var(--ui-scale); }
 
 @supports (zoom: 1) {
-  @media (1024px <= width < 1920px) and (not ((hover: none) and (pointer: coarse))) {
+  @media (width >= 1024px) and (not ((hover: none) and (pointer: coarse))) {
     :root {
-      --ui-scale: .9;
-      --workspace-max-width: var(--workspace-design-width);
-      --workspace-max-height: var(--workspace-design-height);
+      --ui-desktop-base-scale: 1;
+      --ui-desktop-enlargement: 1.15;
+      --ui-scale: calc(var(--ui-desktop-base-scale) * var(--ui-desktop-enlargement));
       --ui-target-floor: calc(24px / var(--ui-scale));
       --ui-caption-floor: calc(10px / var(--ui-scale));
     }
-    @media (width < 1600px) { :root { --ui-scale: .85; } }
-    @media (width < 1440px) { :root { --ui-scale: .75; } }
+    @media (width < 1920px) {
+      :root {
+        --ui-desktop-base-scale: .9;
+        --workspace-max-width: var(--workspace-design-width);
+        --workspace-max-height: var(--workspace-design-height);
+      }
+    }
+    @media (width < 1600px) { :root { --ui-desktop-base-scale: .85; } }
+    @media (width < 1440px) { :root { --ui-desktop-base-scale: .75; } }
   }
 }

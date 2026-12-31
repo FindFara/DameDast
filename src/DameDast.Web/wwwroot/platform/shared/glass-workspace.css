@@ -614,18 +614,23 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-heading b
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { margin:0; font-size:9px; overflow:hidden; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days {
+  --calendar-gap:1px;
+  container-type:size;
   min-height:0;
   margin:0;
   grid-auto-rows:minmax(0,1fr);
-  row-gap:1px;
+  gap:var(--calendar-gap);
   font-size:10px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time {
-  font-size:11px;
-  width:min(100%,22px);
-  height:min(100%,22px);
-  justify-self:center;
+  --calendar-day-size:min(22px,calc((100cqw - 6 * var(--calendar-gap)) / 7),calc((100cqh + var(--calendar-gap)) / var(--calendar-rows) - var(--calendar-gap)));
+  inline-size:var(--calendar-day-size);
+  block-size:var(--calendar-day-size);
+  place-self:center;
+  font-size:clamp(5px,calc(.8 * var(--calendar-day-size)),11px);
+  line-height:1;
 }
+.desk-calendar-days>time>span { text-box:trim-both cap alphabetic; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days .desk-weekday { line-height:1; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { gap:2px; margin:0; font-size:9px; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer :is(button,a) {
@@ -707,6 +712,11 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:no
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { border:0; padding:0; }
 
 html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { font-size:10px; line-height:18px; }
+@container (max-width:150px) {
+  html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:max(24px,var(--ui-target-floor)) minmax(0,1fr) auto; row-gap:2px; }
+  html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:not(:has(.desk-calendar-footer)) { grid-template-rows:max(24px,var(--ui-target-floor)) minmax(0,1fr); }
+  html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { display:none; }
+}
 
 /* Neutral widget surfaces, soft rounded cards and restrained blue controls. */
 
@@ -746,11 +756,8 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget>header :is(h2,svg) { display:block; }
 html body[data-product][data-platform-page="workspace"] .product-grid.is-editing .product-widget-content { pointer-events:none;overflow:hidden; }
 html body[data-product][data-platform-page="workspace"] .widget-delete {
- position:absolute;inset-block-start:5px;inset-inline-start:5px;z-index:15;
- display:grid;place-items:center;width:24px;height:24px;min-height:24px;
- min-inline-size:var(--ui-target-floor);min-block-size:max(24px,var(--ui-target-floor));
- padding:0;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);
- cursor:pointer;font-size:19px;line-height:1;box-shadow:0 2px 6px color-mix(in srgb, var(--accent) 3%, transparent);
+ position:absolute;z-index:15;display:grid;place-items:center;
+ padding:0;border:0;border-radius:50%;cursor:pointer;line-height:1;
 }
 html body[data-product][data-platform-page="workspace"] .widget-transforming { cursor:grabbing !important;z-index:16;outline:2px solid var(--platform-accent) !important;box-shadow:0 12px 28px color-mix(in srgb, var(--accent) 4%, transparent); }
 html body[data-product][data-platform-page="workspace"] .widget-obstructed { outline-color:var(--glass-danger) !important; }
@@ -1380,7 +1387,11 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget { position:relative;overflow:visible; }
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget:is(:hover,:focus-within) { z-index:20; }
 html body[data-product][data-platform-page="workspace"] .widget-delete {
- inset-block-start:-10px;inset-inline-start:-10px;width:22px;height:22px;min-height:22px;
+ --widget-delete-size:max(22px,var(--ui-target-floor));
+ --widget-delete-offset:calc(1px - var(--widget-delete-size) / 2);
+ inset-block-start:var(--widget-delete-offset);inset-inline-start:var(--widget-delete-offset);
+ inline-size:var(--widget-delete-size);block-size:var(--widget-delete-size);
+ min-inline-size:var(--widget-delete-size);min-block-size:var(--widget-delete-size);
  background:var(--glass-strong);color:var(--platform-ink);box-shadow:0 1px 5px #0002;
 }
 .widget-chrome { position:absolute;inset-block-start:4px;left:4px;right:auto;z-index:16;display:flex;direction:ltr;align-items:center;gap:2px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s; }
@@ -1390,7 +1401,7 @@ html body[data-product][data-platform-page="workspace"] .widget-chrome>.desk-ico
 @media (hover:none) { .product-widget .widget-chrome { opacity:1;visibility:visible;pointer-events:auto; } }
 
 .widget-chrome>button>.fi { font-size:13px;width:13px;height:13px; }
-html body[data-product][data-platform-page="workspace"] .widget-delete .fi { font-size:12px; }
+html body[data-product][data-platform-page="workspace"] .widget-delete .fi { inline-size:1em;block-size:1em;font-size:12px;line-height:1; }
 .widget-choice>.fi { font-size:26px;color:var(--platform-accent); }
 .widget-library-search>.fi,.workspace-editbar .fi { font-size:16px; }
 html body[data-product][data-platform-page="workspace"] .product-widget:focus-visible { outline:2px solid var(--platform-accent);outline-offset:2px; }
@@ -1460,7 +1471,3 @@ html body[data-product][data-platform-page="workspace"] [data-widget-type^="dast
 
 /* One transparent search field, with no widget title or card surface. */
 html body[data-product][data-platform-page="workspace"] :is(.product-widget,.widget-preview-card)[data-widget-type="damedast.google-search"] {padding:0 6px;border:0;background:transparent;box-shadow:none;backdrop-filter:none;}
-.desk-google-search {height:100%;min-height:0;display:flex;align-items:center;gap:8px;color:var(--platform-muted);}
-.desk-google-search>.fi {flex:none;font-size:18px;}
-html body[data-product][data-platform-page="workspace"] .desk-google-search input {width:100%;min-width:0;height:36px;padding:4px 0;border:0;border-radius:0;background:transparent!important;box-shadow:none;font:inherit;font-size:14px;color:var(--platform-ink);}
-.desk-google-search input::placeholder {color:var(--platform-muted);}

@@ -247,15 +247,14 @@ try {
  assert.ok(await confirmDialog.evaluate(el=>{const b=el.getBoundingClientRect();return Math.abs(b.x+b.width/2-innerWidth/2)<2 && Math.abs(b.y+b.height/2-innerHeight/2)<2;}));
  await page.keyboard.press("Escape");await confirmDialog.waitFor({state:"hidden"});
  const dialog=page.locator("#platform-dialog");
- const add=async(key,size,title,url)=>{
+ const add=async(key,size,url)=>{
   await page.locator('[data-grid="add"]').click();
   await dialog.locator('[data-widget-key="'+(key==="damedast.gregorian-calendar" ? "damedast.calendar" : key)+'"]').click();
   if(key==="damedast.gregorian-calendar")await dialog.locator('[data-calendar-choice="gregory"]').click();
   if(size)await dialog.locator('[data-widget-size="'+size+'"]').click();
   if(["damedast.bookmark","damedast.stopwatch","damedast.timer"].includes(key))assert.equal(await dialog.locator(".widget-size-options").count(),0);
-  if(title)await dialog.locator('[name="title"]').fill(title);
   if(url)await dialog.locator('[name="url"]').fill(url);
-  assert.equal(await dialog.locator('.widget-create-form input[type="number"]').count(),0);
+  assert.equal(await dialog.locator('.widget-create-form input:is([type="number"],[name="title"])').count(),0);
   await dialog.locator('.widget-create-form [type="submit"]').click();await dialog.waitFor({state:"hidden"});
  };
  await page.locator('[data-grid="add"]').click();
@@ -291,8 +290,8 @@ try {
  assert.equal(await dialog.locator(".widget-preview img").count(),1);
  await screenshot("BOOKMARK_PRESET_BLOCKS");
  await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
- await add("damedast.bookmark",null,"First bookmark","https://example.com");
- await add("damedast.bookmark",null,"Second bookmark","https://example.org");
+ await add("damedast.bookmark",null,"https://example.com");
+ await add("damedast.bookmark",null,"https://example.org");
  const first=page.locator('.product-grid [data-instance]').filter({has:page.locator('.workspace-bookmark[href="https://example.com/"]')});
  const second=page.locator('.product-grid [data-instance]').filter({has:page.locator('.workspace-bookmark[href="https://example.org/"]')});
  const firstId=await first.getAttribute("data-instance"),secondId=await second.getAttribute("data-instance");

@@ -53,9 +53,29 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
 html body[data-product][data-platform-page="workspace"] .uuid-output-field:has(input[title]:not([title=""])) {border-color:var(--negative)!important;}
 
 /* Compact search fields: the icon sits inside the input's left edge in either language. */
-html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search) {position:relative;gap:0;}
-html body[data-product][data-platform-page="workspace"] :is(.desk-google-search,.prices-search)>.fi {position:absolute;left:8px;top:50%;transform:translateY(-50%);width:14px;height:14px;font-size:14px;line-height:1;pointer-events:none;color:var(--platform-muted);}
-html body[data-product][data-platform-page="workspace"] .desk-google-search input {box-sizing:border-box;height:26px;min-height:max(26px,var(--ui-target-floor));line-height:20px;padding:2px 8px 2px 30px;border:0;border-radius:8px;background:transparent!important;box-shadow:none;font-size:max(13px,var(--ui-caption-floor));}
+html body[data-product][data-platform-page="workspace"] [data-widget-type="damedast.google-search"] > .product-widget-content {display:flex;align-items:center;overflow:clip;}
+.desk-google-search {
+ display:flex;align-items:center;inline-size:100%;block-size:min(100%,48px);min-block-size:0;
+ border:0;border-radius:999px;background:var(--surface);color:var(--ink);
+ backdrop-filter:blur(var(--blur));
+}
+.desk-google-search:focus-within {outline:2px solid var(--accent);outline-offset:-2px;}
+html body[data-product][data-platform-page="workspace"] .desk-google-search :is(button,input) {
+ block-size:100%;min-block-size:0;border:0;background:transparent!important;box-shadow:none;
+}
+html body[data-product][data-platform-page="workspace"] .desk-google-search button {
+ display:grid;place-items:center;flex:none;inline-size:clamp(28px,25cqw,40px);min-inline-size:0;padding:0;border-radius:50%;
+}
+.desk-google-search button svg {inline-size:22px;max-block-size:80%;block-size:22px;}
+html body[data-product][data-platform-page="workspace"] .desk-google-search input {
+ flex:1;min-inline-size:0;padding:0;padding-inline:4px clamp(6px,4cqw,12px);border-radius:inherit;
+ color:inherit;font:inherit;font-size:max(1rem,var(--ui-caption-floor));
+}
+.desk-google-search input:placeholder-shown {direction:inherit;}
+.desk-google-search input::placeholder {color:var(--muted);}
+html body[data-product][data-platform-page="workspace"] .desk-google-search :is(button,input):focus-visible {outline-offset:-3px;}
+html body[data-product][data-platform-page="workspace"] .prices-search {position:relative;gap:0;}
+html body[data-product][data-platform-page="workspace"] .prices-search>.fi {position:absolute;left:8px;top:50%;transform:translateY(-50%);width:14px;height:14px;font-size:14px;line-height:1;pointer-events:none;color:var(--platform-muted);}
 html body[data-product][data-platform-page="workspace"] .prices-search {display:block;}
 html body[data-product][data-platform-page="workspace"] .prices-search input {box-sizing:border-box;height:24px;min-height:24px;line-height:18px;padding:2px 8px 2px 30px;border:0;border-radius:8px;font-size:12px;}
 /* Two aligned columns: identity stays together, with the amount directly opposite its name. */

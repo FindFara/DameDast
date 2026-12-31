@@ -18,7 +18,7 @@ export class WorkspaceGrid {
   const style=getComputedStyle(root),gap=Math.min(parseFloat(style.getPropertyValue("--workspace-grid-gap")) || 8,Math.max(2,innerWidth*.005));
   const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
     height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
-  const scaled = layoutScale(root) < 1;
+  const scaled = layoutScale(root) !== 1;
   const comfortable = !scaled && document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
   const occupied = scaled ? (layout?.widgets || []).reduce((right,item)=>item.positionX < 0 ? right : Math.max(right,item.positionX + item.width),0) : 0;
@@ -105,7 +105,7 @@ export class WorkspaceGrid {
    if(!definition)return;
    remember();selected=definition;
    const sizes=suggestedSizes(definition);
-   if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{title:"",url:""}});
+   if(!drafts.has(definition.key))drafts.set(definition.key,{id:crypto.randomUUID(),size:sizes[0],chartType:"bar",values:{url:""}});
    const clock=workspaceClockGroup.includes(definition.key),displayName=clock ? bilingual("Clock","ساعت") : platformText(definition.displayName);
    const draft=drafts.get(definition.key),panel=dialog.querySelector(".widget-manager-detail"),saved=this.bookmarks?.() || [],choices=bookmarkChoices(saved);
    dialog.querySelectorAll("[data-widget-key]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetKey===(calendarCatalogKey(clockCatalogKey(definition.key))))));
@@ -115,7 +115,7 @@ export class WorkspaceGrid {
     ${hasChart(definition.key) ? `<fieldset class="widget-chart-options"><legend>${bilingual("Choose chart","انتخاب نمودار")}</legend><div>${chartTypes.map(type=>`<button type="button" data-chart-choice="${type}" aria-pressed="${draft.chartType===type}">${chartThumb(type)}<span>${chartLabel(type)}</span></button>`).join("")}</div></fieldset>` : ""}
     ${sizes.length>1 ? `<fieldset class="widget-size-options"><legend>${bilingual("Choose widget size","انتخاب اندازهٔ ویجت")}</legend><div>${sizes.map(size=>`<button type="button" data-widget-size="${size.width}x${size.height}" aria-pressed="${size.width===draft.size.width && size.height===draft.size.height}"><bdi dir="ltr">${localizedNumber(size.width)} × ${localizedNumber(size.height)}</bdi></button>`).join("")}</div></fieldset>` : ""}
     <div class="widget-preview" inert aria-hidden="true"><span class="widget-preview-caption"></span><div class="widget-preview-stage"></div></div>
-    <form class="widget-create-form"><label>${t("Title")}<input name="title" maxlength="80" dir="auto" value="${esc(draft.values.title || "")}" placeholder="${esc(displayName)}"></label>
+    <form class="widget-create-form">
     ${definition.key==="damedast.bookmark" ? `<label>${bilingual("Website address","آدرس سایت")}<input name="url" type="url" maxlength="2000" dir="ltr" required placeholder="https://" value="${esc(draft.values.url || "")}"></label><div class="bookmark-preset-label">${bilingual("Suggested and saved bookmarks","بوکمارک‌های پیشنهادی و ذخیره‌شده")}</div><div class="bookmark-preset-grid">${choices.map((choice,index)=>`<button type="button" class="bookmark-preset" data-bookmark-choice="${index}" aria-pressed="${draft.values.url===choice.url}"><i>${bookmarkMark(choice.url,choice.title)}</i><span>${esc(choice.title)}</span></button>`).join("")}</div>` : ""}
     <p class="widget-create-status" role="status"></p><button type="submit" class="platform-button platform-action">${bilingual("Add to workspace","افزودن به میز کار")}</button></form>`;
    panel.querySelectorAll("[data-calendar-choice]").forEach(button=>button.onclick=()=>{
@@ -126,10 +126,10 @@ export class WorkspaceGrid {
    const form=panel.querySelector("form");
    const update=()=>{
     remember();let url=null;
-    if(definition.key==="damedast.bookmark")try{const parsed=new URL(draft.values.url);if(["http:","https:"].includes(parsed.protocol) && !parsed.username && !parsed.password)url=parsed.href;}catch{}
-    const configuration={},title=String(draft.values.title || "").trim();
+    if(definition.key==="damedast.bookmark")try{const parsed=new URL(draft.values.url);if(["http:","https:"].includes(parsed.protocol) && !parsed.username && !parsed.password)url=parsed;}catch{}
+    const configuration={};
     if(hasChart(definition.key))configuration.chartType=draft.chartType;
-    if(title)configuration.title=title;if(url){configuration.url=url;configuration.title ||= new URL(url).hostname;}
+    if(url){configuration.url=url.href;configuration.title=choices.find(choice=>choice.url===url.href)?.title || url.hostname;}
     const placement=firstPosition(layout.widgets,{...definition,defaultSize:draft.size},draft.id);
     const valid=!!placement && layout.widgets.length<maximumWidgets && (definition.key!=="damedast.bookmark" || !!url);
     panel.querySelector(".widget-create-status").textContent=!placement || layout.widgets.length>=maximumWidgets ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
@@ -154,7 +154,7 @@ export class WorkspaceGrid {
    panel.querySelectorAll("[data-widget-size]").forEach(button=>button.onclick=()=>{draft.size=sizes.find(size=>button.dataset.widgetSize===size.width+"x"+size.height);update();});
    panel.querySelectorAll("[data-bookmark-choice]").forEach(button=>button.onclick=()=>{
     const choice=choices[Number(button.dataset.bookmarkChoice)];
-    form.elements.title.value=choice.title;form.elements.url.value=choice.url;
+    form.elements.url.value=choice.url;
     update();
     panel.querySelectorAll("[data-bookmark-choice]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
    });

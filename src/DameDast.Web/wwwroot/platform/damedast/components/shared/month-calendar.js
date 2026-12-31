@@ -32,7 +32,7 @@ export function calendarMarkup(month, currentDay, system="persian") {
     const number=gregorian ? Number(day.slice(8)) : Number(persianDay.format(new Date(day+"T12:00Z")));
     const holiday=dayHoliday(day,prefs);
     const classes=[outside ? "is-outside-month" : "is-current-month",!outside && (holiday.weekend || holiday.events.length) ? "is-holiday" : ""].filter(Boolean).join(" ");
-    days.push('<time datetime="'+day+'" class="'+classes+'" '+(!outside && day===currentDay ? 'aria-current="date"' : "")+'>'+localizedNumber(number)+'</time>');
+    days.push('<time datetime="'+day+'" class="'+classes+'" '+(!outside && day===currentDay ? 'aria-current="date"' : "")+'><span>'+localizedNumber(number)+'</span></time>');
   }
   const shortDay=new Intl.DateTimeFormat(locale(),{weekday:"narrow",timeZone:"UTC"});
   const weekStart=firstDay===6 ? weekdayStart : "2024-06-03";
@@ -47,7 +47,7 @@ export function calendarMarkup(month, currentDay, system="persian") {
   const currentMonth=gregorian ? gregorianMonth(currentDay) : monthOf(currentDay);
   const markup = '<div class="desk-calendar-heading">'+control(-1,rtl ? "›" : "‹",bilingual("Previous month","ماه قبل"))+'<strong>'+esc(title)+'</strong>'+control(1,rtl ? "‹" : "›",bilingual("Next month","ماه بعد"))+'</div>'+
     '<p class="desk-calendar-secondary">'+esc(otherMonth)+' · '+esc(islamic)+'</p>'+
-    '<div class="desk-calendar-days" aria-label="'+esc(title)+'">'+labels.map(label=>'<span class="desk-weekday">'+esc(label)+'</span>').join("")+
+    '<div class="desk-calendar-days" style="--calendar-rows:'+(count/7+1)+'" aria-label="'+esc(title)+'">'+labels.map(label=>'<span class="desk-weekday">'+esc(label)+'</span>').join("")+
     days.join("")+'</div>'+
     (month!==currentMonth ? '<footer class="desk-calendar-footer"><button type="button" class="platform-button platform-action calendar-today" data-desk-month="today">'+t("Today")+'</button></footer>' : "");
   return gregorian ? markup.replace(/[۰-۹٠-٩]/g,digit => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10)) : markup;

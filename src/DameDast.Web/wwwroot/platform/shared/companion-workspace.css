@@ -20,7 +20,7 @@ html body[data-product][data-platform-page="workspace"] button.companion-add {di
 .companion-metric-value > small {font-size:10px;color:var(--muted);}
 .companion-money[data-tone="income"] .companion-metric-value {color:var(--positive);}
 .companion-money[data-tone="expense"] .companion-metric-value {color:var(--negative);}
-.companion-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;flex:1;min-height:0;padding:10px;}
+.companion-empty {display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:6px;flex:1;min-height:0;padding:6px;overflow:auto;}
 .companion-empty-icon {display:grid;place-items:center;width:52px;height:52px;background:var(--accent-soft);border-radius:18px;color:var(--accent-ink);}
 .companion-empty-icon > .fi {font-size:26px;}
 .companion-empty > strong {font-size:14px;font-weight:650;}
