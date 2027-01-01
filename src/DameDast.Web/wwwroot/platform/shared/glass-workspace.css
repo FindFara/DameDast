@@ -532,7 +532,8 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   grid-auto-columns:0;
   grid-auto-flow:row;
   gap:var(--workspace-row-gap);
-  --workspace-cell-size:calc((100cqw - var(--workspace-row-gap) * (var(--workspace-columns,15) - 1)) / var(--workspace-columns,15));
+  --workspace-cell-width:calc((100cqw - var(--workspace-row-gap) * (var(--workspace-columns,15) - 1)) / var(--workspace-columns,15));
+  --workspace-cell-size:var(--workspace-cell-width);
   width:100%;
   height:calc(var(--workspace-cell-size) * 10 + var(--workspace-row-gap) * 9);
   min-width:0;
@@ -540,6 +541,11 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   justify-self:center;
   align-self:start;
   overflow:clip;
+}
+html body[data-product="damedast"][data-platform-page="workspace"] .has-desktop-columns > .product-grid {
+  --workspace-cell-height:calc((100cqh - var(--workspace-row-gap) * 9) / 10);
+  --workspace-cell-size:max(0px,min(var(--workspace-cell-width),var(--workspace-cell-height)));
+  width:calc(var(--workspace-cell-size) * var(--workspace-columns) + var(--workspace-row-gap) * (var(--workspace-columns) - 1));
 }
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget {
   grid-column:calc(var(--widget-x) + 1)/span var(--widget-width) !important;

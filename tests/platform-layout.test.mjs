@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
+import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, mergeLayoutProjection, individualBookmarks, suggestedSizes, moveWithReflow, columnsForViewport, setColumns, maximumColumns, transferTranslators } from "../src/DameDast.Web/wwwroot/platform/shared/layout.js";
 import { toolGridShape, serviceGroupMarkup } from "../src/DameDast.Web/wwwroot/platform/damedast/widgets.js";
 import { cashForAccount } from "../src/DameDast.Web/wwwroot/platform/dastpor/widgets.js";
 
@@ -112,6 +112,16 @@ test("wide boards expose cells beyond column fifteen without mutating narrower p
   assert.notEqual(small[0].positionX,23);assert.equal(source[0].positionX,23);
   assert.deepEqual(fitLayout(source,[tileDefinition],24),source);
  }finally{setColumns(15);}
+});
+test("edits on a narrow board preserve saved positions that the edit does not touch",()=>{
+ const far={id:"far",widgetKey:tileDefinition.key,positionX:19,positionY:1,width:1,height:1,configuration:{title:"Keep me"}};
+ const near={...far,id:"near",positionX:1};
+ const saved=[far,near],projection=fitLayout(saved,[tileDefinition],15);
+ const moved={...projection[1],positionY:2};
+ assert.deepEqual(mergeLayoutProjection(saved,projection,[projection[0],moved],[tileDefinition]),[far,moved]);
+ assert.deepEqual(mergeLayoutProjection(saved,projection,[projection[0]],[tileDefinition]),[far]);
+ const movedFar={...projection[0],positionY:3};
+ assert.deepEqual(mergeLayoutProjection(saved,projection,[movedFar],[tileDefinition]),[movedFar]);
 });
 test("translator transfer preserves identity and configuration and retries without duplicating the target",()=>{
  const definition={...tileDefinition,key:"sarzaboon.translator",minimumSize:{width:3,height:2},defaultSize:{width:3,height:3}},

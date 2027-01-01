@@ -66,6 +66,22 @@ export function fitLayout(items, definitions, columnCount=columns) {
   return result;
 }
 
+// Persist explicit moves without replacing other widgets' saved positions with their viewport projection.
+export function mergeLayoutProjection(saved, projection, edited, definitions) {
+  const savedById=new Map(saved.map(item=>[item.id,item]));
+  const projectedById=new Map(projection.map(item=>[item.id,item]));
+  const changed=[],unchanged=[];
+  for(const item of edited) {
+    const stored=savedById.get(item.id),shown=projectedById.get(item.id);
+    if(stored && shown && ["positionX","positionY","width","height"].every(key=>shown[key]===item[key])) {
+      unchanged.push({...stored,configuration:item.configuration});
+    } else changed.push(item);
+  }
+  const fitted=fitLayout([...changed,...unchanged],definitions,maximumColumns);
+  const fittedById=new Map(fitted.map(item=>[item.id,item]));
+  return edited.flatMap(item=>fittedById.has(item.id) ? [fittedById.get(item.id)] : []);
+}
+
 export function individualBookmarks(items, records) {
   const groups=items.filter(item=>["damedast.quick-links","damedast.bookmarks"].includes(item.widgetKey));
   if(!groups.length) return items;

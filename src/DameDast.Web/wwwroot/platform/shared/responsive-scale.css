@@ -21,17 +21,19 @@ body { zoom: var(--ui-scale); }
       --ui-desktop-base-scale: 1;
       --ui-desktop-scale-factor: .85;
       --ui-scale: calc(var(--ui-desktop-base-scale) * var(--ui-desktop-scale-factor));
+      --damedast-desktop-columns: 20;
       --ui-target-floor: calc(24px / var(--ui-scale));
       --ui-caption-floor: calc(10px / var(--ui-scale));
     }
     @media (width < 1920px) {
       :root {
         --ui-desktop-base-scale: .9;
+        --damedast-desktop-columns: 18;
         --workspace-max-width: var(--workspace-design-width);
         --workspace-max-height: var(--workspace-design-height);
       }
     }
-    @media (width < 1600px) { :root { --ui-desktop-base-scale: .85; } }
-    @media (width < 1440px) { :root { --ui-desktop-base-scale: .75; } }
+    @media (width < 1600px) { :root { --ui-desktop-base-scale: .85; --damedast-desktop-columns: 17; } }
+    @media (width < 1440px) { :root { --ui-desktop-base-scale: .75; --damedast-desktop-columns: 15; } }
   }
 }

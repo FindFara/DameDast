@@ -15,7 +15,7 @@ import { productivityWidgets } from "../sarosamoon/widgets.js";
 import { flashcardsPage, languageWidgets, reviewQueue } from "../sarzaboon/widgets.js";
 import { bindAccountAvatars } from "../../profile-menu.js";
 import { openApplications, switcherMarkup, workspaceMenu, workspaceDock, openAccountPopover, moduleHomeHref } from "./application-switcher.js";
-import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
+import { activeCatalog, accepts, firstPosition, instantiate, fitLayout, mergeLayoutProjection, individualBookmarks, maximumColumns, maximumWidgets, transferTranslators } from "./layout.js";
 import { bilingual, platformText, productDescription, productName } from "./text.js";
 import { WorkspaceGrid } from "./workspace.js";
 import { layoutScale } from "./ui-scale.js";
@@ -90,7 +90,7 @@ export class ProductPlatform {
     this.grid = new WorkspaceGrid({
       bookmarks: () => this.desk?.current?.records?.filter(record=>record.kind==="bookmark" && !record.deleted) || [],
       icon: callbacks.icon, error: callbacks.error, render: callbacks.render, scope: callbacks.scope,
-      save: items => this.replace(items), reset: () => this.replace(null)
+      save: (items, projection) => this.replace(items, projection), reset: () => this.replace(null)
     });
     this.shell = document.querySelector("#platform-shell");
     this.dialog = document.querySelector("#platform-dialog");
@@ -397,12 +397,13 @@ export class ProductPlatform {
     }
   }
 
-  async replace(items) {
+  async replace(items, projection) {
     if (this.saving) return;
     const app = this.current;
     const key = this.localKey(app.definition.key);
     const current = this.workspaces.get(key);
     if (!current) return;
+    if(items && projection && app.definition.key==="damedast")items=mergeLayoutProjection(current.widgets,projection,items,app.widgets);
     this.saving = true;
     try {
       const path = `/${app.definition.key}/workspace`;

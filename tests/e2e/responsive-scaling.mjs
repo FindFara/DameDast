@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 const origin = process.env.DAMEDAST_UI_URL || 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ executablePath: process.env.DAMEDAST_CHROMIUM || undefined });
 const sizes = [
-  [1920, 1080, .85], [1600, 900, .765], [1440, 900, .7225], [1366, 768, .6375], [1024, 768, .6375],
+  [1920, 1080, .85, 20], [1600, 900, .765, 18], [1440, 900, .7225, 17], [1366, 768, .6375, 15], [1024, 768, .6375, 15],
 ];
 const products = [
   ['', '', '#workbench'], ['dastpor', '#workspace', '#transactions'],
@@ -48,19 +48,38 @@ try {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(`${origin}/${product}?lang=fa${workspace}`, { waitUntil: 'domcontentloaded' });
     await page.locator('.product-widget').first().waitFor();
+    const farWidgetId = product ? null : await page.evaluate(() => {
+      const key = Object.keys(localStorage).find(key => key.startsWith('damedast:workspace:') && key.endsWith(':damedast'));
+      const layout = JSON.parse(localStorage.getItem(key)), id = crypto.randomUUID();
+      layout.widgets.push({ id, widgetKey: 'damedast.bookmark', width: 1, height: 1, positionX: 19, positionY: 0,
+        configuration: { title: 'Wide layout', url: 'https://example.org/' } });
+      localStorage.setItem(key, JSON.stringify(layout));
+      return id;
+    });
+    if (farWidgetId) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator(`[data-instance="${farWidgetId}"]`).waitFor();
+    }
     await page.evaluate(() => document.fonts.ready);
     const before = await savedLayouts(page), initial = await gridMetrics(page);
     const dock = page.locator('.workspace-dock');
     const dockAtFullScale = await dock.boundingBox();
-    for (const [width, height, scale] of sizes) {
+    for (const [width, height, scale, deskColumns] of sizes) {
+      const expectedColumns = product ? 15 : deskColumns;
       await page.setViewportSize({ width, height });
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(count => Number(document.querySelector('.product-grid')?.style.getPropertyValue('--workspace-columns')) === count, expectedColumns);
       const result = await gridMetrics(page), label = `${product || 'damedast'} ${width}×${height}`;
       assert.ok(Math.abs(result.scale - scale) < .001, label);
       assert.equal(result.timeOrigin, initial.timeOrigin, label);
       assert.equal(result.rows.length, 10, label);
-      assert.ok(result.columns.length >= 15, label);
-      assert.deepEqual(result.cards, initial.cards, label);
+      assert.equal(result.columns.length, expectedColumns, label);
+      assert.deepEqual(result.cards.filter(card => card.id !== farWidgetId), initial.cards.filter(card => card.id !== farWidgetId), label);
+      if (farWidgetId) {
+        const relocated = result.cards.find(card => card.id === farWidgetId);
+        assert.ok(relocated.x < expectedColumns, label);
+        if (expectedColumns === 20) assert.equal(relocated.x, 19, label);
+        assert.ok(result.rows.every(row => Math.abs(row - result.columns[0]) < .1), label);
+      }
       assert.ok(result.cards.every(card => card.fits && card.matches && !card.clips), `${label} ${JSON.stringify(result.cards)}`);
       assert.equal(result.scrolls, false, label);
       assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale / initial.scale) < 2, label);
@@ -126,6 +145,16 @@ try {
       await page.waitForFunction(y => Number(document.querySelector('.is-editing [data-widget-type="damedast.google-search"]').style.getPropertyValue('--widget-y')) === y - 1, y);
       await page.locator('.workspace-editbar [data-grid="edit"]').click();
       assert.ok(Object.values(await savedLayouts(page)).some(value => JSON.parse(value).widgets.some(widget => widget.widgetKey === 'damedast.google-search' && widget.positionY === y - 1)));
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.waitForFunction(id => document.querySelector(`[data-instance="${id}"]`)?.style.getPropertyValue('--widget-x') === '19', farWidgetId);
+      for (const [width, count] of [[1919, 18], [1599, 17], [1439, 15], [1023, 0], [1024, 15], [1440, 17], [1600, 18], [1920, 20]]) {
+        await page.setViewportSize({ width, height: 1440 });
+        await page.waitForFunction(expected => {
+          const grid = document.querySelector('.has-desktop-columns > .product-grid');
+          return Number(grid?.style.getPropertyValue('--workspace-columns') || 0) === expected;
+        }, count);
+      }
+      await page.setViewportSize({ width: 1366, height: 768 });
     }
     await page.goto(`${origin}/${product}?lang=en${internal}`, { waitUntil: 'domcontentloaded' });
     await page.locator('#view > *').first().waitFor();

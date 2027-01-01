@@ -18,18 +18,22 @@ export class WorkspaceGrid {
   const style=getComputedStyle(root),gap=Math.min(parseFloat(style.getPropertyValue("--workspace-grid-gap")) || 8,Math.max(2,innerWidth*.005));
   const width=root.clientWidth-parseFloat(style.paddingLeft || 0)-parseFloat(style.paddingRight || 0),
     height=root.clientHeight-parseFloat(style.paddingTop || 0)-parseFloat(style.paddingBottom || 0);
-  const scaled = layoutScale(root) !== 1;
-  const comfortable = !scaled && document.body.dataset.product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
+  const {product,workspaceProduct}=document.body.dataset;
+  const scaled = layoutScale(root) !== 1, isDesk=(workspaceProduct || product)==="damedast";
+  const wasDesktop=!!this.desktopColumns;
+  this.desktopColumns = isDesk ? parseInt(style.getPropertyValue("--damedast-desktop-columns"),10) || 0 : 0;
+  const comfortable = !scaled && product === "damedast" && innerWidth >= 1100 && innerWidth < 1600 && innerHeight <= 1000;
   document.body.dataset.workspaceDensity = comfortable ? "comfortable" : "adaptive";
+  if(this.desktopColumns)return setColumns(this.desktopColumns) || !wasDesktop;
   const occupied = scaled ? (layout?.widgets || []).reduce((right,item)=>item.positionX < 0 ? right : Math.max(right,item.positionX + item.width),0) : 0;
-  return setColumns(usesCompanionGrid(layout) ? 15 : Math.max(occupied,columnsForViewport(width,height,gap,comfortable ? 84 : 0)));
+  return setColumns(usesCompanionGrid(layout) ? 15 : Math.max(occupied,columnsForViewport(width,height,gap,comfortable ? 84 : 0))) || wasDesktop;
  }
  markup(layout,definitions,contents,controls="") {
   this.contents=contents;
   if(!layout) return '<section class="workspace-skeleton" aria-busy="true"><i></i><i></i><i></i></section>';
   layout={...layout,widgets:fitLayout(layout.widgets,definitions)};this.viewLayout=layout;
   const editing=!!this.editing,unplaced=layout.widgets.filter(item=>item.positionX<0);
-  return `<section class="product-workspace ${usesCompanionGrid(layout) ? "is-companion-board" : ""}">${!editing && unplaced.length ? `<button type="button" class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
+  return `<section class="product-workspace${this.desktopColumns ? " has-desktop-columns" : usesCompanionGrid(layout) ? " is-companion-board" : ""}">${!editing && unplaced.length ? `<button type="button" class="platform-button workspace-overflow" data-grid="unplaced">${bilingual("Unplaced items","آیتم‌های خارج از چیدمان")} (${localizedNumber(unplaced.length)})</button>` : ""}${!editing && controls ? `<div class="workspace-view-controls">${controls}</div>` : ""}
    <div class="product-grid ${editing ? "is-editing" : ""}" style="--workspace-columns:${columns}">${layout.widgets.filter(item=>item.positionX>=0 && item.positionY>=0).map(item=>{
     const definition=definitions.find(type=>type.key===item.widgetKey);if(!definition) return "";
     const title=esc(item.configuration?.title || platformText(definition.displayName));
@@ -56,15 +60,18 @@ export class WorkspaceGrid {
   const savedLayout=layout;
   layout=this.viewLayout || layout;
   this.boardObserver?.disconnect();
+  if(this.onViewportResize)window.removeEventListener("resize",this.onViewportResize);
   const surface=root.querySelector(".product-workspace");
-  if(typeof ResizeObserver==="function"){
-   this.boardObserver=new ResizeObserver(()=>{
+  this.onViewportResize=()=>{
     if(!surface.isConnected)return;
     if(this.measure(root,savedLayout)){
      cancelAnimationFrame(this.resizeFrame);
      this.resizeFrame=requestAnimationFrame(()=>{if(surface.isConnected)this.render();});
     }
-   });
+  };
+  window.addEventListener("resize",this.onViewportResize,{passive:true});
+  if(typeof ResizeObserver==="function"){
+   this.boardObserver=new ResizeObserver(this.onViewportResize);
    this.boardObserver.observe(root);
   }
   root.querySelector(".product-workspace").onclick=event=>{
@@ -72,7 +79,7 @@ export class WorkspaceGrid {
    event.preventDefault();event.stopPropagation();
    const action=button.dataset.grid;
    if(action==="edit"){this.editing=!this.editing;this.render();}
-   if(action==="add")this.addDialog(layout,definitions);
+   if(action==="add")this.addDialog(savedLayout,definitions);
    if(action==="reset")this.resetDialog();
    if(action==="unplaced")this.unplacedDialog(layout,definitions);
    if(action==="remove")void this.remove(layout,button.closest("[data-instance]")?.dataset.instance);
@@ -91,7 +98,7 @@ export class WorkspaceGrid {
   if(!dialog.open)dialog.showModal();return dialog;
  }
  addDialog(layout,definitions) {
-  layout={...layout,widgets:fitLayout(layout.widgets,definitions)};
+  let projectionColumns=columns,projected=fitLayout(layout.widgets,definitions,projectionColumns);
   const owner=this.scope(),available=definitions.filter(type=>clockCatalogKey(type.key)===type.key && calendarCatalogKey(type.key)===type.key && !["damedast.quick-links","damedast.bookmarks","damedast.gregorian-calendar","damedast.translator"].includes(type.key) && (!["damedast.stopwatch","damedast.timer"].includes(type.key) || !layout.widgets.some(item=>item.widgetKey===type.key)));
   const categoryCounts=countWidgetCategories(available);
   const categoryTabs=`<div class="widget-category-tabs" role="tablist" aria-label="${bilingual("Widget category","دستهٔ ویجت")}">${widgetCategories.map(category=>`<button type="button" id="widget-tab-${category.key}" role="tab" data-widget-category-tab="${category.key}" aria-selected="${category.key==="all"}" tabindex="${category.key==="all" ? "0" : "-1"}" aria-controls="widget-library-panel" ${category.key!=="all" && !categoryCounts[category.key] ? "disabled" : ""}><span>${bilingual(category.english,category.persian)}</span><bdi class="widget-category-count">${localizedNumber(categoryCounts[category.key])}</bdi></button>`).join("")}</div>`;
@@ -130,9 +137,10 @@ export class WorkspaceGrid {
     const configuration={};
     if(hasChart(definition.key))configuration.chartType=draft.chartType;
     if(url){configuration.url=url.href;configuration.title=choices.find(choice=>choice.url===url.href)?.title || url.hostname;}
-    const placement=firstPosition(layout.widgets,{...definition,defaultSize:draft.size},draft.id);
-    const valid=!!placement && layout.widgets.length<maximumWidgets && (definition.key!=="damedast.bookmark" || !!url);
-    panel.querySelector(".widget-create-status").textContent=!placement || layout.widgets.length>=maximumWidgets ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
+    if(projectionColumns!==columns){projectionColumns=columns;projected=fitLayout(layout.widgets,definitions,projectionColumns);}
+    const placement=firstPosition(projected,{...definition,defaultSize:draft.size},draft.id);
+    const valid=!!placement && projected.length<maximumWidgets && (definition.key!=="damedast.bookmark" || !!url);
+    panel.querySelector(".widget-create-status").textContent=!placement || projected.length>=maximumWidgets ? bilingual("Not enough room for this size.","برای این اندازه فضای کافی وجود ندارد.") : definition.key==="damedast.bookmark" && draft.values.url && !url ? bilingual("Enter an http or https address.","آدرس معتبر با http یا https وارد کن.") : "";
     form.querySelector('[type="submit"]').disabled=!valid;
     panel.querySelectorAll("[data-widget-size]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.widgetSize===draft.size.width+"x"+draft.size.height)));
     const item={...(placement || {positionX:0,positionY:0}),id:draft.id,widgetKey:definition.key,...draft.size,configuration};
@@ -163,7 +171,7 @@ export class WorkspaceGrid {
     if(this.scope()!==owner){dialog.close();return;}
     const item=update();if(!item)return;
     this.saving=true;form.querySelector('[type="submit"]').disabled=true;
-    try{if(!await this.commit(dialog,[...layout.widgets,item]) && dialog.open)update();}finally{this.saving=false;}
+    try{if(!await this.commit(dialog,[...projected,item],projected) && dialog.open)update();}finally{this.saving=false;}
    };
    update();
    if(["damedast.calendar","damedast.gregorian-calendar"].includes(definition.key))panel.querySelector("[data-calendar-choice][aria-pressed='true']")?.focus({preventScroll:true});
@@ -195,7 +203,7 @@ export class WorkspaceGrid {
    const item=layout.widgets.find(item=>item.id===id),definition=definitions.find(type=>type.key===item.widgetKey);
    const next=firstPosition(layout.widgets,{...definition,defaultSize:{width:item.width,height:item.height}},id);
    if(!next){this.overlapError();return;}
-   void this.commit(dialog,layout.widgets.map(old=>old.id===id ? {...item,positionX:next.positionX,positionY:next.positionY} : old));
+   void this.commit(dialog,layout.widgets.map(old=>old.id===id ? {...item,positionX:next.positionX,positionY:next.positionY} : old),layout.widgets);
   };
  }
  resetDialog() {
@@ -204,8 +212,8 @@ export class WorkspaceGrid {
   dialog.addEventListener("close",()=>dialog.classList.remove("workspace-confirm-dialog"),{once:true});
   dialog.querySelector("[data-confirm-reset]").onclick=()=>this.commit(dialog,null);
  }
- async commit(dialog,items){try{if(items===null)await this.reset();else await this.save(items);dialog?.close();return true;}catch(error){this.error(error);return false;}}
- async remove(layout,id){if(!id || this.dragging)return;this.dragging=true;try{await this.commit(null,layout.widgets.filter(item=>item.id!==id));document.querySelector(".is-editing [data-instance]")?.focus({preventScroll:true});}finally{this.dragging=false;}}
+ async commit(dialog,items,projection){try{if(items===null)await this.reset();else await this.save(items,projection);dialog?.close();return true;}catch(error){this.error(error);return false;}}
+ async remove(layout,id){if(!id || this.dragging)return;this.dragging=true;try{await this.commit(null,layout.widgets.filter(item=>item.id!==id),layout.widgets);document.querySelector(".is-editing [data-instance]")?.focus({preventScroll:true});}finally{this.dragging=false;}}
  applyGeometry(card,item){
   for(const [name,value] of Object.entries({x:item.positionX,y:item.positionY,width:item.width,"compact-width":Math.min(6,item.width),height:item.height}))card.style.setProperty("--widget-"+name,value);
   card.style.gridColumn=(item.positionX+1)+"/span "+item.width;card.style.gridRow=(item.positionY+1)+"/span "+item.height;
@@ -221,7 +229,7 @@ export class WorkspaceGrid {
   const dx=(event.key==="ArrowRight" ? 1 : event.key==="ArrowLeft" ? -1 : 0)*direction,dy=event.key==="ArrowDown" ? 1 : event.key==="ArrowUp" ? -1 : 0;
   const next=moveWithReflow(layout.widgets,id,item.positionX+dx,item.positionY+dy,definitions);
   if(!next){this.overlapError();return;}
-  this.dragging=true;try{await this.commit(null,next);document.querySelector('[data-instance="'+id+'"]')?.focus({preventScroll:true});}finally{this.dragging=false;}
+  this.dragging=true;try{await this.commit(null,next,layout.widgets);document.querySelector('[data-instance="'+id+'"]')?.focus({preventScroll:true});}finally{this.dragging=false;}
  }
  pointer(event,layout,definitions){
   if(!event.isPrimary || event.button!==0 || this.dragging || !this.editing)return;
@@ -263,7 +271,7 @@ export class WorkspaceGrid {
    if(!valid){restore();this.dragging=false;this.overlapError();return;}
    try{
     if(next.some((item,index)=>item.positionX!==layout.widgets[index].positionX || item.positionY!==layout.widgets[index].positionY))
-     if(!await this.commit(null,next))restore();
+     if(!await this.commit(null,next,layout.widgets))restore();
     document.querySelector('[data-instance="'+item.id+'"]')?.focus({preventScroll:true});
    }finally{this.dragging=false;}
   };
