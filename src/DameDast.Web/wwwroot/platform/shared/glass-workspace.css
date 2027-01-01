@@ -609,6 +609,8 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   inset-block:28px 24px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-widget {
+  --calendar-secondary-size:clamp(10px,3.8cqw,16px);
+  --calendar-secondary-height:max(18px,calc(1.5 * var(--calendar-secondary-size)));
   height:100%;
   display:grid;
   grid-template-rows:24px 12px minmax(0,1fr) auto;
@@ -620,30 +622,42 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-heading b
   min-height:max(24px,var(--ui-target-floor)) !important;
   height:24px;
 }
-html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { margin:0; font-size:9px; overflow:hidden; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-widget .desk-calendar-heading>strong {
+  --widget-heading-size:clamp(10px,5.4cqw,22px);
+  text-align:center;
+}
+html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary {
+  margin:0;
+  align-content:center;
+  font-size:var(--calendar-secondary-size);
+  line-height:1.25;
+  overflow:hidden;
+}
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days {
   --calendar-gap:1px;
+  --calendar-day-space:min(
+    calc((100cqw - 6 * var(--calendar-gap)) / 7),
+    calc((100cqh + var(--calendar-gap)) / var(--calendar-rows) - var(--calendar-gap))
+  );
   container-type:size;
   min-height:0;
   margin:0;
   grid-auto-rows:minmax(0,1fr);
   gap:var(--calendar-gap);
-  font-size:10px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time {
-  --calendar-day-space:min(
-    calc((100cqw - 6 * var(--calendar-gap)) / 7),
-    calc((100cqh + var(--calendar-gap)) / var(--calendar-rows) - var(--calendar-gap))
-  );
   --calendar-day-size:min(var(--calendar-day-space),max(22px,calc(.85 * var(--calendar-day-space))));
   inline-size:var(--calendar-day-size);
   block-size:var(--calendar-day-size);
   place-self:center;
-  font-size:max(5px,calc(.7 * var(--calendar-day-size)));
+  font-size:max(5px,calc(.46 * var(--calendar-day-size)));
   line-height:1;
 }
 .desk-calendar-days>time>span { text-box:trim-both cap alphabetic; }
-html body[data-product][data-platform-page="workspace"] .desk-calendar-days .desk-weekday { line-height:1; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-days .desk-weekday {
+  font-size:clamp(7px,calc(.32 * var(--calendar-day-space)),17px);
+  line-height:1;
+}
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { gap:2px; margin:0; font-size:9px; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer :is(button,a) {
   min-height:22px !important;
@@ -717,13 +731,12 @@ html body[data-product][data-platform-page="workspace"] .product-widget .desk-li
 }
 
 /* Leave a clear gap between the secondary date and weekday row. */
-html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:max(24px,var(--ui-target-floor)) 18px minmax(0,1fr) auto; row-gap:6px; }
+html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:max(24px,var(--ui-target-floor)) var(--calendar-secondary-height) minmax(0,1fr) auto; row-gap:6px; }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:not(:has(.desk-calendar-footer)) {
-  grid-template-rows:max(24px,var(--ui-target-floor)) 18px minmax(0,1fr);
+  grid-template-rows:max(24px,var(--ui-target-floor)) var(--calendar-secondary-height) minmax(0,1fr);
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-footer { border:0; padding:0; }
 
-html body[data-product][data-platform-page="workspace"] .desk-calendar-secondary { font-size:10px; line-height:18px; }
 @container (max-width:150px) {
   html body[data-product][data-platform-page="workspace"] .desk-calendar-widget { grid-template-rows:max(24px,var(--ui-target-floor)) minmax(0,1fr) auto; row-gap:2px; }
   html body[data-product][data-platform-page="workspace"] .desk-calendar-widget:not(:has(.desk-calendar-footer)) { grid-template-rows:max(24px,var(--ui-target-floor)) minmax(0,1fr); }

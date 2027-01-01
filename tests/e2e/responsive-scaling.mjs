@@ -120,8 +120,18 @@ try {
         assert.ok(await days.evaluateAll(nodes => nodes.length >= 28 && nodes.every(node => {
           const fontSize = parseFloat(getComputedStyle(node).fontSize) * node.currentCSSZoom;
           const marker = node.getBoundingClientRect(), number = node.firstElementChild.getBoundingClientRect();
-          return fontSize >= 12 && number.width <= marker.width && number.height <= marker.height;
+          return fontSize >= 9 && fontSize <= marker.width * .55 && number.width <= marker.width && number.height <= marker.height;
         })), label);
+        assert.ok(await calendar.evaluate(widget => {
+          const heading = widget.querySelector('.desk-calendar-heading');
+          const title = heading.querySelector('strong').getBoundingClientRect();
+          const [previous, next] = heading.querySelectorAll('button');
+          const secondary = widget.querySelector('.desk-calendar-secondary');
+          const weekdays = [...widget.querySelectorAll('.desk-weekday')];
+          return title.left >= next.getBoundingClientRect().right && title.right <= previous.getBoundingClientRect().left &&
+            title.height <= heading.getBoundingClientRect().height + 1 &&
+            [secondary, ...weekdays].every(node => node.clientWidth > 0 && node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1);
+        }), label);
         const highlights = calendar.locator('.desk-calendar-days time:is([aria-current],.is-holiday)');
         assert.ok(await highlights.count() > 1, label);
         assert.ok(await highlights.evaluateAll(nodes => nodes.every(node => {
