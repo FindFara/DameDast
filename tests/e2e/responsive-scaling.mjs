@@ -27,6 +27,11 @@ const gridMetrics = page => page.locator('.product-grid').evaluate(grid => {
   const columns = tracks(style.gridTemplateColumns), rows = tracks(style.gridTemplateRows);
   const span = (tracks, gap, start, count) => tracks.slice(start, start + count).reduce((sum, length) => sum + length, 0) + (count - 1) * parseFloat(gap) * scale;
   const gridBox = grid.getBoundingClientRect(), viewBox = view.getBoundingClientRect();
+  const contentWidth = element => {
+    const style = getComputedStyle(element);
+    return element.getBoundingClientRect().width - (parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)) * scale;
+  };
+  const fillsWidth = Math.abs(viewBox.width - contentWidth(view.closest('main'))) < 1 && Math.abs(gridBox.width - contentWidth(view)) < 1;
   const cards = [...grid.querySelectorAll('.product-widget')].map(card => {
     const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(key => Number(card.style.getPropertyValue(`--widget-${key}`)));
     const box = card.getBoundingClientRect(), content = card.querySelector('.product-widget-content');
@@ -35,7 +40,7 @@ const gridMetrics = page => page.locator('.product-grid').evaluate(grid => {
     const clips = getComputedStyle(content).overflowY === 'hidden' && content.scrollHeight > content.clientHeight + 2;
     return { id: card.dataset.instance, x, y, width, height, fits, matches, clips };
   });
-  return { scale, columns, rows, cards, timeOrigin: performance.timeOrigin,
+  return { scale, columns, rows, cards, fillsWidth, timeOrigin: performance.timeOrigin,
     scrolls: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 || view.scrollHeight > view.clientHeight + 1 };
 });
 
@@ -78,7 +83,8 @@ try {
         const relocated = result.cards.find(card => card.id === farWidgetId);
         assert.ok(relocated.x < expectedColumns, label);
         if (expectedColumns === 20) assert.equal(relocated.x, 19, label);
-        assert.ok(result.rows.every(row => Math.abs(row - result.columns[0]) < .1), label);
+        assert.ok(result.fillsWidth, label);
+        assert.ok(result.rows.every(row => row > 0 && row <= result.columns[0] + .1), label);
       }
       assert.ok(result.cards.every(card => card.fits && card.matches && !card.clips), `${label} ${JSON.stringify(result.cards)}`);
       assert.equal(result.scrolls, false, label);
@@ -147,13 +153,18 @@ try {
       assert.ok(Object.values(await savedLayouts(page)).some(value => JSON.parse(value).widgets.some(widget => widget.widgetKey === 'damedast.google-search' && widget.positionY === y - 1)));
       await page.setViewportSize({ width: 1920, height: 1080 });
       await page.waitForFunction(id => document.querySelector(`[data-instance="${id}"]`)?.style.getPropertyValue('--widget-x') === '19', farWidgetId);
+      const cellWidths = new Map();
       for (const [width, count] of [[1919, 18], [1599, 17], [1439, 15], [1023, 0], [1024, 15], [1440, 17], [1600, 18], [1920, 20]]) {
         await page.setViewportSize({ width, height: 1440 });
         await page.waitForFunction(expected => {
           const grid = document.querySelector('.has-desktop-columns > .product-grid');
           return Number(grid?.style.getPropertyValue('--workspace-columns') || 0) === expected;
         }, count);
+        const grid = await gridMetrics(page);
+        assert.ok(grid.fillsWidth, `Desk fills the available width at ${width}px`);
+        cellWidths.set(width, grid.columns[0]);
       }
+      assert.ok(cellWidths.get(1439) > cellWidths.get(1440), 'Fewer columns produce wider cells');
       await page.setViewportSize({ width: 1366, height: 768 });
     }
     await page.goto(`${origin}/${product}?lang=en${internal}`, { waitUntil: 'domcontentloaded' });

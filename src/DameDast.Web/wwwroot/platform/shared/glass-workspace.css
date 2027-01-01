@@ -477,7 +477,7 @@ html body[data-product][data-platform-page="workspace"] .product-widget .exercis
 html body[data-product][data-platform-page="workspace"] .product-widget .exercise-clock-digits { font-size:clamp(24px,3vw,40px); }
 html body[data-product][data-platform-page="workspace"] .product-widget .exercise-laps { max-height:none; overflow:visible; }
 
-/* One full-width, 10-row board with adaptive square columns. Blank space has no placeholder controls. */
+/* Workspaces use ten rows with no placeholder controls in blank cells. */
 html body[data-product][data-platform-page="workspace"] {
   height:var(--ui-viewport-height);
   min-height:0;
@@ -498,6 +498,9 @@ html body[data-product][data-platform-page="workspace"] #view {
   padding-block-start:24px;
   padding-inline:12px;
   overflow:clip;
+}
+html body[data-workspace-product="damedast"][data-platform-page="workspace"] #view {
+  max-width:none;
 }
 html body[data-product][data-platform-page="workspace"] .product-workspace {
   height:100%;
@@ -532,8 +535,7 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   grid-auto-columns:0;
   grid-auto-flow:row;
   gap:var(--workspace-row-gap);
-  --workspace-cell-width:calc((100cqw - var(--workspace-row-gap) * (var(--workspace-columns,15) - 1)) / var(--workspace-columns,15));
-  --workspace-cell-size:var(--workspace-cell-width);
+  --workspace-cell-size:calc((100cqw - var(--workspace-row-gap) * (var(--workspace-columns,15) - 1)) / var(--workspace-columns,15));
   width:100%;
   height:calc(var(--workspace-cell-size) * 10 + var(--workspace-row-gap) * 9);
   min-width:0;
@@ -543,9 +545,7 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   overflow:clip;
 }
 html body[data-product="damedast"][data-platform-page="workspace"] .has-desktop-columns > .product-grid {
-  --workspace-cell-height:calc((100cqh - var(--workspace-row-gap) * 9) / 10);
-  --workspace-cell-size:max(0px,min(var(--workspace-cell-width),var(--workspace-cell-height)));
-  width:calc(var(--workspace-cell-size) * var(--workspace-columns) + var(--workspace-row-gap) * (var(--workspace-columns) - 1));
+  max-height:100cqh;
 }
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget {
   grid-column:calc(var(--widget-x) + 1)/span var(--widget-width) !important;

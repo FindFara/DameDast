@@ -43,9 +43,9 @@ try {
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
     return Math.abs(b.height-eh*scale)>1 || Math.abs(b.width-ew*scale)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {fitsWidth:box.width<=grid.parentElement.getBoundingClientRect().width+1,cols:cols.length,rows:rows.length,square:cols.every(w=>rows.every(h=>Math.abs(w-h)<.1)),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   return {fillsWidth:Math.abs(box.width-grid.parentElement.getBoundingClientRect().width)<1,cols:cols.length,rows:rows.length,tracksFit:rows.every(h=>h>0 && h<=cols[0]+.1),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
-  assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fitsWidth,JSON.stringify(result));assert.ok(result.square,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
+  assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fillsWidth,JSON.stringify(result));assert.ok(result.tracksFit,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
  };
  const edit=async()=>{
@@ -321,8 +321,9 @@ try {
  await page.setViewportSize({width:2560,height:1080});await geometry();await edit();await geometry();
  const farTarget=await page.locator(".product-grid").evaluate(grid=>{
   const style=getComputedStyle(grid),box=grid.getBoundingClientRect(),cols=style.gridTemplateColumns.split(/\s+/).length,
-    cell=parseFloat(style.gridTemplateColumns)*grid.currentCSSZoom,gap=parseFloat(style.columnGap)*grid.currentCSSZoom,rtl=style.direction==="rtl";
-  return {col:cols-1,x:rtl ? box.right-(cols-1)*(cell+gap)-cell/2 : box.left+(cols-1)*(cell+gap)+cell/2,y:box.top+9*(cell+gap)+cell/2};
+    scale=grid.currentCSSZoom,width=parseFloat(style.gridTemplateColumns)*scale,height=parseFloat(style.gridTemplateRows)*scale,
+    columnGap=parseFloat(style.columnGap)*scale,rowGap=parseFloat(style.rowGap)*scale,rtl=style.direction==="rtl";
+  return {col:cols-1,x:rtl ? box.right-(cols-1)*(width+columnGap)-width/2 : box.left+(cols-1)*(width+columnGap)+width/2,y:box.top+9*(height+rowGap)+height/2};
  });
  assert.ok(farTarget.col>14);
  const wideFrom=await first.boundingBox();

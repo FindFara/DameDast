@@ -33,12 +33,14 @@ try {
     const metrics=await page.locator('.product-grid').evaluate(grid=>{
       const styles=getComputedStyle(grid),view=document.querySelector('#view');
       return {cell:parseFloat(styles.gridTemplateColumns),rows:styles.gridTemplateRows.split(/\s+/).map(parseFloat),
+        fillsWidth:Math.abs(grid.getBoundingClientRect().width-grid.parentElement.getBoundingClientRect().width)<1,
         docWidth:document.documentElement.scrollWidth,docHeight:document.documentElement.scrollHeight,
         scroll:view.scrollHeight>view.clientHeight+1,
         market:parseFloat(getComputedStyle(grid.querySelector('.desk-market-name b')).fontSize)*Number(getComputedStyle(document.body).zoom)};
     });
     assert.ok(metrics.cell>0,JSON.stringify({size,metrics}));
-    assert.ok(metrics.rows.every(row=>Math.abs(row-metrics.cell)<.1));
+    assert.ok(metrics.fillsWidth);
+    assert.ok(metrics.rows.every(row=>row>0 && row<=metrics.cell+.1));
     assert.ok(metrics.docWidth<=size.width && metrics.docHeight<=size.height);
     assert.equal(metrics.scroll,false);
     assert.ok(metrics.market>=9.9);
