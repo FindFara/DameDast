@@ -1,6 +1,9 @@
 /* Keep laptop widgets readable; the board scrolls without changing saved layouts. */
 html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"] #view {
- overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+ overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain;
+}
+html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"]:not([data-workspace-product="damedast"]) #view {
+ scrollbar-width:thin;
  scrollbar-color:var(--border) transparent; scrollbar-gutter:stable;
 }
 html body[data-product="damedast"][data-platform-page="workspace"][data-workspace-density="comfortable"] .product-workspace { container-type:inline-size; height:auto; min-height:100%; }

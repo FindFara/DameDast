@@ -28,12 +28,12 @@ body { zoom: var(--ui-scale); }
     @media (width < 1920px) {
       :root {
         --ui-desktop-base-scale: .9;
-        --damedast-desktop-columns: 18;
+        --damedast-desktop-columns: 19;
         --workspace-max-width: var(--workspace-design-width);
         --workspace-max-height: var(--workspace-design-height);
       }
     }
-    @media (width < 1600px) { :root { --ui-desktop-base-scale: .85; --damedast-desktop-columns: 17; } }
-    @media (width < 1440px) { :root { --ui-desktop-base-scale: .75; --damedast-desktop-columns: 15; } }
+    @media (width < 1600px) { :root { --ui-desktop-base-scale: .85; --damedast-desktop-columns: 18; } }
+    @media (width < 1440px) { :root { --ui-desktop-base-scale: .75; --damedast-desktop-columns: 17; } }
   }
 }

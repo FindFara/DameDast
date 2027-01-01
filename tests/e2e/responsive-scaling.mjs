@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 const origin = process.env.DAMEDAST_UI_URL || 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ executablePath: process.env.DAMEDAST_CHROMIUM || undefined });
 const sizes = [
-  [1920, 1080, .85, 20], [1600, 900, .765, 18], [1440, 900, .7225, 17], [1366, 768, .6375, 15], [1024, 768, .6375, 15],
+  [1920, 1080, .85, 20], [1600, 900, .765, 19], [1440, 900, .7225, 18], [1366, 768, .6375, 17], [1024, 768, .6375, 17],
 ];
 const products = [
   ['', '', '#workbench'], ['dastpor', '#workspace', '#transactions'],
@@ -43,6 +43,8 @@ const gridMetrics = page => page.locator('.product-grid').evaluate(grid => {
     return { id: card.dataset.instance, x, y, width, height, fits, matches, clips };
   });
   return { scale, columns, rows, cards, fillsWidth, timeOrigin: performance.timeOrigin,
+    hidesScrollbar: getComputedStyle(view).scrollbarWidth === 'none' && view.offsetWidth === view.clientWidth,
+    rowsOverflow: gridBox.bottom + view.scrollTop * scale > viewBox.bottom + 1,
     boardScrolls: view.scrollHeight > view.clientHeight + 1,
     pageScrolls: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 || view.scrollWidth > view.clientWidth + 1 };
 });
@@ -88,15 +90,20 @@ try {
         if (expectedColumns === 20) assert.equal(relocated.x, 19, label);
         assert.ok(result.fillsWidth, label);
         assert.ok(result.rows.every(row => Math.abs(row - result.columns[0]) < .1), label);
-        assert.equal(result.boardScrolls, width < 1920, label);
+        assert.ok(result.hidesScrollbar, label);
+        assert.equal(result.boardScrolls, result.rowsOverflow, label);
+        if (width === 1366) assert.ok(result.boardScrolls, label);
         if (result.boardScrolls) {
-          const reachesLastRow = await page.locator('#view').evaluate(view => {
-            view.scrollTop = view.scrollHeight;
-            const reached = view.scrollTop > 0 && view.querySelector('.product-grid').getBoundingClientRect().bottom <= view.getBoundingClientRect().bottom + 1;
-            view.scrollTop = 0;
-            return reached;
+          const view = page.locator('#view');
+          await view.evaluate(node => { node.scrollTop = 0; });
+          const viewBox = await view.boundingBox();
+          await page.mouse.move(viewBox.x + viewBox.width / 2, viewBox.y + 6);
+          await page.mouse.wheel(0, height * 2);
+          await page.waitForFunction(() => {
+            const view = document.querySelector('#view');
+            return view.scrollTop > 0 && view.querySelector('.product-grid').getBoundingClientRect().bottom <= view.getBoundingClientRect().bottom + 1;
           });
-          assert.ok(reachesLastRow, label);
+          await view.evaluate(node => { node.scrollTop = 0; });
         }
       } else {
         assert.equal(result.boardScrolls, false, label);
@@ -171,7 +178,7 @@ try {
       await page.setViewportSize({ width: 1920, height: 1080 });
       await page.waitForFunction(id => document.querySelector(`[data-instance="${id}"]`)?.style.getPropertyValue('--widget-x') === '19', farWidgetId);
       const cellWidths = new Map();
-      for (const [width, count] of [[1919, 18], [1599, 17], [1439, 15], [1023, 0], [1024, 15], [1440, 17], [1600, 18], [1920, 20]]) {
+      for (const [width, count] of [[1919, 19], [1599, 18], [1439, 17], [1023, 0], [1024, 17], [1440, 18], [1600, 19], [1920, 20]]) {
         await page.setViewportSize({ width, height: 1440 });
         await page.waitForFunction(expected => {
           const grid = document.querySelector('.has-desktop-columns > .product-grid');

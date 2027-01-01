@@ -504,8 +504,9 @@ html body[data-workspace-product="damedast"][data-platform-page="workspace"] #vi
   overflow-x:hidden;
   overflow-y:auto;
   overscroll-behavior-y:contain;
-  scrollbar-width:thin;
+  scrollbar-width:none;
 }
+html body[data-workspace-product="damedast"][data-platform-page="workspace"] #view::-webkit-scrollbar { display:none; }
 html body[data-product][data-platform-page="workspace"] .product-workspace {
   height:100%;
   min-height:0;
