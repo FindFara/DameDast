@@ -631,11 +631,15 @@ html body[data-product][data-platform-page="workspace"] .desk-calendar-days {
   font-size:10px;
 }
 html body[data-product][data-platform-page="workspace"] .desk-calendar-days>time {
-  --calendar-day-size:min(22px,calc((100cqw - 6 * var(--calendar-gap)) / 7),calc((100cqh + var(--calendar-gap)) / var(--calendar-rows) - var(--calendar-gap)));
+  --calendar-day-space:min(
+    calc((100cqw - 6 * var(--calendar-gap)) / 7),
+    calc((100cqh + var(--calendar-gap)) / var(--calendar-rows) - var(--calendar-gap))
+  );
+  --calendar-day-size:min(var(--calendar-day-space),max(22px,calc(.85 * var(--calendar-day-space))));
   inline-size:var(--calendar-day-size);
   block-size:var(--calendar-day-size);
   place-self:center;
-  font-size:clamp(5px,calc(.8 * var(--calendar-day-size)),11px);
+  font-size:max(5px,calc(.7 * var(--calendar-day-size)));
   line-height:1;
 }
 .desk-calendar-days>time>span { text-box:trim-both cap alphabetic; }

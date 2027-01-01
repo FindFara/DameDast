@@ -61,6 +61,8 @@ try {
     const farWidgetId = product ? null : await page.evaluate(() => {
       const key = Object.keys(localStorage).find(key => key.startsWith('damedast:workspace:') && key.endsWith(':damedast'));
       const layout = JSON.parse(localStorage.getItem(key)), id = crypto.randomUUID();
+      const calendar = layout.widgets.find(widget => widget.widgetKey === 'damedast.calendar');
+      Object.assign(calendar, { width: 4, height: 4 });
       layout.widgets.push({ id, widgetKey: 'damedast.bookmark', width: 1, height: 1, positionX: 19, positionY: 0,
         configuration: { title: 'Wide layout', url: 'https://example.org/' } });
       localStorage.setItem(key, JSON.stringify(layout));
@@ -112,7 +114,15 @@ try {
       assert.equal(result.pageScrolls, false, label);
       assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale / initial.scale) < 2, label);
       if (!product) {
-        const highlights = page.locator('.product-grid .desk-calendar-days time:is([aria-current],.is-holiday)');
+        const calendar = page.locator('.product-grid [data-widget-type="damedast.calendar"]');
+        const days = calendar.locator('.desk-calendar-days time');
+        assert.deepEqual(await calendar.evaluate(node => ['width', 'height'].map(size => Number(node.style.getPropertyValue(`--widget-${size}`)))), [4, 4], label);
+        assert.ok(await days.evaluateAll(nodes => nodes.length >= 28 && nodes.every(node => {
+          const fontSize = parseFloat(getComputedStyle(node).fontSize) * node.currentCSSZoom;
+          const marker = node.getBoundingClientRect(), number = node.firstElementChild.getBoundingClientRect();
+          return fontSize >= 12 && number.width <= marker.width && number.height <= marker.height;
+        })), label);
+        const highlights = calendar.locator('.desk-calendar-days time:is([aria-current],.is-holiday)');
         assert.ok(await highlights.count() > 1, label);
         assert.ok(await highlights.evaluateAll(nodes => nodes.every(node => {
           const marker = node.getBoundingClientRect(), number = node.firstElementChild.getBoundingClientRect();
