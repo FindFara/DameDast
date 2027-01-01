@@ -35,14 +35,14 @@ try {
       return {cell:parseFloat(styles.gridTemplateColumns),rows:styles.gridTemplateRows.split(/\s+/).map(parseFloat),
         fillsWidth:Math.abs(grid.getBoundingClientRect().width-grid.parentElement.getBoundingClientRect().width)<1,
         docWidth:document.documentElement.scrollWidth,docHeight:document.documentElement.scrollHeight,
-        scroll:view.scrollHeight>view.clientHeight+1,
+        scroll:view.scrollHeight>view.clientHeight+1,rowsOverflow:grid.getBoundingClientRect().height>view.getBoundingClientRect().height+1,
         market:parseFloat(getComputedStyle(grid.querySelector('.desk-market-name b')).fontSize)*Number(getComputedStyle(document.body).zoom)};
     });
     assert.ok(metrics.cell>0,JSON.stringify({size,metrics}));
     assert.ok(metrics.fillsWidth);
-    assert.ok(metrics.rows.every(row=>row>0 && row<=metrics.cell+.1));
+    assert.ok(metrics.rows.every(row=>Math.abs(row-metrics.cell)<.1));
     assert.ok(metrics.docWidth<=size.width && metrics.docHeight<=size.height);
-    assert.equal(metrics.scroll,false);
+    assert.equal(metrics.scroll,metrics.rowsOverflow);
     assert.ok(metrics.market>=9.9);
   }
   assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(key=>key.startsWith('damedast:workspace:')).map(key=>[key,localStorage.getItem(key)]))),savedLayouts);

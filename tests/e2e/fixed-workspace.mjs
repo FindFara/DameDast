@@ -43,7 +43,8 @@ try {
     const eh=rows.slice(y,y+h).reduce((a,b)=>a+b,0)+(h-1)*rg,ew=cols.slice(x,x+w).reduce((a,b)=>a+b,0)+(w-1)*cg;
     return Math.abs(b.height-eh*scale)>1 || Math.abs(b.width-ew*scale)>1 || b.left<box.left-1 || b.right>box.right+1 || b.top<box.top-1 || b.bottom>box.bottom+1 ? [{type:card.dataset.widgetType,height:b.height,eh,width:b.width,ew}] : [];
    });
-   return {fillsWidth:Math.abs(box.width-grid.parentElement.getBoundingClientRect().width)<1,cols:cols.length,rows:rows.length,tracksFit:rows.every(h=>h>0 && h<=cols[0]+.1),wrong,fits:box.left>=0 && box.top>=0 && box.right<=innerWidth+1 && (box.bottom<=innerHeight+1 || document.body.dataset.workspaceDensity==="comfortable") && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
+   const canScroll=getComputedStyle(grid.closest("#view")).overflowY==="auto";
+   return {fillsWidth:Math.abs(box.width-grid.parentElement.getBoundingClientRect().width)<1,cols:cols.length,rows:rows.length,tracksFit:rows.every(h=>Math.abs(h-cols[0])<.1),wrong,fits:box.left>=0 && box.right<=innerWidth+1 && (canScroll || box.top>=0 && box.bottom<=innerHeight+1) && document.documentElement.scrollWidth<=innerWidth+1 && document.documentElement.scrollHeight<=innerHeight+1};
   });
   assert.ok(result.cols>=15);assert.equal(result.rows,10);assert.ok(result.fillsWidth,JSON.stringify(result));assert.ok(result.tracksFit,JSON.stringify(result));assert.ok(result.fits,JSON.stringify(result));assert.deepEqual(result.wrong,[]);
   assert.equal(await page.locator(".product-grid>button").count(),0);
@@ -139,9 +140,10 @@ try {
  for(const size of [{width:2560,height:1080},{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]) {
   await page.setViewportSize(size);await geometry();
   const dock=await page.locator(".workspace-dock").evaluate(nav=>{
-   const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect();
+   const box=nav.getBoundingClientRect(),board=document.querySelector(".product-grid").getBoundingClientRect(),view=document.querySelector("#view");
+   const boardBottom=getComputedStyle(view).overflowY==="auto" ? Math.min(board.bottom,view.getBoundingClientRect().bottom) : board.bottom;
    return {centered:Math.abs(box.left+box.width/2-innerWidth/2)<1,fits:box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight-8,
-    noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:board.bottom<=box.top || document.body.dataset.workspaceDensity==="comfortable" && document.querySelector("#view").getBoundingClientRect().bottom<=box.top,
+    noScroll:nav.scrollWidth<=nav.clientWidth+1 && nav.scrollHeight<=nav.clientHeight+1,clear:boardBottom<=box.top,
     actions:[...nav.querySelectorAll("a,button")].every(el=>{const b=el.getBoundingClientRect();return b.width>=44*el.currentCSSZoom-.1 && b.height>=44*el.currentCSSZoom-.1;})};
   });
   assert.ok(dock.centered && dock.fits && dock.noScroll && dock.clear && dock.actions,JSON.stringify(dock));
@@ -318,7 +320,7 @@ try {
  await avatar.click();await accountMenu.locator('[data-account-menu="settings"]').click();await page.locator("#workspace-settings-dialog").waitFor();await page.keyboard.press("Escape");
  await page.locator("#workspace-settings-dialog").waitFor({state:"hidden"});
  // Added desktop columns are usable, persistent and projected without destructive resize writes.
- await page.setViewportSize({width:2560,height:1080});await geometry();await edit();await geometry();
+ await page.setViewportSize({width:2560,height:1440});await geometry();await edit();await geometry();
  const farTarget=await page.locator(".product-grid").evaluate(grid=>{
   const style=getComputedStyle(grid),box=grid.getBoundingClientRect(),cols=style.gridTemplateColumns.split(/\s+/).length,
     scale=grid.currentCSSZoom,width=parseFloat(style.gridTemplateColumns)*scale,height=parseFloat(style.gridTemplateRows)*scale,

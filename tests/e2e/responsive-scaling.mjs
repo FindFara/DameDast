@@ -29,19 +29,22 @@ const gridMetrics = page => page.locator('.product-grid').evaluate(grid => {
   const gridBox = grid.getBoundingClientRect(), viewBox = view.getBoundingClientRect();
   const contentWidth = element => {
     const style = getComputedStyle(element);
-    return element.getBoundingClientRect().width - (parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)) * scale;
+    return (element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) * scale;
   };
   const fillsWidth = Math.abs(viewBox.width - contentWidth(view.closest('main'))) < 1 && Math.abs(gridBox.width - contentWidth(view)) < 1;
+  const canScroll = getComputedStyle(view).overflowY === 'auto';
+  const bottomEdge = canScroll ? gridBox.bottom : Math.min(viewBox.bottom, innerHeight);
   const cards = [...grid.querySelectorAll('.product-widget')].map(card => {
     const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(key => Number(card.style.getPropertyValue(`--widget-${key}`)));
     const box = card.getBoundingClientRect(), content = card.querySelector('.product-widget-content');
-    const fits = box.left >= gridBox.left - 1 && box.top >= gridBox.top - 1 && box.right <= gridBox.right + 1 && box.bottom <= Math.min(viewBox.bottom, innerHeight) + 1;
+    const fits = box.left >= gridBox.left - 1 && box.top >= gridBox.top - 1 && box.right <= gridBox.right + 1 && box.bottom <= bottomEdge + 1;
     const matches = Math.abs(box.width - span(columns, style.columnGap, x, width)) < 1 && Math.abs(box.height - span(rows, style.rowGap, y, height)) < 1;
     const clips = getComputedStyle(content).overflowY === 'hidden' && content.scrollHeight > content.clientHeight + 2;
     return { id: card.dataset.instance, x, y, width, height, fits, matches, clips };
   });
   return { scale, columns, rows, cards, fillsWidth, timeOrigin: performance.timeOrigin,
-    scrolls: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 || view.scrollHeight > view.clientHeight + 1 };
+    boardScrolls: view.scrollHeight > view.clientHeight + 1,
+    pageScrolls: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 || view.scrollWidth > view.clientWidth + 1 };
 });
 
 try {
@@ -84,10 +87,22 @@ try {
         assert.ok(relocated.x < expectedColumns, label);
         if (expectedColumns === 20) assert.equal(relocated.x, 19, label);
         assert.ok(result.fillsWidth, label);
-        assert.ok(result.rows.every(row => row > 0 && row <= result.columns[0] + .1), label);
+        assert.ok(result.rows.every(row => Math.abs(row - result.columns[0]) < .1), label);
+        assert.equal(result.boardScrolls, width < 1920, label);
+        if (result.boardScrolls) {
+          const reachesLastRow = await page.locator('#view').evaluate(view => {
+            view.scrollTop = view.scrollHeight;
+            const reached = view.scrollTop > 0 && view.querySelector('.product-grid').getBoundingClientRect().bottom <= view.getBoundingClientRect().bottom + 1;
+            view.scrollTop = 0;
+            return reached;
+          });
+          assert.ok(reachesLastRow, label);
+        }
+      } else {
+        assert.equal(result.boardScrolls, false, label);
       }
       assert.ok(result.cards.every(card => card.fits && card.matches && !card.clips), `${label} ${JSON.stringify(result.cards)}`);
-      assert.equal(result.scrolls, false, label);
+      assert.equal(result.pageScrolls, false, label);
       assert.ok(Math.abs((await dock.boundingBox()).width - dockAtFullScale.width * scale / initial.scale) < 2, label);
       if (!product) {
         const highlights = page.locator('.product-grid .desk-calendar-days time:is([aria-current],.is-holiday)');
@@ -137,18 +152,20 @@ try {
         return Math.abs(rect.width - rect.height) < .1 && getComputedStyle(node).borderRadius === '50%';
       })));
       const card = page.locator('.is-editing [data-widget-type="damedast.google-search"]');
-      await card.waitFor();
+      await card.scrollIntoViewIfNeeded();
       const box = await card.boundingBox();
       const { y, step } = await card.evaluate(node => {
         const style = getComputedStyle(node.parentElement);
         return { y: Number(node.style.getPropertyValue('--widget-y')),
-          step: (parseFloat(style.gridTemplateRows) + parseFloat(style.rowGap)) * Number(getComputedStyle(document.body).zoom) };
+          step: parseFloat(style.gridTemplateRows) + parseFloat(style.rowGap) };
       });
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - step * .62, { steps: 5 });
-      await page.mouse.up();
+      await page.locator('#view').evaluate((view, step) => { view.scrollTop -= step * .62; }, step);
       await page.waitForFunction(y => Number(document.querySelector('.is-editing [data-widget-type="damedast.google-search"]').style.getPropertyValue('--widget-y')) === y - 1, y);
+      await page.mouse.up();
+      await page.waitForFunction(y => Object.keys(localStorage).filter(key => key.startsWith('damedast:workspace:') && key.endsWith(':damedast')).some(key =>
+        JSON.parse(localStorage.getItem(key)).widgets.some(widget => widget.widgetKey === 'damedast.google-search' && widget.positionY === y - 1)), y);
       await page.locator('.workspace-editbar [data-grid="edit"]').click();
       assert.ok(Object.values(await savedLayouts(page)).some(value => JSON.parse(value).widgets.some(widget => widget.widgetKey === 'damedast.google-search' && widget.positionY === y - 1)));
       await page.setViewportSize({ width: 1920, height: 1080 });

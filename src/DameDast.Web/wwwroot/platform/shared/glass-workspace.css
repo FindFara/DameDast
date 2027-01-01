@@ -501,6 +501,10 @@ html body[data-product][data-platform-page="workspace"] #view {
 }
 html body[data-workspace-product="damedast"][data-platform-page="workspace"] #view {
   max-width:none;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  scrollbar-width:thin;
 }
 html body[data-product][data-platform-page="workspace"] .product-workspace {
   height:100%;
@@ -543,9 +547,6 @@ html body[data-product][data-platform-page="workspace"] .product-grid.is-editing
   justify-self:center;
   align-self:start;
   overflow:clip;
-}
-html body[data-product="damedast"][data-platform-page="workspace"] .has-desktop-columns > .product-grid {
-  max-height:100cqh;
 }
 html body[data-product][data-platform-page="workspace"] .product-grid .product-widget {
   grid-column:calc(var(--widget-x) + 1)/span var(--widget-width) !important;

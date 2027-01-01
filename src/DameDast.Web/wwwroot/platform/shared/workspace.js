@@ -229,13 +229,15 @@ export class WorkspaceGrid {
   const dx=(event.key==="ArrowRight" ? 1 : event.key==="ArrowLeft" ? -1 : 0)*direction,dy=event.key==="ArrowDown" ? 1 : event.key==="ArrowUp" ? -1 : 0;
   const next=moveWithReflow(layout.widgets,id,item.positionX+dx,item.positionY+dy,definitions);
   if(!next){this.overlapError();return;}
-  this.dragging=true;try{await this.commit(null,next,layout.widgets);document.querySelector('[data-instance="'+id+'"]')?.focus({preventScroll:true});}finally{this.dragging=false;}
+  this.dragging=true;try{await this.commit(null,next,layout.widgets);document.querySelector('[data-instance="'+id+'"]')?.focus();}finally{this.dragging=false;}
  }
  pointer(event,layout,definitions){
   if(!event.isPrimary || event.button!==0 || this.dragging || !this.editing)return;
   const card=event.currentTarget,grid=card.parentElement,item=layout.widgets.find(item=>item.id===card.dataset.instance),owner=this.scope(),style=getComputedStyle(grid);
   const scale=layoutScale(grid),xStep=(parseFloat(style.gridTemplateColumns)+parseFloat(style.columnGap))*scale,
     yStep=(parseFloat(style.gridTemplateRows)+parseFloat(style.rowGap))*scale,direction=style.direction==="rtl" ? -1 : 1;
+  const scroller=grid.closest("#view"),startTop=grid.getBoundingClientRect().top;
+  let pointer=event;
   const original=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,node.getAttribute("style")]));
   const viewport={width:innerWidth,height:innerHeight};let next=layout.widgets,moved=false,valid=true;
   this.dragging=true;event.preventDefault();card.setPointerCapture(event.pointerId);
@@ -244,6 +246,7 @@ export class WorkspaceGrid {
   const cleanup=()=>{
    card.onpointermove=card.onpointerup=card.onpointercancel=card.onlostpointercapture=null;
    document.removeEventListener("keydown",escape);window.removeEventListener("resize",resized);
+   scroller?.removeEventListener("scroll",update);
    grid.classList.remove("is-transforming");card.classList.remove("widget-transforming","widget-obstructed");
    if(card.hasPointerCapture(event.pointerId))card.releasePointerCapture(event.pointerId);
   };
@@ -251,10 +254,11 @@ export class WorkspaceGrid {
   const escape=key=>{if(key.key==="Escape"){key.preventDefault();key.stopPropagation();cancel();}};
   const resized=()=>{if(innerWidth!==viewport.width || innerHeight!==viewport.height)cancel();};
   document.addEventListener("keydown",escape);window.addEventListener("resize",resized);
-  card.onpointermove=move=>{
-   if(Math.hypot(move.clientX-event.clientX,move.clientY-event.clientY)<4 && !moved)return;moved=true;
-   const x=Math.max(0,Math.min(columns-item.width,item.positionX+Math.round((move.clientX-event.clientX)*direction/xStep)));
-   const y=Math.max(0,Math.min(maxRows-item.height,item.positionY+Math.round((move.clientY-event.clientY)/yStep)));
+  const update=()=>{
+   const dx=pointer.clientX-event.clientX,dy=pointer.clientY-event.clientY+startTop-grid.getBoundingClientRect().top;
+   if(Math.hypot(dx,dy)<4 && !moved)return;moved=true;
+   const x=Math.max(0,Math.min(columns-item.width,item.positionX+Math.round(dx*direction/xStep)));
+   const y=Math.max(0,Math.min(maxRows-item.height,item.positionY+Math.round(dy/yStep)));
    const candidate=moveWithReflow(layout.widgets,item.id,x,y,definitions);valid=!!candidate;card.classList.toggle("widget-obstructed",!valid);if(!candidate)return;
    const previous=new Map([...grid.querySelectorAll("[data-instance]")].map(node=>[node,layoutRect(node)])),byId=new Map(candidate.map(item=>[item.id,item]));
    for(const node of previous.keys())node.getAnimations?.().forEach(animation=>animation.cancel());
@@ -265,6 +269,8 @@ export class WorkspaceGrid {
    }
    next=candidate;
   };
+  scroller?.addEventListener("scroll",update,{passive:true});
+  card.onpointermove=move=>{pointer=move;update();};
   card.onpointercancel=cancel;card.onlostpointercapture=cancel;
   card.onpointerup=async()=>{
    cleanup();if(!moved || this.scope()!==owner){restore();this.dragging=false;return;}
